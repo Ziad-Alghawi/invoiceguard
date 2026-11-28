@@ -30,12 +30,12 @@ from invoiceguard_api.extraction import PdfExtractor
 from invoiceguard_api.filetype import source_type_for
 from invoiceguard_api.invoices import add_received
 from invoiceguard_api.logging import configure_logging
-from invoiceguard_api.main import make_extractor
 from invoiceguard_api.models import AuditEvent, DatevExport, Invoice
 from invoiceguard_api.processing import delete_threads, process_invoice
 from invoiceguard_api.rulebook import chunks as rulebook_chunks
 from invoiceguard_api.rulebook import index as rulebook_index
 from invoiceguard_api.seed import seed_demo_data
+from invoiceguard_api.services import make_extractor
 from invoiceguard_api.settings import get_settings
 from invoiceguard_api.storage import FileStorage
 

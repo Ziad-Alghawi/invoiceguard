@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, func, select
 from sqlalchemy.orm import Session
 
-from conftest import logged_in, poll_until_done, session_for
+from conftest import logged_in, poll_until_done, serving, session_for
 from invoiceguard_api import invoices
 from invoiceguard_api.auth import SESSION_COOKIE
 from invoiceguard_api.main import create_app
@@ -254,7 +254,7 @@ def test_storage_path_is_not_exposed(client: TestClient, tmp_path: Path) -> None
 @pytest.fixture
 def demo_client(settings: Settings, engine: Engine, session_token: str) -> Iterator[TestClient]:
     """Logged in as `reviewer` on an app in demo mode (ADR-014)."""
-    with TestClient(create_app(settings.model_copy(update={"demo_mode": True}))) as test_client:
+    with serving(create_app(settings.model_copy(update={"demo_mode": True}))) as test_client:
         test_client.cookies.set(SESSION_COOKIE, session_token)
         yield test_client
 
@@ -296,7 +296,7 @@ def test_upload_limit_per_hour_returns_429(
     settings: Settings, engine: Engine, session_token: str, db_session: Session
 ) -> None:
     limited = settings.model_copy(update={"upload_max_per_hour": 2})
-    with TestClient(create_app(limited)) as client:
+    with serving(create_app(limited)) as client:
         client.cookies.set(SESSION_COOKIE, session_token)
         assert upload(client, "a.xml", XML).status_code == 202
         assert upload(client, "b.xml", XML + b" ").status_code == 202
@@ -312,7 +312,7 @@ def test_upload_limit_counts_each_user_and_only_the_last_hour(
     settings: Settings, engine: Engine, session_token: str, approver: User, db_session: Session
 ) -> None:
     limited = settings.model_copy(update={"upload_max_per_hour": 1})
-    with TestClient(create_app(limited)) as client:
+    with serving(create_app(limited)) as client:
         client.cookies.set(SESSION_COOKIE, session_token)
         assert upload(client, "a.xml", XML).status_code == 202
         other = logged_in(client, session_for(engine, approver))

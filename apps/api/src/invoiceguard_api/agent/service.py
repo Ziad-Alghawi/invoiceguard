@@ -57,8 +57,8 @@ INJECTION_SUSPECTED = (
     "model. Check it by hand."
 )
 DAILY_BUDGET = "The daily LLM budget (INVOICEGUARD_LLM_DAILY_BUDGET_USD) is used up."
-INTERRUPTED = "The run was interrupted by an API restart."
-INTERNAL_ERROR = "The run failed with an internal error; see the API logs."
+INTERRUPTED = "The run was interrupted: its worker stopped."
+INTERNAL_ERROR = "The run failed with an internal error; see the worker logs."
 SELLER_VAT_ID = DOCUMENT_TERMS["seller_vat_id"]
 RECORDED = files("invoiceguard_api") / "agent" / "recorded"
 # Per check in the case file (see _check_entry).
@@ -355,12 +355,13 @@ def investigate_if_blocked(
     run_investigation(session_factory, agent, run.id)
 
 
-def fail_interrupted(session_factory: sessionmaker[Session]) -> int:
-    """On startup: runs a restart left `running` can never finish; mark them failed."""
+def fail_interrupted(session_factory: sessionmaker[Session], run_id: uuid.UUID) -> bool:
+    """A run its worker stopped in the middle of (the job's next attempt finds it `running`):
+    it can never finish, so mark it failed. True if it was still running."""
     with session_factory() as session:
-        result = session.execute(
+        failed = session.execute(
             update(AgentRun)
-            .where(AgentRun.status == AgentRunStatus.RUNNING)
+            .where(AgentRun.id == run_id, AgentRun.status == AgentRunStatus.RUNNING)
             .values(
                 status=AgentRunStatus.FAILED,
                 stop_reason="interrupted",
@@ -368,10 +369,9 @@ def fail_interrupted(session_factory: sessionmaker[Session]) -> int:
                 finished_at=datetime.now(UTC),
             )
             .returning(AgentRun.id)
-        )
-        count = len(result.all())
+        ).scalar_one_or_none()
         session.commit()
-    return count
+    return failed is not None
 
 
 def _recordings() -> list[dict[str, Any]]:

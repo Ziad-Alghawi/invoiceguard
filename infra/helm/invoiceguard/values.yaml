@@ -60,6 +60,19 @@ api:
     limits:
       memory: 768Mi
 
+# The worker (ADR-030), from the api image: runs the jobs. It shares api.env; these are added.
+worker:
+  replicas: 1
+  env: {}
+  # Idle like the api (about 260 MiB with a model key on Compose); the limit leaves room for an
+  # extraction or an agent run.
+  resources:
+    requests:
+      cpu: 50m
+      memory: 256Mi
+    limits:
+      memory: 768Mi
+
 web:
   replicas: 1
   resources:

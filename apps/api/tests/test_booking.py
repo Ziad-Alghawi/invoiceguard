@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, func, select
 from sqlalchemy.orm import Session
 
-from conftest import FinishedInvoice, poll_until_done
+from conftest import FinishedInvoice, poll_until_done, serving, wait_for_jobs
 from fakes import KeywordEmbedder
 from invoiceguard_api import main
 from invoiceguard_api.auth import SESSION_COOKIE
@@ -442,13 +442,11 @@ def embedding_client(
     settings: Settings,
     engine: Engine,
     session_token: str,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> Iterator[tuple[TestClient, KeywordEmbedder]]:
-    """A logged-in client whose app embeds with the keyword embedder. Startup recovery is off,
-    so the upload's own background tasks process and embed the invoice, in that order."""
-    monkeypatch.setattr(main, "recover_unfinished", lambda *_: None)
+    """A logged-in client whose app embeds with the keyword embedder: the worker processes the
+    invoice, then embeds its lines in a follow-up job."""
     fake = embedder()
-    with TestClient(main.create_app(settings, embedder=fake)) as test_client:
+    with serving(main.create_app(settings, embedder=fake)) as test_client:
         test_client.cookies.set(SESSION_COOKIE, session_token)
         yield test_client, fake
 
@@ -458,12 +456,14 @@ def test_the_lines_of_a_new_invoice_are_embedded_after_processing(
     samples: dict[str, bytes],
     seeded: None,
     db_session: Session,
+    engine: Engine,
 ) -> None:
     client, fake = embedding_client
 
     invoice_id = upload(
         client, lambda url: poll_until_done(client, url), "rechnung.xml", samples["ubl_xrechnung"]
     )
+    wait_for_jobs(engine)
 
     assert fake.calls == [[NOTEBOOK, SETUP]]
     (call,) = calls(db_session)

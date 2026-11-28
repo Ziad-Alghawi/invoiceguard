@@ -26,5 +26,14 @@ data:
             type: A
             port: {{ .Values.api.port }}
             refresh_interval: {{ .Values.scrapeInterval }}
+      # Every worker pod (ADR-030), the same way.
+      - job_name: invoiceguard-worker
+        metrics_path: /metrics
+        dns_sd_configs:
+          - names:
+              - {{ printf "%s.%s.svc.cluster.local" .Values.worker.service .Release.Namespace }}
+            type: A
+            port: {{ .Values.worker.port }}
+            refresh_interval: {{ .Values.scrapeInterval }}
   rules.yml: |
     {{- .Files.Get "files/rules.yml" | nindent 4 }}

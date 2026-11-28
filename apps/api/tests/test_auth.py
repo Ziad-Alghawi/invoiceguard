@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, select, update
 from sqlalchemy.orm import Session
 
-from conftest import REVIEWER_EMAIL, REVIEWER_PASSWORD
+from conftest import REVIEWER_EMAIL, REVIEWER_PASSWORD, serving
 from invoiceguard_api import seed_user
 from invoiceguard_api.auth import IP_LIMITED, SESSION_COOKIE, token_hash
 from invoiceguard_api.main import create_app
@@ -117,7 +117,7 @@ def test_login_sets_an_httponly_session_cookie(
 def test_login_cookie_is_secure_in_prod(settings: Settings, engine: Engine, reviewer: User) -> None:
     prod = settings.model_copy(update={"env": "prod"})
 
-    with TestClient(create_app(prod)) as client:
+    with serving(create_app(prod)) as client:
         response = login(client, REVIEWER_EMAIL, REVIEWER_PASSWORD)
 
     assert response.status_code == 200
@@ -552,5 +552,5 @@ def test_without_a_limit_no_address_is_refused(
     add_failures(engine, "testclient", *[timedelta(minutes=1)] * 50)
     unlimited = settings.model_copy(update={"login_ip_max_failures": None})
 
-    with TestClient(create_app(unlimited)) as client:
+    with serving(create_app(unlimited)) as client:
         assert login(client, "nobody@example.com", "x").status_code == 401

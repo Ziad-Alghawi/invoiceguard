@@ -93,3 +93,39 @@ tests:
               severity: critical
             exp_annotations:
               summary: Prometheus cannot scrape any api pod.
+
+  # The worker pod's scrape fails from minute 10.
+  - interval: 1m
+    input_series:
+      - series: 'up{instance="10.42.0.21:8001", job="invoiceguard-worker"}'
+        values: "1x9 0x20"
+    alert_rule_test:
+      - eval_time: 9m
+        alertname: InvoiceGuardWorkerDown
+        exp_alerts: []
+      - eval_time: 16m
+        alertname: InvoiceGuardWorkerDown
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+            exp_annotations:
+              summary: Prometheus cannot scrape any worker pod; jobs are not being run.
+
+  # Two workers report one failed job from minute 3.
+  - interval: 1m
+    input_series:
+      - series: 'invoiceguard_jobs{instance="10.42.0.21:8001", job="invoiceguard-worker", status="failed"}'
+        values: "0 0 0 1x5"
+      - series: 'invoiceguard_jobs{instance="10.42.0.22:8001", job="invoiceguard-worker", status="failed"}'
+        values: "0 0 0 1x5"
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: InvoiceGuardJobFailed
+        exp_alerts: []
+      - eval_time: 4m
+        alertname: InvoiceGuardJobFailed
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: A job failed after all its attempts; an approver can run it again on the Jobs page.

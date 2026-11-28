@@ -32,6 +32,7 @@ invoiceguard-seed-user = "invoiceguard_api.seed_user:main"
 invoiceguard-demo-reset = "invoiceguard_api.demo:main"
 invoiceguard-db-roles = "invoiceguard_api.db_roles:main"
 invoiceguard-index = "invoiceguard_api.booking.history:main"
+invoiceguard-worker = "invoiceguard_api.worker:main"
 
 [build-system]
 requires = ["uv_build>=0.9,<0.14"]

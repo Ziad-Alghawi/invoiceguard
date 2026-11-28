@@ -69,9 +69,33 @@ spec:
       ports:
         - port: 8000
           protocol: TCP
+---
+# The worker (ADR-030): reached by Prometheus only, for /metrics. Outgoing traffic stays open: it
+# calls the model APIs.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "invoiceguard.name" (dict "ctx" . "component" "worker") }}
+  labels:
+    {{- include "invoiceguard.labels" (dict "ctx" . "component" "network") | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "invoiceguard.selectorLabels" (dict "ctx" . "component" "worker") | nindent 6 }}
+  policyTypes: [Ingress]
+  ingress:
+    {{- if .Values.metrics.enabled }}
+    - from:
+        - podSelector:
+            matchLabels:
+              {{- toYaml .Values.metrics.prometheusPodLabels | nindent 14 }}
+      ports:
+        - port: 8001
+          protocol: TCP
+    {{- end }}
 {{- range $server := list "erp" "registry" "history" }}
 ---
-# mcp-{{ $server }} (ADR-017): reached by the api only; talks to the database only.
+# mcp-{{ $server }} (ADR-017): reached by the api and the worker; talks to the database only.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -88,6 +112,10 @@ spec:
         - podSelector:
             matchLabels:
               {{- include "invoiceguard.selectorLabels" (dict "ctx" $ "component" "api") | nindent 14 }}
+        # The exception agent runs in the worker (ADR-030).
+        - podSelector:
+            matchLabels:
+              {{- include "invoiceguard.selectorLabels" (dict "ctx" $ "component" "worker") | nindent 14 }}
       ports:
         - port: 8000
           protocol: TCP
@@ -96,7 +124,7 @@ spec:
     - {{- toYaml $dns | nindent 6 }}
 {{- end }}
 ---
-# The validator: reached by the api and the demo reset; needs no outgoing traffic at all. The
+# The validator: reached by the api, the worker and the demo reset; needs no outgoing traffic at all. The
 # visualization on its second port (ADR-029) is for the api only.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -117,6 +145,9 @@ spec:
         - podSelector:
             matchLabels:
               {{- include "invoiceguard.selectorLabels" (dict "ctx" . "component" "demo-reset") | nindent 14 }}
+        - podSelector:
+            matchLabels:
+              {{- include "invoiceguard.selectorLabels" (dict "ctx" . "component" "worker") | nindent 14 }}
       ports:
         - port: 8080
           protocol: TCP

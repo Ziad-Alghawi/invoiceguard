@@ -685,3 +685,87 @@ class RulebookChunk(Base):
         UniqueConstraint("source", "anchor"),
         Index("ix_rulebook_chunks_tsv", "tsv", postgresql_using="gin"),
     )
+
+
+class JobKind(enum.StrEnum):
+    """What a job does (ADR-030); each kind has one handler in worker.py."""
+
+    # Read and check a `received` invoice (processing.process_invoice).
+    PROCESS = "process"
+    # The LLM extraction of a PDF in `awaiting_extraction`.
+    EXTRACT = "extract"
+    # Embed the invoice's line texts for booking suggestions (ADR-020).
+    EMBED = "embed"
+    # The exception agent: a started run (payload run_id), or a blocked invoice after processing.
+    INVESTIGATE = "investigate"
+    # "Run again": read and check an invoice in review once more (a skipped KoSIT check, a
+    # failed extraction).
+    RERUN = "rerun"
+
+
+class JobStatus(enum.StrEnum):
+    QUEUED = "queued"
+    # Claimed by a worker until `locked_until`; after that it counts as interrupted.
+    RUNNING = "running"
+    DONE = "done"
+    # Every attempt failed: shown to approvers, who can queue it again.
+    FAILED = "failed"
+
+
+# A job is open while it waits or runs: one open job per kind and invoice.
+OPEN_JOB = "status IN ('queued', 'running')"
+
+
+class Job(Base):
+    """One unit of background work in the PostgreSQL job queue (ADR-030).
+
+    Workers claim the oldest due job with `SELECT ... FOR UPDATE SKIP LOCKED`, so two workers
+    never take the same one. A failed attempt is queued again with a backoff until
+    `max_attempts`; then the job is `failed` and stays visible.
+    """
+
+    __tablename__ = "jobs"
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    kind: Mapped[JobKind] = mapped_column(_str_enum(JobKind, "job_kind"))
+    status: Mapped[JobStatus] = mapped_column(
+        _str_enum(JobStatus, "job_status"), default=JobStatus.QUEUED
+    )
+    # Jobs go with their invoice (the demo reset deletes invoices).
+    invoice_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("invoices.id", ondelete="CASCADE")
+    )
+    # Plain JSON values the handler needs besides the invoice, for example an agent run's id.
+    payload: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    max_attempts: Mapped[int] = mapped_column(Integer)
+    # Not claimed before this time: the backoff after a failed attempt.
+    run_after: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    # A running job's lease; a worker that stopped without finishing loses it.
+    locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # The worker that claimed it last (host name and process id).
+    locked_by: Mapped[str | None] = mapped_column(String(100))
+    # The last failed attempt's error, never document text.
+    last_error: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = _created_at()
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    __table_args__ = (
+        CheckConstraint("attempts >= 0 AND max_attempts >= 1", name="attempts_range"),
+        # The claim query: due queued jobs, oldest first.
+        Index(
+            "ix_jobs_queued_run_after",
+            "run_after",
+            "id",
+            postgresql_where=text("status = 'queued'"),
+        ),
+        Index("ix_jobs_status", "status"),
+        Index("ix_jobs_invoice_id", "invoice_id"),
+        Index(
+            "uq_jobs_kind_invoice_id_open",
+            "kind",
+            "invoice_id",
+            unique=True,
+            postgresql_where=text(OPEN_JOB),
+        ),
+    )

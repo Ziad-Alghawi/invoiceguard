@@ -91,11 +91,11 @@ describe("codes match the API", () => {
     expect(sorted(SECURITY_EVENT_TYPES)).toEqual(sorted(types));
   });
 
-  it("audit actions (every 'auth.', 'invoice.', 'demo.' and 'user.' string)", () => {
+  it("audit actions (every 'auth.', 'invoice.', 'demo.', 'job.' and 'user.' string)", () => {
     const actions = pythonFiles(API).flatMap((file) =>
       [
         ...readFileSync(file, "utf-8").matchAll(
-          /"((?:auth|invoice|demo|user)\.[a-z_]+)"/g,
+          /"((?:auth|invoice|demo|job|user)\.[a-z_]+)"/g,
         ),
       ].map((m) => m[1]),
     );

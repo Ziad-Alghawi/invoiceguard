@@ -26,10 +26,10 @@ EXTRACTION_OFF_REASON = (
 )
 BUDGET_REASON = (
     "The daily LLM budget (INVOICEGUARD_LLM_DAILY_BUDGET_USD) is used up; the PDF is extracted "
-    "after the next API restart on a later day."
+    "after midnight UTC."
 )
-INTERNAL_ERROR_REASON = "Processing failed with an internal error; see the API logs."
-RESTART_REASON = "Reset after an API restart interrupted processing."
+INTERNAL_ERROR_REASON = "Processing failed with an internal error; see the worker logs."
+RESTART_REASON = "Reset after a stopped worker or a failed attempt interrupted processing."
 
 _FIXED: dict[str, ReasonCode] = {
     AWAITING_EXTRACTION_REASON: "awaiting_extraction",

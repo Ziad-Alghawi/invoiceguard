@@ -1,6 +1,6 @@
 {{- if .Values.networkPolicy.enabled }}
 # Nothing reaches Prometheus over the pod network (kubectl port-forward connects inside the pod's own
-# network namespace, so it still works); it talks to the api pods and the cluster DNS only.
+# network namespace, so it still works); it talks to the api and worker pods and the cluster DNS only.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -20,6 +20,13 @@ spec:
               {{- toYaml .Values.api.podLabels | nindent 14 }}
       ports:
         - port: {{ .Values.api.port }}
+          protocol: TCP
+    - to:
+        - podSelector:
+            matchLabels:
+              {{- toYaml .Values.worker.podLabels | nindent 14 }}
+      ports:
+        - port: {{ .Values.worker.port }}
           protocol: TCP
     - to:
         {{- toYaml .Values.networkPolicy.dnsTo | nindent 8 }}

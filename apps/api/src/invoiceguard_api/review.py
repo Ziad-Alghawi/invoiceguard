@@ -23,7 +23,7 @@ import uuid
 from datetime import datetime
 from typing import Annotated, Any
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import (
     AfterValidator,
     BaseModel,
@@ -35,20 +35,20 @@ from pydantic import (
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from invoiceguard_api.agent.service import investigate_if_blocked
 from invoiceguard_api.auth import CurrentUser, current_user
 from invoiceguard_api.booking.accounts import ACCOUNTS
-from invoiceguard_api.booking.embedding import embed_invoice_lines
 from invoiceguard_api.booking.lines import invoice_lines
 from invoiceguard_api.booking.record import BookingChoice
 from invoiceguard_api.booking.suggest import suggest_invoice
 from invoiceguard_api.checkpoints import InvoiceBusy, lock_invoice
 from invoiceguard_api.db import DbSession
 from invoiceguard_api.invoices import ErrorOut, InvoiceOut, get_invoice_or_404
+from invoiceguard_api.jobs import enqueue
 from invoiceguard_api.models import (
     AuditEvent,
     Invoice,
     InvoiceStatus,
+    JobKind,
     SecuritySeverity,
     User,
     UserRole,
@@ -57,13 +57,13 @@ from invoiceguard_api.processing import (
     IN_REVIEW,
     Action,
     Decision,
-    Services,
     apply_decision,
-    extract_invoice,
     failed_checks,
     override_requester,
+    rerun_refusal,
 )
 from invoiceguard_api.security import SELF_APPROVAL, forbidden_event, refuse, security_event
+from invoiceguard_api.services import add_follow_ups
 from invoiceguard_api.status_reasons import ReasonCode, reason_code
 
 router = APIRouter(prefix="/invoices", tags=["review"], dependencies=[Depends(current_user)])
@@ -224,9 +224,7 @@ def _choices(
 
 
 def _resume(session: Session, request: Request, invoice: Invoice, decision: Decision) -> InvoiceOut:
-    state = request.app.state
-    services = Services(state.session_factory, state.storage, state.validator, state.extractor)
-    apply_decision(services, invoice.id, decision)
+    apply_decision(request.app.state.services.processing, invoice.id, decision)
     # The graph committed on its own connection; read the result, then release the lock.
     session.refresh(invoice)
     session.commit()
@@ -366,7 +364,6 @@ def reopen_invoice(
     session: DbSession,
     user: CurrentUser,
     request: Request,
-    background_tasks: BackgroundTasks,
 ) -> InvoiceOut:
     """Reopen a `rejected` invoice with a reason: its checks run again on the current master
     data and it is back in review. An approved invoice can never be reopened (409).
@@ -381,25 +378,56 @@ def reopen_invoice(
         )
     _require_status(invoice, InvoiceStatus.REJECTED, "be reopened")
     reopened = _resume(session, request, invoice, _decision(user, invoice, "reopen", body.reason))
-    state = request.app.state
-    # Background tasks run one after another: the agent sees the extracted invoice (ADR-018).
-    if reopened.status is InvoiceStatus.AWAITING_EXTRACTION and state.extractor is not None:
-        background_tasks.add_task(
-            extract_invoice, state.session_factory, state.storage, state.extractor, invoice.id
-        )
-    background_tasks.add_task(
-        embed_invoice_lines,
-        state.session_factory,
-        state.embedder,
-        state.settings.embedding_model,
-        state.settings.llm_daily_budget_usd,
-        invoice.id,
-    )
-    if state.settings.agent_auto_investigate:
-        background_tasks.add_task(
-            investigate_if_blocked, state.session_factory, state.agent, invoice.id
-        )
+    # Read again: the follow-up jobs (extraction, embedding, the agent) as after an upload.
+    add_follow_ups(request.app.state.services, invoice.id)
     return reopened
+
+
+RERUN_RESPONSES: dict[int | str, dict[str, Any]] = {
+    status.HTTP_403_FORBIDDEN: {"model": ErrorOut, "description": "Not an approver"},
+    status.HTTP_404_NOT_FOUND: {"model": ErrorOut, "description": "Unknown invoice"},
+    status.HTTP_409_CONFLICT: {
+        "model": ErrorOut,
+        "description": "Not eligible, or already queued to run again",
+    },
+}
+RERUN_QUEUED = "The invoice is already queued to run again."
+
+
+@router.post("/{invoice_id}/rerun", status_code=status.HTTP_202_ACCEPTED, responses=RERUN_RESPONSES)
+def rerun_invoice(
+    invoice_id: uuid.UUID, session: DbSession, user: CurrentUser, request: Request
+) -> InvoiceOut:
+    """Approver only: run an invoice again whose KoSIT check was skipped (ready or blocked), or
+    that failed (for example a failed extraction). A worker clears its fields and check results
+    and reads and checks it again (ADR-030); poll `GET /invoices/{id}` until it is no longer
+    `processing`. The audit log records the request and the run."""
+    if user.role is not UserRole.APPROVER:
+        raise refuse(
+            session,
+            forbidden_event(request, user, UserRole.APPROVER),
+            "Only a user with the approver role can run an invoice again.",
+        )
+    invoice = get_invoice_or_404(session, invoice_id)
+    if (refused := rerun_refusal(session, invoice)) is not None:
+        raise _conflict(refused)
+    decision = _decision(user, invoice, "rerun", None)
+    max_attempts = request.app.state.settings.job_max_attempts
+    payload = {"decision": dict(decision)}
+    if not enqueue(session, JobKind.RERUN, max_attempts, invoice_id=invoice.id, payload=payload):
+        raise _conflict(RERUN_QUEUED)
+    session.add(
+        AuditEvent(
+            actor=user.email,
+            user_id=user.id,
+            action="invoice.rerun_requested",
+            entity_type="invoice",
+            entity_id=str(invoice.id),
+            status_before=invoice.status.value,
+        )
+    )
+    session.commit()
+    return InvoiceOut.model_validate(invoice)
 
 
 @router.get(

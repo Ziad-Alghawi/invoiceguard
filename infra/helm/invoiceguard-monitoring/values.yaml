@@ -25,6 +25,14 @@ api:
     app.kubernetes.io/name: invoiceguard
     app.kubernetes.io/component: api
 
+# The worker's headless Service (ADR-030): processing, LLM and job metrics come from there.
+worker:
+  service: invoiceguard-worker-metrics
+  port: 8001
+  podLabels:
+    app.kubernetes.io/name: invoiceguard
+    app.kubernetes.io/component: worker
+
 persistence:
   size: 1Gi
   # Empty: the cluster's default class (local-path on k3s).

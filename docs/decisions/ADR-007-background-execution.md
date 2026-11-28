@@ -1,6 +1,6 @@
 # ADR-007: Background execution with FastAPI BackgroundTasks and a status column
 
-- **Status:** Accepted
+- **Status:** Accepted (execution superseded by ADR-030)
 - **Date:** 2026-11-11
 
 ## Context

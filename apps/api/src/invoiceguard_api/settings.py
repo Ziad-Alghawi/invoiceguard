@@ -80,6 +80,19 @@ class Settings(BaseSettings):
     # How long a decision waits for a run or another decision on the same invoice before it
     # answers 409 (R4-2); an LLM extraction can hold the invoice for minutes.
     decision_lock_timeout_ms: int = Field(default=2000, gt=0)
+    # Job queue and worker (ADR-030). A failed attempt waits `job_backoff_seconds`, doubled after
+    # each further one, until `job_max_attempts`; then the job is `failed` for approvers to see.
+    job_max_attempts: int = Field(default=3, ge=1, le=10)
+    job_backoff_seconds: float = Field(default=30.0, ge=0)
+    # A running job's lease; longer than the slowest job (an extraction with its retry, 2 x the
+    # LLM timeout). A worker stopped mid-job gives its job up after this.
+    job_lease_seconds: float = Field(default=600.0, gt=0)
+    # How long an idle worker waits before it looks for due jobs again.
+    worker_poll_seconds: float = Field(default=1.0, gt=0)
+    # The worker's Prometheus metrics (ADR-025) on this port; unset: none.
+    worker_metrics_port: int | None = Field(default=None, ge=1, le=65535)
+    # Touched after every loop, for the worker's liveness probe.
+    worker_heartbeat_path: Path = Path("/tmp/invoiceguard-worker.alive")
     # Login sessions (ADR-011): fixed lifetime, then log in again.
     session_ttl_minutes: int = Field(default=8 * 60, gt=0)
     # This many failed logins in a row lock the account for `login_lockout_minutes`.

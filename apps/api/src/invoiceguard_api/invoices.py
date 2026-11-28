@@ -1,5 +1,5 @@
-"""Invoice upload, list, detail and the original file. Upload schedules background processing
-(ADR-007). Every endpoint needs a logged-in user (ADR-011).
+"""Invoice upload, list, detail and the original file. An upload adds its processing job in the
+same transaction (ADR-030); a worker runs it. Every endpoint needs a logged-in user (ADR-011).
 """
 
 import hashlib
@@ -11,7 +11,6 @@ from urllib.parse import quote
 
 from fastapi import (
     APIRouter,
-    BackgroundTasks,
     Depends,
     HTTPException,
     Query,
@@ -25,11 +24,10 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from invoiceguard_api.agent.service import investigate_if_blocked
 from invoiceguard_api.auth import CurrentUser, current_user
-from invoiceguard_api.booking.embedding import embed_invoice_lines
 from invoiceguard_api.db import DbSession
 from invoiceguard_api.filetype import safe_filename, source_type_for
+from invoiceguard_api.jobs import enqueue
 from invoiceguard_api.locations import FieldToLocate, UnreadablePdf, locate_fields, read_text_layer
 from invoiceguard_api.models import (
     AuditEvent,
@@ -39,12 +37,12 @@ from invoiceguard_api.models import (
     Invoice,
     InvoiceField,
     InvoiceStatus,
+    JobKind,
     ModelCall,
     SourceType,
 )
 from invoiceguard_api.parsing import NoEmbeddedXml, ParseError, invoice_xml
 from invoiceguard_api.parsing.fields import DOCUMENT_TERMS, LINE_TERMS
-from invoiceguard_api.processing import process_invoice
 from invoiceguard_api.status_reasons import ReasonCode, reason_code
 from invoiceguard_api.storage import FileStorage
 from invoiceguard_api.visualization import Language, VisualizationUnavailable, make_static
@@ -208,7 +206,7 @@ def add_received(
     user_id: uuid.UUID | None = None,
 ) -> Invoice:
     """Store the file and add the invoice in status `received` with its audit event; the
-    caller commits and schedules processing."""
+    caller commits, after adding its processing job (or processing it itself, the demo reset)."""
     sha256 = hashlib.sha256(content).hexdigest()
     invoice = Invoice(
         id=uuid.uuid4(),
@@ -306,7 +304,6 @@ def upload_invoice(
     user: CurrentUser,
     request: Request,
     response: Response,
-    background_tasks: BackgroundTasks,
 ) -> InvoiceOut:
     """Store an XRechnung/ZUGFeRD XML or PDF file with status `received` and process it later.
 
@@ -331,10 +328,12 @@ def upload_invoice(
         raise _duplicate(existing_id)
 
     storage: FileStorage = request.app.state.storage
-    invoice = add_received(
-        session, storage, filename, source_type, content, actor=user.email, user_id=user.id
-    )
     try:
+        invoice = add_received(
+            session, storage, filename, source_type, content, actor=user.email, user_id=user.id
+        )
+        # Flushes the invoice: a parallel upload of the same file fails here or at the commit.
+        enqueue(session, JobKind.PROCESS, settings.job_max_attempts, invoice_id=invoice.id)
         session.commit()
     except IntegrityError:
         # A parallel upload of the same file won the race to the unique sha256 index.
@@ -344,30 +343,6 @@ def upload_invoice(
         raise _duplicate(existing_id) from None
 
     session.refresh(invoice)
-    background_tasks.add_task(
-        process_invoice,
-        request.app.state.session_factory,
-        storage,
-        request.app.state.validator,
-        request.app.state.extractor,
-        invoice.id,
-    )
-    # Background tasks run one after another: these see the processed invoice (ADR-018).
-    background_tasks.add_task(
-        embed_invoice_lines,
-        request.app.state.session_factory,
-        request.app.state.embedder,
-        settings.embedding_model,
-        settings.llm_daily_budget_usd,
-        invoice.id,
-    )
-    if settings.agent_auto_investigate:
-        background_tasks.add_task(
-            investigate_if_blocked,
-            request.app.state.session_factory,
-            request.app.state.agent,
-            invoice.id,
-        )
     response.headers["Location"] = str(request.url_for("get_invoice", invoice_id=invoice.id))
     return InvoiceOut.model_validate(invoice)
 

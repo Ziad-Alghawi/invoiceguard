@@ -14,7 +14,7 @@ from prometheus_client import CollectorRegistry
 from prometheus_client.parser import text_string_to_metric_families
 from sqlalchemy import Engine
 
-from conftest import PROCESSING_TIMEOUT_SECONDS, FinishedInvoice, poll_until_done
+from conftest import PROCESSING_TIMEOUT_SECONDS, FinishedInvoice, poll_until_done, serving
 from fakes import COST_USD, FakeLLMClient, reply_text
 from invoiceguard_api.auth import SESSION_COOKIE
 from invoiceguard_api.db import make_session_factory
@@ -184,7 +184,7 @@ def llm_client(
     """The app with the fake model (tests/fakes.py), logged in as the reviewer."""
     with ExitStack() as stack:
         app = create_app(settings, llm_client=FakeLLMClient(reply_text()))
-        client = stack.enter_context(TestClient(app))
+        client = stack.enter_context(serving(app))
         client.cookies.set(SESSION_COOKIE, session_token)
         yield client
 

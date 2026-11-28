@@ -27,6 +27,7 @@ from invoiceguard_api.main import create_app
 from invoiceguard_api.models import User, UserRole, UserSession
 from invoiceguard_api.seed import seed_demo_data
 from invoiceguard_api.settings import Settings
+from invoiceguard_api.worker import worker_thread
 from pydantic import AnyHttpUrl, PostgresDsn
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
@@ -123,7 +124,9 @@ def app_client(
             upload_max_per_hour=None,
             demo_mode=False,
         )
-        with TestClient(create_app(settings, llm_client=llm_client)) as client:
+        app = create_app(settings, llm_client=llm_client)
+        # The worker runs the uploads' jobs (ADR-030), in this process.
+        with TestClient(app) as client, worker_thread(app.state.services):
             client.cookies.set(SESSION_COOKIE, token)
             yield client
 

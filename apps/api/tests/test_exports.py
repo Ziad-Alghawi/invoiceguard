@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, insert, select, text, update
 from sqlalchemy.orm import Session
 
-from conftest import REVIEWER_EMAIL, FinishedInvoice
+from conftest import REVIEWER_EMAIL, FinishedInvoice, serving
 from invoiceguard_api.auth import SESSION_COOKIE
 from invoiceguard_api.main import create_app
 from invoiceguard_api.models import (
@@ -248,7 +248,7 @@ def test_fiscal_year_can_start_in_another_month(
     add_invoice(engine, "MAR", date(2026, 3, 31))
     add_invoice(engine, "APR", date(2026, 4, 1))
     april = settings.model_copy(update={"datev_fiscal_year_start_month": 4})
-    with TestClient(create_app(april)) as client:
+    with serving(create_app(april)) as client:
         client.cookies.set(SESSION_COOKIE, session_token)
         body, csv = export(client)
 
@@ -295,7 +295,7 @@ def test_accounts_and_numbers_come_from_settings(
             "datev_chart_of_accounts": "04",
         }
     )
-    with TestClient(create_app(custom)) as client:
+    with serving(create_app(custom)) as client:
         client.cookies.set(SESSION_COOKIE, session_token)
         _, csv = export(client)
 

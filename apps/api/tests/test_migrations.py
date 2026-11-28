@@ -29,6 +29,7 @@ TABLES = {
     "bookings",
     "rulebook_chunks",
     "login_failures",
+    "jobs",
 }
 
 

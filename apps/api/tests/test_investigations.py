@@ -9,6 +9,7 @@ import uuid
 from collections.abc import Callable, Iterator
 from contextlib import ExitStack
 from dataclasses import replace
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from importlib.resources.abc import Traversable
 from pathlib import Path
@@ -19,12 +20,13 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, func, select
 from sqlalchemy.orm import Session
 
-from conftest import FIXTURES, PROCESSING_TIMEOUT_SECONDS, poll_until_done
+from conftest import FIXTURES, PROCESSING_TIMEOUT_SECONDS, open_jobs, poll_until_done, serving
 from fakes import COST_USD, FakeLLMClient, KeywordEmbedder
 from invoiceguard_api import processing
 from invoiceguard_api.agent import service
 from invoiceguard_api.agent.schema import TOOLS
 from invoiceguard_api.auth import SESSION_COOKIE
+from invoiceguard_api.checkpoints import engine_of
 from invoiceguard_api.db import make_session_factory
 from invoiceguard_api.demo import SAMPLES
 from invoiceguard_api.main import create_app
@@ -33,6 +35,9 @@ from invoiceguard_api.models import (
     AuditEvent,
     Invoice,
     InvoiceStatus,
+    Job,
+    JobKind,
+    JobStatus,
     ModelCall,
     ModelCallStatus,
 )
@@ -65,7 +70,7 @@ def start_app(
                 agent_tools=tools,
                 embedder=embedder,
             )
-            client = stack.enter_context(TestClient(app))
+            client = stack.enter_context(serving(app))
             client.cookies.set(SESSION_COOKIE, session_token)
             return client
 
@@ -85,11 +90,14 @@ def upload_fraud(client: TestClient) -> dict[str, Any]:
 
 
 def investigation(client: TestClient, invoice_id: str) -> dict[str, Any]:
-    """GET the investigation until its run is no longer running, as the UI polls it."""
+    """GET the investigation until its run is no longer running, as the UI polls it, and the
+    worker has no job left (an automatic run may not have started yet)."""
     deadline = time.monotonic() + PROCESSING_TIMEOUT_SECONDS
+    engine = engine_of(client.app.state.session_factory)  # type: ignore[attr-defined]
     while True:
         body: dict[str, Any] = client.get(f"/invoices/{invoice_id}/investigation").json()
-        if body["run"] is None or body["run"]["status"] != "running":
+        running = body["run"] is not None and body["run"]["status"] == "running"
+        if not running and not open_jobs(engine):
             return body
         assert time.monotonic() < deadline, "the investigation is still running"
         time.sleep(0.02)
@@ -328,20 +336,35 @@ def test_an_internal_error_fails_the_run(start_app: StartApp) -> None:
     assert run["error"] == service.INTERNAL_ERROR
 
 
-def test_startup_fails_runs_a_restart_interrupted(
-    start_app: StartApp, engine: Engine, settings: Settings, session_token: str
+def test_a_run_whose_worker_stopped_is_failed_on_the_next_attempt(
+    start_app: StartApp, engine: Engine
 ) -> None:
+    """A worker claimed the run's job and stopped (its lease ran out): the next attempt finds
+    the run half done and marks it failed instead of running it twice (ADR-030)."""
     client = start_app(FakeLLMClient(), FakeTools(), agent_auto_investigate=False)
     invoice_id = upload_fraud(client)["id"]
     with Session(engine) as session:
-        service.start_run(session, uuid.UUID(invoice_id), "gemini/test-model", None)
+        run = service.start_run(session, uuid.UUID(invoice_id), "gemini/test-model", None)
+        session.add(
+            Job(
+                kind=JobKind.INVESTIGATE,
+                status=JobStatus.RUNNING,
+                invoice_id=uuid.UUID(invoice_id),
+                payload={"run_id": str(run.id)},
+                attempts=1,
+                max_attempts=3,
+                locked_by="stopped-worker",
+                locked_until=datetime.now(UTC) - timedelta(seconds=1),
+            )
+        )
+        session.commit()
 
-    with TestClient(create_app(settings)) as restarted:
-        restarted.cookies.set(SESSION_COOKIE, session_token)
-        deadline = time.monotonic() + PROCESSING_TIMEOUT_SECONDS
-        while (run := investigation(restarted, invoice_id)["run"])["status"] == "running":
-            assert time.monotonic() < deadline
-    assert (run["status"], run["stop_reason"]) == ("failed", "interrupted")
+    # The worker takes jobs back every 30 s; its first loop does it at once after a restart.
+    with serving(create_app(client.app.state.settings)) as restarted:  # type: ignore[attr-defined]
+        restarted.cookies = client.cookies
+        body = investigation(restarted, invoice_id)
+
+    assert (body["run"]["status"], body["run"]["stop_reason"]) == ("failed", "interrupted")
 
 
 @pytest.fixture
@@ -419,7 +442,7 @@ def test_without_a_model_or_recording_investigating_is_unavailable(
 
 
 def test_the_agent_needs_all_three_mcp_servers(settings: Settings) -> None:
-    from invoiceguard_api.main import make_agent
+    from invoiceguard_api.services import make_agent
 
     urls = {
         "mcp_erp_url": "http://mcp-erp:8000/mcp",

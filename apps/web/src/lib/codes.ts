@@ -73,7 +73,10 @@ export const AUDIT_ACTIONS = [
   "invoice.received",
   "invoice.rejected",
   "invoice.reopened",
+  "invoice.rerun",
+  "invoice.rerun_requested",
   "invoice.status_changed",
+  "job.retried",
   "user.created",
   "user.updated",
 ] as const;

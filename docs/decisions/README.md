@@ -11,7 +11,7 @@ New ADRs start from the [template](ADR-000-template.md).
 | [ADR-004](ADR-004-model-router.md) | Model router with LiteLLM | Accepted |
 | [ADR-005](ADR-005-zugferd-xrechnung-reader.md) | Reading ZUGFeRD and XRechnung with factur-x and an own lxml parser | Accepted |
 | [ADR-006](ADR-006-demo-auth.md) | Demo authentication with seeded email/password users | Accepted |
-| [ADR-007](ADR-007-background-execution.md) | Background execution with FastAPI BackgroundTasks and a status column | Accepted |
+| [ADR-007](ADR-007-background-execution.md) | Background execution with FastAPI BackgroundTasks and a status column | Accepted, execution superseded by ADR-030 |
 | [ADR-008](ADR-008-sync-database-access.md) | Synchronous SQLAlchemy 2 with psycopg 3 | Accepted |
 | [ADR-009](ADR-009-kosit-validator-service.md) | KoSIT validator as its own service, called over HTTP | Accepted |
 | [ADR-010](ADR-010-llm-pdf-extraction.md) | LLM extraction of plain PDF invoices | Accepted |
@@ -34,3 +34,4 @@ New ADRs start from the [template](ADR-000-template.md).
 | [ADR-027](ADR-027-ui-languages.md) | German and English UI with next-intl, language in a cookie | Accepted |
 | [ADR-028](ADR-028-scope-v2-incoming-invoice-desk.md) | Scope v2.0: an incoming-invoice desk | Accepted |
 | [ADR-029](ADR-029-document-viewer-and-xrechnung-visualization.md) | Document viewer, click-to-highlight and the XRechnung visualization in the validator's JVM | Accepted |
+| [ADR-030](ADR-030-postgres-job-queue-and-worker.md) | A PostgreSQL job queue and a worker process | Accepted |

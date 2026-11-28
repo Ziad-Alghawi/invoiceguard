@@ -6,6 +6,7 @@ import os
 import secrets
 import time
 from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -14,20 +15,24 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from facturx import generate_from_binary
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import PostgresDsn
 from pypdf import PdfWriter
-from sqlalchemy import Engine, create_engine, text
+from sqlalchemy import Engine, create_engine, func, select, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
 from invoiceguard_api.auth import SESSION_COOKIE, hash_password, token_hash
+from invoiceguard_api.checkpoints import engine_of
 from invoiceguard_api.db import make_engine, make_session_factory
 from invoiceguard_api.db_roles import APP_ROLE
 from invoiceguard_api.main import create_app
-from invoiceguard_api.models import Base, User, UserRole, UserSession
+from invoiceguard_api.models import Base, Job, JobStatus, User, UserRole, UserSession
 from invoiceguard_api.seed import seed_demo_data
+from invoiceguard_api.services import AppServices, build_services
 from invoiceguard_api.settings import Settings
+from invoiceguard_api.worker import Worker, worker_thread
 
 # Whatever imports LiteLLM first, it must use its bundled price table and never download one
 # (ADR-004), and must not load the developer's .env (with a real API key) into the environment;
@@ -204,9 +209,52 @@ def approver_client(client: TestClient, engine: Engine, approver: User) -> TestC
 
 
 @pytest.fixture
+def app_services(settings: Settings, engine: Engine) -> Iterator[AppServices]:
+    """The services the api and the worker build (services.py), on the test settings; requesting
+    `engine` empties the tables afterwards."""
+    services = build_services(settings)
+    yield services
+    engine_of(services.session_factory).dispose()
+
+
+def drain(services: AppServices) -> int:
+    """Run every due job in this thread, as one worker would; returns how many ran."""
+    worker = Worker(services, poll_seconds=0)
+    ran = 0
+    while worker.run_once():
+        ran += 1
+    return ran
+
+
+def open_jobs(engine: Engine) -> int:
+    with Session(engine) as session:
+        count = session.scalar(
+            select(func.count(Job.id)).where(Job.status.in_([JobStatus.QUEUED, JobStatus.RUNNING]))
+        )
+    return count or 0
+
+
+def wait_for_jobs(engine: Engine) -> None:
+    """Wait until the queue has no queued or running job: the worker thread has run every
+    follow-up job (embedding, the agent) of what the test did."""
+    deadline = time.monotonic() + PROCESSING_TIMEOUT_SECONDS
+    while open_jobs(engine):
+        assert time.monotonic() < deadline, "jobs still open"
+        time.sleep(0.02)
+
+
+@contextmanager
+def serving(app: FastAPI) -> Iterator[TestClient]:
+    """A client on the app with a worker thread on its services, as Compose runs the api and
+    the worker (ADR-030): uploads are processed while the test polls."""
+    with TestClient(app) as test_client, worker_thread(app.state.services):
+        yield test_client
+
+
+@pytest.fixture
 def anon_client(settings: Settings, engine: Engine) -> Iterator[TestClient]:
     """App client without a login; requesting `engine` empties the tables afterwards."""
-    with TestClient(create_app(settings)) as test_client:
+    with serving(create_app(settings)) as test_client:
         yield test_client
 
 
@@ -219,7 +267,7 @@ def session_token(engine: Engine, reviewer: User) -> str:
 @pytest.fixture
 def client(settings: Settings, engine: Engine, session_token: str) -> Iterator[TestClient]:
     """App client logged in as `reviewer`; requesting `engine` empties the tables afterwards."""
-    with TestClient(create_app(settings)) as test_client:
+    with serving(create_app(settings)) as test_client:
         test_client.cookies.set(SESSION_COOKIE, session_token)
         yield test_client
 

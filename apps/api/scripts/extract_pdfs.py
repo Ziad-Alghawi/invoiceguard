@@ -20,9 +20,9 @@ from decimal import Decimal
 from pathlib import Path
 
 from invoiceguard_api.extraction import ExtractionResult, PdfExtractor
-from invoiceguard_api.main import make_extractor
 from invoiceguard_api.parsing import ParsedInvoice
 from invoiceguard_api.parsing.fields import DOCUMENT_TERMS
+from invoiceguard_api.services import make_extractor
 from invoiceguard_api.settings import get_settings
 
 SNIPPET_WIDTH = 50

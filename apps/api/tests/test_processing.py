@@ -3,13 +3,16 @@ import threading
 import time
 import uuid
 from collections import Counter
+from dataclasses import replace
 
 import pytest
-from fastapi.testclient import TestClient
-from sqlalchemy import Engine, select, update
+from sqlalchemy import Engine, func, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
-from invoiceguard_api import main, processing, status_reasons
+from conftest import drain, poll_until_done, serving
+from invoiceguard_api import processing, status_reasons
+from invoiceguard_api import worker as worker_module
+from invoiceguard_api.auth import SESSION_COOKIE
 from invoiceguard_api.checkpoints import lock_invoice
 from invoiceguard_api.checks import KositValidator
 from invoiceguard_api.checks.model import Validation
@@ -22,9 +25,13 @@ from invoiceguard_api.models import (
     Invoice,
     InvoiceField,
     InvoiceStatus,
+    Job,
+    JobKind,
+    JobStatus,
     SourceType,
 )
 from invoiceguard_api.processing import process_invoice, recover_unfinished
+from invoiceguard_api.services import AppServices
 from invoiceguard_api.settings import Settings
 from invoiceguard_api.storage import FileStorage
 
@@ -244,6 +251,8 @@ def test_unexpected_error_ends_in_failed(
 
 
 def test_recovery_resumes_received_and_interrupted_invoices(
+    settings: Settings,
+    app_services: AppServices,
     session_factory: sessionmaker[Session],
     storage: FileStorage,
     db_session: Session,
@@ -257,7 +266,8 @@ def test_recovery_resumes_received_and_interrupted_invoices(
         session_factory, storage, samples["plain_pdf"], SourceType.PDF, InvoiceStatus.FAILED
     )
 
-    recover_unfinished(session_factory, storage, NO_VALIDATOR, None)
+    recover_unfinished(app_services.processing, settings.job_max_attempts)
+    drain(app_services)
 
     assert load(db_session, interrupted).status is InvoiceStatus.READY
     assert status_changes(db_session, interrupted) == [
@@ -271,12 +281,15 @@ def test_recovery_resumes_received_and_interrupted_invoices(
 
 
 def test_two_recoveries_at_once_never_process_an_invoice_twice(
+    settings: Settings,
+    app_services: AppServices,
     session_factory: sessionmaker[Session],
     storage: FileStorage,
     db_session: Session,
     samples: dict[str, bytes],
 ) -> None:
-    """Two api pods starting together (R4-2): each invoice is reset, claimed and read once."""
+    """Two workers starting together (R4-2, ADR-030): each invoice is reset once and gets one
+    processing job, and two workers running the queue read each invoice once."""
     interrupted = add_invoice(
         session_factory, storage, samples["zugferd2_pdf"], SourceType.PDF, InvoiceStatus.PROCESSING
     )
@@ -291,10 +304,12 @@ def test_two_recoveries_at_once_never_process_an_invoice_twice(
     def pod() -> None:
         try:
             start.wait()
-            recover_unfinished(session_factory, storage, validator, None)
+            recover_unfinished(services.processing, settings.job_max_attempts)
+            drain(services)
         except BaseException as error:
             errors.append(error)
 
+    services = replace(app_services, validator=validator)
     pods = [threading.Thread(target=pod) for _ in range(2)]
     for thread in pods:
         thread.start()
@@ -302,6 +317,7 @@ def test_two_recoveries_at_once_never_process_an_invoice_twice(
         thread.join(timeout=60)
 
     assert errors == []
+    assert db_session.scalar(select(func.count(Job.id))) == 3
     # Three invoices, three readings: no invoice was read by both pods.
     assert validator.calls == 3
     assert status_changes(db_session, interrupted) == [
@@ -317,13 +333,15 @@ def test_two_recoveries_at_once_never_process_an_invoice_twice(
 
 
 def test_recovery_leaves_invoices_another_pod_holds(
+    settings: Settings,
+    app_services: AppServices,
     session_factory: sessionmaker[Session],
     storage: FileStorage,
     db_session: Session,
     samples: dict[str, bytes],
 ) -> None:
     """A `processing` invoice whose lock is held is being worked on: not reset, and recovery
-    does not wait for it; a held `received` invoice is left to its holder."""
+    does not wait for it; a held `received` invoice only gets its processing job."""
     running = add_invoice(
         session_factory, storage, samples["cii_xrechnung"], SourceType.XML, InvoiceStatus.PROCESSING
     )
@@ -332,17 +350,20 @@ def test_recovery_leaves_invoices_another_pod_holds(
     with session_factory() as other_pod:
         lock_invoice(other_pod, running)
         lock_invoice(other_pod, queued)
-        recover_unfinished(session_factory, storage, NO_VALIDATOR, None)
+        recover_unfinished(app_services.processing, settings.job_max_attempts)
         other_pod.commit()
 
     assert load(db_session, running).status is InvoiceStatus.PROCESSING
     assert status_changes(db_session, running) == []
     assert load(db_session, queued).status is InvoiceStatus.RECEIVED
     assert status_changes(db_session, queued) == []
+    jobs = db_session.execute(select(Job.kind, Job.invoice_id, Job.status)).all()
+    assert jobs == [(JobKind.PROCESS, queued, JobStatus.QUEUED)]
 
 
-def test_app_startup_resumes_unfinished_invoices(
+def test_worker_startup_resumes_unfinished_invoices(
     settings: Settings,
+    session_token: str,
     session_factory: sessionmaker[Session],
     storage: FileStorage,
     db_session: Session,
@@ -352,14 +373,15 @@ def test_app_startup_resumes_unfinished_invoices(
         session_factory, storage, samples["ubl_xrechnung"], SourceType.XML, InvoiceStatus.PROCESSING
     )
 
-    # Leaving the context waits for the startup recovery to finish.
-    with TestClient(create_app(settings)):
-        pass
+    # The worker's startup recovery resets it and queues its processing job.
+    with serving(create_app(settings)) as client:
+        client.cookies.set(SESSION_COOKIE, session_token)
+        detail = poll_until_done(client, f"/invoices/{invoice_id}")
 
-    assert load(db_session, invoice_id).status is InvoiceStatus.READY
+    assert detail["status"] == "ready"
 
 
-def test_app_starts_even_if_recovery_fails(
+def test_worker_starts_even_if_recovery_fails(
     settings: Settings,
     engine: Engine,
     monkeypatch: pytest.MonkeyPatch,
@@ -368,13 +390,13 @@ def test_app_starts_even_if_recovery_fails(
     def broken(*_: object) -> None:
         raise RuntimeError("database unavailable")
 
-    monkeypatch.setattr(main, "recover_unfinished", broken)
+    monkeypatch.setattr(worker_module, "recover_unfinished", broken)
 
-    with TestClient(create_app(settings)) as client:
+    with serving(create_app(settings)) as client:
         assert client.get("/health").status_code == 200
 
     # create_app configures JSON logging to stdout, which replaces pytest's log capture.
-    assert "Could not resume unfinished invoices" in capsys.readouterr().out
+    assert "Could not recover unfinished invoices" in capsys.readouterr().out
 
 
 # --- Atomic claim: one invoice is processed once, even by two workers at the same moment -------
