@@ -30,7 +30,8 @@ BUYER_VAT_ID = "DE999000068"
 def test_reads_xrechnung_cii(samples: dict[str, bytes]) -> None:
     invoice = parse_invoice(samples["cii_xrechnung"], SourceType.XML)
 
-    assert invoice == ParsedInvoice(
+    # The tax details have their own tests (test_tax_rules.py).
+    assert invoice.model_copy(update={"tax": None}) == ParsedInvoice(
         syntax="cii",
         invoice_number="RE-2026-10417",
         issue_date=date(2026, 11, 3),

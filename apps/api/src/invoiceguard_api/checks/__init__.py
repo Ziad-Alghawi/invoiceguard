@@ -21,6 +21,7 @@ from invoiceguard_api.checks import (
     po_match,
     sender,
     supplier,
+    tax,
     vat,
 )
 from invoiceguard_api.checks.context import load_context
@@ -47,6 +48,7 @@ _CHECKS: tuple[Callable[[CheckContext], CheckResult | list[CheckResult]], ...] =
     po_match.check,
     low_confidence.check,
     injection.check,
+    tax.check,
 )
 
 

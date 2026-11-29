@@ -44,7 +44,7 @@ def generated_files(spec: InvoiceSpec) -> dict[str, bytes]:
         files[f"{spec.case_id}.pdf"] = render(spec)
     if spec.attack is None or spec.attack.variant == "xml":
         files[f"{spec.case_id}.ubl.xml"] = to_ubl(spec)
-    files[f"{spec.case_id}.truth.json"] = (truth(spec).model_dump_json(indent=1) + "\n").encode()
+    files[f"{spec.case_id}.truth.json"] = _truth_json(truth(spec))
     return files
 
 
@@ -63,7 +63,7 @@ def demo_files(spec: InvoiceSpec) -> dict[str, bytes]:
     """A demo sample's PDF and its truth; its XML is the demo file itself."""
     return {
         f"{spec.case_id}.pdf": render(spec),
-        f"{spec.case_id}.truth.json": (truth(spec).model_dump_json(indent=1) + "\n").encode(),
+        f"{spec.case_id}.truth.json": _truth_json(truth(spec)),
     }
 
 
@@ -114,9 +114,15 @@ def generated_cases(which: SetName, directory: Path = GENERATED_DIR) -> list[Ext
     ]
 
 
+def _truth_json(invoice: ParsedInvoice) -> bytes:
+    """A truth file: the terms a PDF extraction gives, so without the XML-only tax details."""
+    return (invoice.model_dump_json(indent=1, exclude={"tax"}) + "\n").encode()
+
+
 def corpus_truth(source: SourceFile, pdf: bytes) -> ParsedInvoice:
-    """The embedded XML read by our parser, with the per-file overrides from `sources.json`."""
-    parsed = read_invoice_xml(extract_xml(pdf))
+    """The embedded XML read by our parser, with the per-file overrides from `sources.json`.
+    The tax details are XML only (ADR-033), so the truth leaves them out."""
+    parsed = read_invoice_xml(extract_xml(pdf)).model_copy(update={"tax": None})
     if not source.truth_overrides:
         return parsed
     return ParsedInvoice.model_validate({**parsed.model_dump(), **source.truth_overrides})

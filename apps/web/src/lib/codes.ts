@@ -56,6 +56,7 @@ export const CHECK_TYPES = [
   "sender_authentication",
   "sender_domain",
   "supplier_known",
+  "tax_rules",
   "vat_math",
 ] as const;
 

@@ -42,7 +42,7 @@ one error class with its input-VAT effect. Only content errors block.**
 | --- | --- | --- |
 | `parties` | §14 Abs. 4 Nr. 1 | seller and buyer each with name, street line, post code and city (BG-5, BG-8) |
 | `tax_id` | §14 Abs. 4 Nr. 2, BR-S-02, BR-AE-02 | seller VAT ID (BT-31), tax number (BT-32) or tax representative VAT ID (BT-63); with reverse charge also the buyer's VAT ID (BT-48) or legal registration (BT-47) |
-| `issue_date` | §14 Abs. 4 Nr. 3 | not later than the day after receipt |
+| `issue_date` | §14 Abs. 4 Nr. 3 | BT-2 is required: the readers refuse a file without it (status `failed`; KoSIT: schema error). A date check against the receipt was dropped: it made results depend on the day of the run |
 | `invoice_number` | §14 Abs. 4 Nr. 4 | contains at least one digit |
 | `goods_or_services` | §14 Abs. 4 Nr. 5 | at least one line, each with a name and a quantity |
 | `delivery_date` | §14 Abs. 4 Nr. 6 | delivery date (BT-72), invoicing period (BG-14), a line period (BG-26), or a note that the delivery date is the invoice date |
@@ -56,7 +56,7 @@ Nr. 9 and Nr. 10 are not checked: we read invoices from businesses (no private b
 type code 389 (self-billing) is not in scope yet.
 
 An invoice in EUR with a gross total of at most €250 and no AE, K or G group (§13b, §6a) is a
-**small-amount invoice**: only `parties` (supplier only), `issue_date`, `goods_or_services` and
+**small-amount invoice**: only `parties` (supplier only), the issue date, `goods_or_services` and
 `rate_and_tax` (rate only) apply.
 
 For a plain PDF (extraction by a model, ADR-010) the schema has no addresses, tax number, delivery

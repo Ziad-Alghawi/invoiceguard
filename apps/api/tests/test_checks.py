@@ -117,6 +117,7 @@ def test_clean_samples_pass_every_check_but_kosit(samples: dict[str, bytes], sam
         ("iban", CheckStatus.PASSED),
         ("po_match", CheckStatus.PASSED),
         ("prompt_injection", CheckStatus.PASSED),
+        ("tax_rules", CheckStatus.PASSED),
     }
     assert final_status(results) is InvoiceStatus.READY
 

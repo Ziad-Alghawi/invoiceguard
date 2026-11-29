@@ -302,6 +302,7 @@
       "sender_authentication": "Absender-Authentifizierung (SPF, DKIM, DMARC)",
       "sender_domain": "Absender-Domain",
       "supplier_known": "Bekannter Lieferant",
+      "tax_rules": "Pflichtangaben (§14 UStG)",
       "vat_math": "USt-Berechnung"
     },
     "role": {

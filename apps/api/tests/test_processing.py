@@ -182,7 +182,7 @@ def test_ready_event_records_syntax_and_warnings(
         "warnings": ["multiple_payee_ibans: 2 found, stored the first"],
         # Unseeded database: supplier and order unknown (warnings), no validator (skipped).
         "checks": {
-            "passed": 3,
+            "passed": 4,
             "warning": 4,
             "failed": 0,
             "skipped": 1,
@@ -507,6 +507,7 @@ def test_two_simultaneous_runs_process_the_invoice_once(
             "iban",
             "po_match",
             "prompt_injection",
+            "tax_rules",
         ]
     )
     rows = db_session.scalars(select(InvoiceField).where(InvoiceField.invoice_id == invoice_id))

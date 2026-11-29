@@ -70,7 +70,13 @@
         <ram:IssuerAssignedID>PO-2026-0010</ram:IssuerAssignedID>
       </ram:BuyerOrderReferencedDocument>
     </ram:ApplicableHeaderTradeAgreement>
-    <ram:ApplicableHeaderTradeDelivery/>
+    <ram:ApplicableHeaderTradeDelivery>
+      <ram:ActualDeliverySupplyChainEvent>
+        <ram:OccurrenceDateTime>
+          <udt:DateTimeString format="102">20261104</udt:DateTimeString>
+        </ram:OccurrenceDateTime>
+      </ram:ActualDeliverySupplyChainEvent>
+    </ram:ApplicableHeaderTradeDelivery>
     <ram:ApplicableHeaderTradeSettlement>
       <ram:CreditorReferenceID>DE98ZZZ09999999999</ram:CreditorReferenceID>
       <ram:InvoiceCurrencyCode>EUR</ram:InvoiceCurrencyCode>

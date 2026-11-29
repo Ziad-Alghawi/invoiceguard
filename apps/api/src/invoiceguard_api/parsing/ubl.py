@@ -7,7 +7,14 @@ from decimal import Decimal
 
 from lxml import etree
 
-from invoiceguard_api.parsing.model import ParsedInvoice, ParsedLine, VatBreakdown
+from invoiceguard_api.parsing.model import (
+    Address,
+    Exemption,
+    ParsedInvoice,
+    ParsedLine,
+    TaxDetails,
+    VatBreakdown,
+)
 from invoiceguard_api.parsing.values import ValueReader, first_payee_iban, iso_date, to_decimal
 
 INVOICE_NS = "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
@@ -26,6 +33,9 @@ _BUYER = "cac:AccountingCustomerParty/cac:Party"
 _TOTALS = "cac:LegalMonetaryTotal"
 _NAME = "cac:PartyLegalEntity/cbc:RegistrationName"
 _VAT_ID = "cac:PartyTaxScheme[cac:TaxScheme/cbc:ID='VAT']/cbc:CompanyID"
+# BT-32: a PartyTaxScheme whose scheme is not VAT (XRechnung uses "FC").
+_TAX_NUMBER = "cac:PartyTaxScheme[not(cac:TaxScheme/cbc:ID='VAT')]/cbc:CompanyID"
+_PERIOD = "cac:InvoicePeriod[cbc:StartDate or cbc:EndDate]"
 
 
 def _tax_total(root: etree._Element, currency: str) -> Decimal | None:
@@ -42,6 +52,49 @@ def _vat_breakdown(node: etree._Element) -> VatBreakdown:
         rate=_read.decimal(node, "cac:TaxCategory/cbc:Percent", "BT-119"),
         taxable_amount=_read.required_decimal(node, "cbc:TaxableAmount", "BT-116"),
         tax_amount=_read.required_decimal(node, "cbc:TaxAmount", "BT-117"),
+    )
+
+
+def read_exemptions(root: etree._Element) -> tuple[Exemption, ...]:
+    found = []
+    for group in _read.nodes(root, "cac:TaxTotal/cac:TaxSubtotal/cac:TaxCategory"):
+        reason = _read.text(group, "cbc:TaxExemptionReason")
+        code = _read.text(group, "cbc:TaxExemptionReasonCode")
+        if reason or code:
+            category = _read.required_text(group, "cbc:ID", "BT-118")
+            found.append(Exemption(category_code=category, reason=reason, code=code))
+    return tuple(found)
+
+
+def _address(root: etree._Element, party: str) -> Address | None:
+    found = _read.nodes(root, f"{party}/cac:PostalAddress")
+    if not found:
+        return None
+    address = found[0]
+    return Address(
+        line=_read.text(address, "cbc:StreetName"),
+        city=_read.text(address, "cbc:CityName"),
+        post_code=_read.text(address, "cbc:PostalZone"),
+        country=_read.text(address, "cac:Country/cbc:IdentificationCode"),
+    )
+
+
+def _tax_details(root: etree._Element) -> TaxDetails:
+    delivery = _read.text(root, "cac:Delivery/cbc:ActualDeliveryDate")
+    return TaxDetails(
+        seller_address=_address(root, _SELLER),
+        buyer_address=_address(root, _BUYER),
+        seller_tax_number=_read.text(root, f"{_SELLER}/{_TAX_NUMBER}"),
+        seller_tax_representative_vat_id=_read.text(
+            root, "cac:TaxRepresentativeParty/cac:PartyTaxScheme/cbc:CompanyID"
+        ),
+        buyer_legal_id=_read.text(root, f"{_BUYER}/cac:PartyLegalEntity/cbc:CompanyID"),
+        delivery_date=None if delivery is None else iso_date(delivery, "BT-72"),
+        has_period=bool(
+            _read.nodes(root, _PERIOD) or _read.nodes(root, f"cac:InvoiceLine/{_PERIOD}")
+        ),
+        notes=tuple(_read.texts(root, "cbc:Note")),
+        exemptions=read_exemptions(root),
     )
 
 
@@ -90,4 +143,5 @@ def read(root: etree._Element) -> ParsedInvoice:
             _vat_breakdown(group) for group in _read.nodes(root, "cac:TaxTotal/cac:TaxSubtotal")
         ),
         warnings=warnings,
+        tax=_tax_details(root),
     )

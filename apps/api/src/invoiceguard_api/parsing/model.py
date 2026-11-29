@@ -50,6 +50,53 @@ class VatBreakdown(BaseModel):
     tax_amount: Decimal
 
 
+class Address(BaseModel):
+    """A postal address (BG-5, BG-8); only the parts the tax-rule check reads."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    # BT-35 / BT-50.
+    line: str | None
+    # BT-37 / BT-52 and BT-38 / BT-53.
+    city: str | None
+    post_code: str | None
+    # BT-40 / BT-55.
+    country: str | None
+
+
+class Exemption(BaseModel):
+    """BT-120 and BT-121 of one VAT breakdown group: why it is exempt or reverse charged."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    category_code: str
+    reason: str | None
+    code: str | None
+
+
+class TaxDetails(BaseModel):
+    """The terms only the tax-rule check needs (ADR-033). Not stored as invoice fields, so the
+    agent's case file does not change; read again from the XML on every run."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    seller_address: Address | None
+    buyer_address: Address | None
+    # BT-32: the seller's tax number (Steuernummer), BT-63: its tax representative's VAT ID.
+    seller_tax_number: str | None
+    seller_tax_representative_vat_id: str | None
+    # BT-47: the buyer's legal registration identifier.
+    buyer_legal_id: str | None
+    # BT-72.
+    delivery_date: date | None
+    # An invoicing period (BG-14) or a line period (BG-26) is given.
+    has_period: bool
+    # BT-22, document notes: may say that the delivery date is the invoice date.
+    notes: tuple[str, ...]
+    # One per VAT breakdown group that states a reason or a code.
+    exemptions: tuple[Exemption, ...] = ()
+
+
 class ParsedInvoice(BaseModel):
     """The EN 16931 business terms R1 needs; `fields.py` maps each one to its BT code."""
 
@@ -80,3 +127,5 @@ class ParsedInvoice(BaseModel):
     vat_breakdown: tuple[VatBreakdown, ...]
     # Things a later check should look at, for example several payee IBANs.
     warnings: tuple[str, ...] = ()
+    # Read from XML only; None for an invoice extracted from a PDF (ADR-033).
+    tax: TaxDetails | None = None

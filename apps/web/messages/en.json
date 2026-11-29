@@ -302,6 +302,7 @@
       "sender_authentication": "Sender authentication (SPF, DKIM, DMARC)",
       "sender_domain": "Sender domain",
       "supplier_known": "Known supplier",
+      "tax_rules": "Required tax details (§14 UStG)",
       "vat_math": "VAT math"
     },
     "role": {
