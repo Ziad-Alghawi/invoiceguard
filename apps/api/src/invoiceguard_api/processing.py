@@ -47,6 +47,7 @@ from pydantic import TypeAdapter
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
+from invoiceguard_api.archive import archive_validation
 from invoiceguard_api.booking.record import BookingChoice, record_bookings
 from invoiceguard_api.checkpoints import (
     engine_of,
@@ -379,6 +380,7 @@ def _check_and_finish(session: Session, invoice: Invoice, reading: Reading) -> N
     )
     results = run_checks(context)
     replace_results(session, invoice.id, results)
+    archive_validation(session, invoice.id, invoice.mail_id, reading.validation)
     if reading.injection is not None and reading.injection.findings:
         session.add(
             security_event(

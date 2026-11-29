@@ -112,7 +112,13 @@ def test_reset_deletes_invoices_exports_and_files_and_keeps_the_audit_log(
     [reset_event] = db_session.scalars(
         select(AuditEvent).where(AuditEvent.action == "demo.reset").order_by(AuditEvent.id)
     ).all()[-1:]
-    assert reset_event.details == {"deleted_invoices": 6, "deleted_exports": 1, "deleted_mails": 0}
+    assert reset_event.details == {
+        "deleted_invoices": 6,
+        "deleted_exports": 1,
+        "deleted_mails": 0,
+        # The first load's six originals and six validation reports.
+        "deleted_archive_records": 12,
+    }
     # The security log is append-only too: the first load's injection event stays, the reload
     # adds one for the new invoice.
     injections = db_session.scalars(

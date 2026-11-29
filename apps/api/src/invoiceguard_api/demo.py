@@ -16,21 +16,31 @@ URL.
 import logging
 import sys
 import uuid
+from datetime import UTC, datetime
 from importlib.resources import files
 from pathlib import Path
 
 from sqlalchemy import delete, func, select, text
 from sqlalchemy.orm import Session, sessionmaker
 
+from invoiceguard_api.archive import archive_file
 from invoiceguard_api.booking.history import import_packaged
 from invoiceguard_api.checks import KositValidator
 from invoiceguard_api.db import make_engine, make_session_factory
 from invoiceguard_api.db_roles import APP_ROLE
 from invoiceguard_api.extraction import PdfExtractor
 from invoiceguard_api.filetype import source_type_for
-from invoiceguard_api.invoices import add_received
+from invoiceguard_api.invoices import MEDIA_TYPES, add_received
 from invoiceguard_api.logging import configure_logging
-from invoiceguard_api.models import AuditEvent, DatevExport, Invoice, MailMessage
+from invoiceguard_api.models import (
+    ArchiveKind,
+    ArchiveRecord,
+    ArchiveSource,
+    AuditEvent,
+    DatevExport,
+    Invoice,
+    MailMessage,
+)
 from invoiceguard_api.processing import delete_threads, process_invoice
 from invoiceguard_api.rulebook import chunks as rulebook_chunks
 from invoiceguard_api.rulebook import index as rulebook_index
@@ -69,6 +79,10 @@ def _clear(
     session.execute(delete(Invoice))
     session.execute(delete(DatevExport))
     session.execute(delete(MailMessage))
+    # The demo is not a real archive (ADR-032): only the owner role, which runs the reset, may
+    # empty the append-only table; TRUNCATE fires no row trigger.
+    archived = session.scalar(select(func.count(ArchiveRecord.id))) or 0
+    session.execute(text("TRUNCATE archive_records"))
     session.add(
         AuditEvent(
             actor=DEMO_ACTOR,
@@ -79,6 +93,7 @@ def _clear(
                 "deleted_invoices": len(paths),
                 "deleted_exports": exports,
                 "deleted_mails": len(mail_paths),
+                "deleted_archive_records": archived,
             },
         )
     )
@@ -115,6 +130,16 @@ def reset_demo(
             if source_type is None:
                 raise ValueError(f"Demo sample {name} is not an XML or PDF invoice")
             invoice = add_received(session, storage, name, source_type, content, actor=DEMO_ACTOR)
+            archive_file(
+                session,
+                ArchiveKind.ORIGINAL,
+                ArchiveSource.UPLOAD,
+                name,
+                MEDIA_TYPES[source_type],
+                content,
+                datetime.now(UTC),
+                invoice_id=invoice.id,
+            )
             session.commit()
             ids.append(invoice.id)
     for invoice_id in ids:

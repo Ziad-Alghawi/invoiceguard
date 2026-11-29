@@ -32,6 +32,7 @@ TABLES = {
     "jobs",
     "mail_messages",
     "mail_attachments",
+    "archive_records",
 }
 
 

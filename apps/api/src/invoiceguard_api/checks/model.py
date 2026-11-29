@@ -102,6 +102,8 @@ class Validation:
     messages: tuple[ValidationMessage, ...] = ()
     # Why there is no result, when `outcome` is "unavailable" or "not_applicable".
     reason: str | None = None
+    # The validator's report as it sent it (XML), for the archive record (ADR-032).
+    report: str | None = None
 
 
 @dataclass(frozen=True)

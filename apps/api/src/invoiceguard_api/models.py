@@ -932,3 +932,55 @@ class MailAttachment(Base):
         UniqueConstraint("mail_id", "position"),
         Index("ix_mail_attachments_invoice_id", "invoice_id"),
     )
+
+
+class ArchiveKind(enum.StrEnum):
+    """What an archive record holds (ADR-032)."""
+
+    # An invoice file as received (upload or mail attachment).
+    ORIGINAL = "original"
+    # A received mail as it arrived, with all its attachments.
+    MAIL = "mail"
+    # The KoSIT report (XML), or what the validation said when there is no report (JSON).
+    VALIDATION_REPORT = "validation_report"
+
+
+class ArchiveSource(enum.StrEnum):
+    UPLOAD = "upload"
+    MAIL = "mail"
+
+
+class ArchiveRecord(Base):
+    """Append-only archive of every received file (ADR-032, §147 AO): the original bytes, their
+    SHA-256, the receipt time, the source, the validation reports and the retention date.
+
+    A trigger rejects UPDATE and DELETE (migration 0020), and the api's role may only read and
+    insert. A file processed again gets a new validation report row; nothing is overwritten. No
+    foreign keys: the records outlive the working tables (the demo reset deletes invoices; only
+    its owner role may empty this table).
+    """
+
+    __tablename__ = "archive_records"
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    kind: Mapped[ArchiveKind] = mapped_column(_str_enum(ArchiveKind, "archive_kind"))
+    invoice_id: Mapped[uuid.UUID | None]
+    mail_id: Mapped[uuid.UUID | None]
+    source: Mapped[ArchiveSource] = mapped_column(_str_enum(ArchiveSource, "archive_source"))
+    # The sender's or uploader's file name, for display only.
+    filename: Mapped[str] = mapped_column(String(255))
+    media_type: Mapped[str] = mapped_column(String(100))
+    sha256: Mapped[str] = mapped_column(String(64))
+    size_bytes: Mapped[int] = mapped_column(Integer)
+    content: Mapped[bytes] = mapped_column(LargeBinary)
+    # When the file reached us (a report: when the validation ran).
+    received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    # The earliest day it may be deleted (§147 Abs. 3 and 4 AO); see archive.py.
+    retain_until: Mapped[date] = mapped_column(Date)
+    created_at: Mapped[datetime] = _created_at()
+
+    __table_args__ = (
+        Index("ix_archive_records_invoice_id", "invoice_id"),
+        Index("ix_archive_records_mail_id", "mail_id"),
+        Index("ix_archive_records_sha256", "sha256"),
+    )

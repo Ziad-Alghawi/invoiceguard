@@ -13,10 +13,12 @@ import hashlib
 import logging
 import uuid
 from dataclasses import asdict, dataclass
+from datetime import UTC, datetime
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from invoiceguard_api.archive import archive_file
 from invoiceguard_api.inbox.parse import ParsedMail, UnreadableMail, parse_mail
 from invoiceguard_api.inbox.signals import authentication
 from invoiceguard_api.inbox.sorting import rule_type
@@ -24,6 +26,8 @@ from invoiceguard_api.injection import scan_text
 from invoiceguard_api.invoices import FileRefused, receive_file
 from invoiceguard_api.jobs import enqueue
 from invoiceguard_api.models import (
+    ArchiveKind,
+    ArchiveSource,
     AttachmentOutcome,
     JobKind,
     MailAttachment,
@@ -90,6 +94,7 @@ def _attachment_rows(
                 attachment.content,
                 actor=MAIL_ACTOR,
                 mail_id=mail.id,
+                received_at=mail.received_at,
             )
         except FileRefused as refused:
             row.outcome, row.detail = REFUSAL_OUTCOME[refused.reason], str(refused)
@@ -134,8 +139,21 @@ def ingest_mail(
         sha256=sha256,
         size_bytes=declared_size or len(raw),
         status=MailStatus.TOO_LARGE if too_large else MailStatus.RECEIVED,
+        received_at=datetime.now(UTC),
     )
     session.add(mail)
+    if not too_large:
+        # The mail as it arrived, with every attachment (ADR-032).
+        archive_file(
+            session,
+            ArchiveKind.MAIL,
+            ArchiveSource.MAIL,
+            f"{mail.id}.eml",
+            "message/rfc822",
+            raw,
+            mail.received_at,
+            mail_id=mail.id,
+        )
     try:
         parsed = parse_mail(raw, headers_only=too_large)
     except UnreadableMail as error:

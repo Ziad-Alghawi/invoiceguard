@@ -25,12 +25,15 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from invoiceguard_api.archive import archive_file, archive_zip, records_for
 from invoiceguard_api.auth import CurrentUser, current_user
 from invoiceguard_api.db import DbSession
 from invoiceguard_api.filetype import safe_filename, source_type_for
 from invoiceguard_api.jobs import enqueue
 from invoiceguard_api.locations import FieldToLocate, UnreadablePdf, locate_fields, read_text_layer
 from invoiceguard_api.models import (
+    ArchiveKind,
+    ArchiveSource,
     AuditEvent,
     Check,
     CheckStatus,
@@ -295,11 +298,13 @@ def receive_file(
     actor: str,
     user_id: uuid.UUID | None = None,
     mail_id: uuid.UUID | None = None,
+    received_at: datetime | None = None,
 ) -> Received:
     """The one way a file becomes an invoice, for uploads and mail attachments (ADR-031): the
-    same size limit, type check, demo rule and SHA-256 duplicate check, then the invoice and its
-    processing job in the caller's transaction. Flushes, so a parallel insert of the same file
-    raises IntegrityError here or at the caller's commit. Raises FileRefused."""
+    same size limit, type check, demo rule and SHA-256 duplicate check, then the invoice, its
+    archive record (ADR-032) and its processing job in the caller's transaction. Flushes, so a
+    parallel insert of the same file raises IntegrityError here or at the caller's commit.
+    Raises FileRefused."""
     if len(content) > settings.max_upload_bytes:
         raise FileRefused("too_large", too_large_message(settings.max_upload_bytes))
     filename = safe_filename(filename)
@@ -319,6 +324,17 @@ def receive_file(
         content,
         actor=actor,
         user_id=user_id,
+        mail_id=mail_id,
+    )
+    archive_file(
+        session,
+        ArchiveKind.ORIGINAL,
+        ArchiveSource.UPLOAD if mail_id is None else ArchiveSource.MAIL,
+        filename,
+        MEDIA_TYPES[source_type],
+        content,
+        received_at or datetime.now(UTC),
+        invoice_id=invoice.id,
         mail_id=mail_id,
     )
     enqueue(session, JobKind.PROCESS, settings.job_max_attempts, invoice_id=invoice.id)
@@ -684,6 +700,30 @@ def get_invoice_file(invoice_id: uuid.UUID, session: DbSession, request: Request
         media_type=MEDIA_TYPES[invoice.source_type],
         headers={
             "Content-Disposition": attachment(invoice.original_filename),
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+
+
+@router.get(
+    "/{invoice_id}/archive",
+    response_class=Response,
+    responses={
+        status.HTTP_200_OK: {"content": {"application/zip": {}}},
+        status.HTTP_404_NOT_FOUND: {"model": ErrorOut, "description": "Unknown invoice"},
+    },
+)
+def get_invoice_archive(invoice_id: uuid.UUID, session: DbSession) -> Response:
+    """The invoice's archive record as a ZIP (ADR-032): the file as received, the mail it came
+    with, every validation report, and `record.json` with each file's SHA-256, receipt time,
+    source and retention date (§147 AO)."""
+    invoice = get_invoice_or_404(session, invoice_id)
+    content = archive_zip(invoice.id, records_for(session, invoice.id))
+    return Response(
+        content,
+        media_type="application/zip",
+        headers={
+            "Content-Disposition": attachment(f"archive-{invoice.id}.zip"),
             "X-Content-Type-Options": "nosniff",
         },
     )
