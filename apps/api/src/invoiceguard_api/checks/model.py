@@ -90,6 +90,8 @@ class ValidationMessage:
     level: str
     code: str
     text: str
+    # The report's message id: "val-xsd.*" from the schema step, "val-sch.*" from Schematron.
+    id: str = ""
 
 
 @dataclass(frozen=True)

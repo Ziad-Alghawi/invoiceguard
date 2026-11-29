@@ -79,7 +79,10 @@ def read_report(content: bytes) -> Validation:
     root = parse_xml(content)
     messages = tuple(
         ValidationMessage(
-            level=node.get("level", ""), code=node.get("code", ""), text=(node.text or "").strip()
+            level=node.get("level", ""),
+            code=node.get("code", ""),
+            text=(node.text or "").strip(),
+            id=node.get("id", ""),
         )
         for node in _read.nodes(root, "//rep:message")
     )

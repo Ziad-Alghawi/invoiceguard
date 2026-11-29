@@ -9,10 +9,12 @@ readable" and never fail.
 """
 
 import re
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass, replace
 from decimal import Decimal
+from enum import StrEnum
+from typing import Any
 
-from invoiceguard_api.checks.model import CheckContext, CheckResult
+from invoiceguard_api.checks.model import CheckContext, CheckResult, Validation
 from invoiceguard_api.models import CheckStatus
 from invoiceguard_api.parsing import Address, ParsedInvoice, TaxDetails
 
@@ -57,6 +59,47 @@ LAW = {
     REVERSE_CHARGE_VAT: "§14a Abs. 5 Satz 2 UStG",
 }
 SMALL_AMOUNT_LAW = "§33 UStDV"
+# What §33 UStDV still asks for; any other item is not required on a small-amount invoice.
+SMALL_AMOUNT_ITEMS = frozenset({PARTIES, GOODS_OR_SERVICES, RATE_AND_TAX, EXEMPTION_NOTE})
+
+
+class ErrorClass(StrEnum):
+    """The three kinds of error of the BMF letter of 15 October 2024 (ADR-033)."""
+
+    FORMAT = "format"
+    BUSINESS_RULE = "business_rule"
+    CONTENT = "content"
+
+
+# The input-VAT effect of each class, for the API message; the UI shows it in German and English.
+INPUT_VAT_EFFECT = {
+    ErrorClass.FORMAT: (
+        "not a valid e-invoice; until the end of 2026 (2027 for small suppliers) it counts as "
+        "another invoice, so input VAT stays deductible if every required detail is there, "
+        "after that ask for a corrected e-invoice"
+    ),
+    ErrorClass.BUSINESS_RULE: (
+        "input VAT is not affected; ask the supplier to correct it for next time"
+    ),
+    ErrorClass.CONTENT: (
+        "no input VAT deduction from this invoice until the supplier sends a correction"
+    ),
+}
+# KoSIT rules that ask for a required detail: a content error, not a business-rule error.
+KOSIT_ITEMS = {
+    "BR-S-02": TAX_ID,
+    "BR-AE-02": TAX_ID,
+    "BR-DE-16": TAX_ID,
+    "BR-AE-10": REVERSE_CHARGE_NOTE,
+    "BR-E-10": EXEMPTION_NOTE,
+}
+# KoSIT messages from the schema step; everything else comes from Schematron rules.
+SCHEMA_STEP = "val-xsd"
+SCHEMA_ITEM = "schema"
+RULE_ITEM = "business_rule"
+# A broken file can carry hundreds of messages; the first few say enough.
+MAX_KOSIT_FINDINGS = 5
+MAX_KOSIT_TEXT = 160
 
 
 @dataclass(frozen=True)
@@ -66,6 +109,7 @@ class Finding:
     message: str
     # EN 16931 / XRechnung rules that ask for the same detail.
     codes: tuple[str, ...] = ()
+    error_class: ErrorClass = ErrorClass.CONTENT
 
 
 def _finding(item: str, message: str, small: bool, codes: tuple[str, ...] = ()) -> Finding:
@@ -254,21 +298,91 @@ def findings(context: CheckContext) -> tuple[list[Finding], list[str]]:
     return found, sorted(not_readable)
 
 
+def classify_kosit(
+    validation: Validation, own: list[Finding], small: bool
+) -> tuple[list[Finding], int]:
+    """Our findings with KoSIT's errors added: a rule that asks for a required detail joins (or
+    becomes) that item's content error; the rest are format or business-rule errors. Returns the
+    findings and how many KoSIT errors were left out (MAX_KOSIT_FINDINGS)."""
+    found = list(own)
+    others = []
+    for message in validation.messages:
+        if message.level != "error":
+            continue
+        text = message.text[:MAX_KOSIT_TEXT]
+        item = KOSIT_ITEMS.get(message.code)
+        if item is not None and not (small and item not in SMALL_AMOUNT_ITEMS):
+            same = [n for n, f in enumerate(found) if f.item == item]
+            if same:
+                if message.code not in found[same[0]].codes:
+                    first = found[same[0]]
+                    found[same[0]] = replace(first, codes=(*first.codes, message.code))
+            else:
+                found.append(Finding(item, LAW[item], text, (message.code,)))
+            continue
+        if message.id.startswith(SCHEMA_STEP):
+            others.append(
+                Finding(
+                    SCHEMA_ITEM, "EN 16931 (XML schema)", text, (message.code,), ErrorClass.FORMAT
+                )
+            )
+        else:
+            others.append(
+                Finding(
+                    RULE_ITEM,
+                    "EN 16931 / XRechnung",
+                    text,
+                    (message.code,),
+                    ErrorClass.BUSINESS_RULE,
+                )
+            )
+    return found + others[:MAX_KOSIT_FINDINGS], max(0, len(others) - MAX_KOSIT_FINDINGS)
+
+
+def _effects(found: list[Finding]) -> str:
+    classes = [c for c in ErrorClass if any(f.error_class is c for f in found)]
+    return " ".join(
+        f"{c.value.replace('_', '-').capitalize()} error: {INPUT_VAT_EFFECT[c]}." for c in classes
+    )
+
+
 def check(context: CheckContext) -> CheckResult:
-    found, not_readable = findings(context)
+    own, not_readable = findings(context)
     small = is_small_amount(context.invoice)
-    evidence = {
+    found, left_out = classify_kosit(context.validation, own, small)
+    evidence: dict[str, Any] = {
         "regime": "small_amount" if small else "full",
-        "findings": [{**asdict(f), "codes": list(f.codes)} for f in found],
+        "findings": [
+            {
+                "item": f.item,
+                "rule": f.rule,
+                "message": f.message,
+                "codes": list(f.codes),
+                "error_class": f.error_class.value,
+            }
+            for f in found
+        ],
         "not_readable": not_readable,
     }
+    if left_out:
+        evidence["kosit_errors_left_out"] = left_out
     law = SMALL_AMOUNT_LAW if small else "§14 Abs. 4 UStG"
-    if found:
-        items = ", ".join(dict.fromkeys(f.item for f in found))
+    content = [f for f in found if f.error_class is ErrorClass.CONTENT]
+    if content:
+        items = ", ".join(dict.fromkeys(f.item for f in content))
         return CheckResult(
             CHECK_TYPE,
             CheckStatus.FAILED,
-            f"Required tax details missing or wrong ({law}): {items}.",
+            f"Required tax details missing or wrong ({law}): {items}. {_effects(found)}",
+            evidence,
+        )
+    if found:
+        # Format and business-rule errors are KoSIT's, and its check already warns or blocks
+        # (ADR-009); every required detail is there, so this check passes and names the class.
+        return CheckResult(
+            CHECK_TYPE,
+            CheckStatus.PASSED,
+            f"All required tax details present ({law}). {_effects(found)}",
             evidence,
         )
     return CheckResult(

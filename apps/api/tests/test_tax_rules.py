@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 
 from invoiceguard_api.checks import tax
-from invoiceguard_api.checks.model import CheckContext, Validation
+from invoiceguard_api.checks.model import CheckContext, CheckResult, Validation, ValidationMessage
 from invoiceguard_api.models import CheckStatus, SourceType
 from invoiceguard_api.parsing import (
     Address,
@@ -83,11 +83,13 @@ def test_a_finding_fails_the_check_with_law_and_item(clean: ParsedInvoice) -> No
     result = tax.check(_context(_with_tax(clean, delivery_date=None)))
     assert result.status is CheckStatus.FAILED
     assert result.message == (
-        "Required tax details missing or wrong (§14 Abs. 4 UStG): delivery_date."
+        "Required tax details missing or wrong (§14 Abs. 4 UStG): delivery_date. Content error: "
+        "no input VAT deduction from this invoice until the supplier sends a correction."
     )
     [finding] = result.evidence["findings"]
     assert finding["item"] == "delivery_date"
     assert finding["rule"] == "§14 Abs. 4 Nr. 6 UStG"
+    assert finding["error_class"] == "content"
 
 
 # --- §14 Abs. 4 Nr. 1 to Nr. 8 ------------------------------------------------------------------
@@ -315,3 +317,97 @@ def test_readers_give_the_exemption_reasons() -> None:
     expected = (_note("AE", NOTE_13B, "VATEX-EU-AE"),)
     assert ubl_reader.read_exemptions(parse_xml(ubl.encode())) == expected
     assert cii_reader.read_exemptions(parse_xml(cii.encode())) == expected
+
+
+# --- Error classes (ADR-033) ---------------------------------------------------------------------
+
+
+def _rejected(*messages: tuple[str, str, str]) -> Validation:
+    return Validation(
+        outcome="rejected",
+        messages=tuple(
+            ValidationMessage("error", code, "text of " + code, message_id)
+            for message_id, code, _ in messages
+        ),
+    )
+
+
+def _check(invoice: ParsedInvoice, validation: Validation) -> CheckResult:
+    return tax.check(
+        CheckContext(
+            invoice=invoice, validation=validation, supplier=None, order=None, other_invoices=()
+        )
+    )
+
+
+def test_schema_error_is_a_format_error_and_passes(clean: ParsedInvoice) -> None:
+    result = _check(clean, _rejected(("val-xsd.1", "cvc-complex-type.2.4.a", "")))
+    assert result.status is CheckStatus.PASSED
+    [finding] = result.evidence["findings"]
+    assert (finding["item"], finding["error_class"]) == ("schema", "format")
+    assert "Format error: not a valid e-invoice" in result.message
+
+
+def test_other_rule_is_a_business_rule_error_and_passes(clean: ParsedInvoice) -> None:
+    result = _check(clean, _rejected(("val-sch.1.1", "BR-CO-26", "")))
+    assert result.status is CheckStatus.PASSED
+    [finding] = result.evidence["findings"]
+    assert (finding["item"], finding["error_class"], finding["codes"]) == (
+        "business_rule",
+        "business_rule",
+        ["BR-CO-26"],
+    )
+    assert result.message.endswith(
+        "Business-rule error: input VAT is not affected; ask the supplier to correct it for "
+        "next time."
+    )
+
+
+def test_br_s_02_joins_our_tax_id_finding_as_a_content_error(clean: ParsedInvoice) -> None:
+    invoice = clean.model_copy(update={"seller_vat_id": None})
+    validation = _rejected(
+        ("val-sch.1.1", "BR-S-02", ""),
+        ("val-sch.1.2", "BR-DE-16", ""),
+        ("val-sch.1.3", "BR-CO-26", ""),
+    )
+    result = _check(invoice, validation)
+    assert result.status is CheckStatus.FAILED
+    assert [(f["item"], f["error_class"], f["codes"]) for f in result.evidence["findings"]] == [
+        ("tax_id", "content", ["BR-S-02", "BR-DE-16"]),
+        ("business_rule", "business_rule", ["BR-CO-26"]),
+    ]
+
+
+def test_a_mapped_rule_alone_becomes_a_content_error(clean: ParsedInvoice) -> None:
+    result = _check(clean, _rejected(("val-sch.1.1", "BR-AE-02", "")))
+    assert result.status is CheckStatus.FAILED
+    [finding] = result.evidence["findings"]
+    assert (finding["item"], finding["rule"], finding["error_class"]) == (
+        "tax_id",
+        "§14 Abs. 4 Nr. 2 UStG",
+        "content",
+    )
+
+
+def test_on_a_small_amount_invoice_br_s_02_is_only_a_business_rule(clean: ParsedInvoice) -> None:
+    small = clean.model_copy(update={"gross_total": Decimal(100), "seller_vat_id": None})
+    result = _check(small, _rejected(("val-sch.1.1", "BR-S-02", "")))
+    assert result.status is CheckStatus.PASSED
+    assert result.evidence["findings"][0]["error_class"] == "business_rule"
+
+
+def test_warnings_are_not_findings_and_many_errors_are_capped(clean: ParsedInvoice) -> None:
+    validation = Validation(
+        outcome="rejected",
+        messages=(
+            ValidationMessage("warning", "BR-DE-21", "should", "val-sch.1.1"),
+            *(ValidationMessage("error", f"BR-{n:02d}", "x", "val-sch.1.2") for n in range(8)),
+        ),
+    )
+    result = _check(clean, validation)
+    assert len(result.evidence["findings"]) == tax.MAX_KOSIT_FINDINGS
+    assert result.evidence["kosit_errors_left_out"] == 8 - tax.MAX_KOSIT_FINDINGS
+
+
+def test_every_class_has_an_input_vat_effect() -> None:
+    assert set(tax.INPUT_VAT_EFFECT) == set(tax.ErrorClass)

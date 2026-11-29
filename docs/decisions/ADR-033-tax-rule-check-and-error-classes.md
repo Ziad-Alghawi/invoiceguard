@@ -76,8 +76,10 @@ BR-AE-02 and BR-DE-16 (tax number or VAT ID) map to `tax_id`, BR-AE-10 to `rever
 BR-E-10 to `exemption_note`. A KoSIT finding and our own finding for the same item are one finding
 with both references.
 
-The check fails when there is a content error, warns when there are only format or business-rule
-errors, and passes otherwise. The KoSIT check keeps blocking every rejected invoice (ADR-009): the
+The check fails when there is a content error and passes otherwise; format and business-rule
+errors are listed with their class and effect in a passing result. They are KoSIT's findings, and
+the KoSIT check already warns or blocks for them, so a second warning would say nothing new (and
+would change the agent's case file for every KoSIT-rejected invoice). The KoSIT check keeps blocking every rejected invoice (ADR-009): the
 class tells the reviewer what the error means for input VAT, and loosening the block would need its
 own decision.
 
