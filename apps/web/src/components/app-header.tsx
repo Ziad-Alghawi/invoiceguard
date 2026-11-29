@@ -18,10 +18,18 @@ async function CurrentUser() {
       <Link href="/upload" className="underline underline-offset-4">
         {t("upload")}
       </Link>
+      <Link href="/mails" className="underline underline-offset-4">
+        {t("mails")}
+      </Link>
       {user.role === "approver" && (
-        <Link href="/security" className="underline underline-offset-4">
-          {t("security")}
-        </Link>
+        <>
+          <Link href="/jobs" className="underline underline-offset-4">
+            {t("jobs")}
+          </Link>
+          <Link href="/security" className="underline underline-offset-4">
+            {t("security")}
+          </Link>
+        </>
       )}
       <form action={logout} className="flex items-center gap-3">
         <span className="text-muted-foreground">

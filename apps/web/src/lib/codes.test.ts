@@ -17,6 +17,8 @@ import {
   SECURITY_EVENT_TYPES,
   SEVERITIES,
 } from "@/lib/codes";
+import { JOB_KINDS } from "@/lib/jobs";
+import { ATTACHMENT_OUTCOMES, MAIL_TYPES } from "@/lib/mails";
 
 /**
  * The API is the source of the codes: these tests read its Python source, so a new status,
@@ -71,6 +73,9 @@ describe("codes match the API", () => {
     ["UserRole", ROLES],
     ["SecuritySeverity", SEVERITIES],
     ["AgentRunStatus", AGENT_RUN_STATUSES],
+    ["MailType", MAIL_TYPES],
+    ["AttachmentOutcome", ATTACHMENT_OUTCOMES],
+    ["JobKind", JOB_KINDS],
   ])("%s", (name, codes) => {
     expect(sorted(codes)).toEqual(enumValues(name));
   });
@@ -147,6 +152,9 @@ describe("every code has a label", () => {
     ["securityEvent", SECURITY_EVENT_TYPES],
     ["field", FIELD_NAMES],
     ["reason", REASON_CODES],
+    ["mailType", MAIL_TYPES],
+    ["attachmentOutcome", ATTACHMENT_OUTCOMES],
+    ["jobKind", JOB_KINDS],
   ];
 
   it.each([

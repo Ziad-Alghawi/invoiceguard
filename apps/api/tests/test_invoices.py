@@ -200,6 +200,9 @@ def test_detail_returns_the_invoice(client: TestClient, finished: FinishedInvoic
     assert detail.pop("fields") == []
     assert detail.pop("file_url") == f"/invoices/{created['id']}/file"
     assert (detail.pop("llm_calls"), detail.pop("llm_cost_usd")) == (0, "0")
+    # An upload, failed: no mail, and an approver may run it again.
+    assert (detail.pop("mail"), detail.pop("can_rerun")) == (None, True)
+    assert detail.pop("archive_url") == f"/invoices/{created['id']}/archive"
     created.pop("status")
     created.pop("status_reason")
     assert detail == created

@@ -41,6 +41,8 @@ class JobOut(BaseModel):
     kind: JobKind
     status: JobStatus
     invoice_id: uuid.UUID | None
+    # A sorting job's mail (ADR-031).
+    mail_id: uuid.UUID | None
     attempts: int
     max_attempts: int
     run_after: datetime

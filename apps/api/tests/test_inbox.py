@@ -511,6 +511,9 @@ def test_a_sample_mail_goes_through_the_inbox_and_its_invoice_reaches_the_queue(
     assert attachment["outcome"] == "invoice"
     detail = poll_until_done(sample_client, f"/invoices/{attachment['invoice_id']}")
     assert detail["status"] == "ready"
+    assert detail["mail"]["id"] == body["id"]
+    assert detail["mail"]["from_address"] == "buchhaltung@demo-it-service.example"
+    assert detail["mail"]["authentication"]["dmarc"] == "pass"
     wait_for_jobs(engine)
 
     again = sample_client.post("/mails/samples/01_rechnung_it_service.eml").json()

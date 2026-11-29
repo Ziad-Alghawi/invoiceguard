@@ -42,11 +42,14 @@ from invoiceguard_api.models import (
     InvoiceField,
     InvoiceStatus,
     JobKind,
+    MailMessage,
+    MailType,
     ModelCall,
     SourceType,
 )
 from invoiceguard_api.parsing import NoEmbeddedXml, ParseError, invoice_xml
 from invoiceguard_api.parsing.fields import DOCUMENT_TERMS, LINE_TERMS
+from invoiceguard_api.processing import rerun_refusal
 from invoiceguard_api.settings import Settings
 from invoiceguard_api.status_reasons import ReasonCode, reason_code
 from invoiceguard_api.storage import FileStorage
@@ -130,6 +133,21 @@ class FieldOut(BaseModel):
     evidence: dict[str, Any] | None
 
 
+class InvoiceMailOut(BaseModel):
+    """The mail an invoice came with (ADR-031); its sender fields are untrusted text."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    from_address: str | None
+    from_name: str | None
+    subject: str | None
+    received_at: datetime
+    mail_type: MailType | None
+    # The receiving server's SPF, DKIM and DMARC verdicts; null without its header.
+    authentication: dict[str, Any] | None
+
+
 class InvoiceDetailOut(InvoiceOut):
     # Document terms first (by code), then the lines in order.
     fields: list[FieldOut]
@@ -141,6 +159,12 @@ class InvoiceDetailOut(InvoiceOut):
     # without a known price adds nothing here; it fails the invoice instead.
     llm_calls: int
     llm_cost_usd: Decimal
+    # The mail the invoice came with; null for an upload.
+    mail: InvoiceMailOut | None
+    # An approver may run it again (ADR-030): its KoSIT check was skipped, or it failed.
+    can_rerun: bool
+    # Download path of the archive record (ADR-032), relative to the API root.
+    archive_url: str
 
 
 # The order a reviewer reads check results in.
@@ -565,6 +589,11 @@ def get_invoice(invoice_id: uuid.UUID, session: DbSession, request: Request) -> 
             "file_url": request.app.url_path_for("get_invoice_file", invoice_id=invoice_id),
             "llm_calls": calls,
             "llm_cost_usd": cost,
+            "mail": None
+            if invoice.mail_id is None
+            else InvoiceMailOut.model_validate(session.get(MailMessage, invoice.mail_id)),
+            "can_rerun": rerun_refusal(session, invoice) is None,
+            "archive_url": request.app.url_path_for("get_invoice_archive", invoice_id=invoice_id),
         }
     )
 
