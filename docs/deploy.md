@@ -70,10 +70,10 @@ Every command runs as `deploy` on the server. k3s's `kubectl` reads `~/.kube/con
 | Task | Command |
 | --- | --- |
 | Apps and pods | `kubectl -n argocd get applications`; `kubectl -n invoiceguard get pods` |
-| Logs | `kubectl -n invoiceguard logs deploy/invoiceguard-api --tail 100` (or `-web`, `-validator`, `-mcp-erp`, `-mcp-registry`, `-mcp-history`); Caddy: `cd /opt/edge && docker compose logs caddy` |
+| Logs | `kubectl -n invoiceguard logs deploy/invoiceguard-api --tail 100` (or `-worker`, `-web`, `-validator`, `-mcp-erp`, `-mcp-registry`, `-mcp-history`); Caddy: `cd /opt/edge && docker compose logs caddy` |
 | Reset the demo now | `kubectl -n invoiceguard create job reset-now --from=cronjob/invoiceguard-demo-reset` (then `kubectl -n invoiceguard delete job reset-now`) |
 | LLM cost today | `kubectl -n invoiceguard exec statefulset/invoiceguard-postgres -- psql -U postgres -d invoiceguard -c "select sum(cost_usd) from model_calls where at >= current_date"` |
-| Memory | `free -m`; `kubectl top pods -A --sort-by=memory` |
+| Memory | `free -m`; `kubectl top pods -A --sort-by=memory` (the worker, ADR-030, requests 256 Mi; the demo runs no mail server, ADR-031) |
 | Disk | `df -h /`; k3s removes unused images itself |
 | Migration hook output | `kubectl -n invoiceguard get jobs`; a failed hook Job stays with its logs, a successful one is deleted |
 

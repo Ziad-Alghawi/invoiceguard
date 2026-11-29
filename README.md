@@ -47,6 +47,21 @@ exception agent's recorded run (the demo has no model key). Do not upload real i
 
 ## Features
 
+- **Every invoice arrives (P2):** a worker polls an IMAP mailbox and turns each PDF or XML attachment into an
+  invoice through the same path as an upload (same limits and duplicate check), linked to its mail. Mails are
+  untrusted: no links followed, HTML reduced to text, the injection scan on the text. Rules sort mails first
+  (an invoice attachment, a bulk mail); one model call with a closed list (invoice, reminder, order
+  confirmation, question, other) places the rest, and the type never changes an invoice. Sender checks with
+  evidence: SPF, DKIM and DMARC from the receiving server, and a lookalike of the supplier's known domain, a
+  warning and a security event that blocks only together with an IBAN problem. The demo has no mail server:
+  "send sample mail" goes through the same inbox code.
+- **Jobs that do not get lost:** processing, extraction, embedding, agent runs and mail sorting are jobs in a
+  PostgreSQL queue (`FOR UPDATE SKIP LOCKED`, no Redis), run by a worker from the api image, with retries and
+  backoff. Failed jobs are listed for approvers, who can run them, or an invoice whose KoSIT check was
+  skipped, again.
+- **Archive record from receipt:** every received file, mail and validation report is kept as it arrived, with
+  its SHA-256, receipt time, source and a retention date (eight years from the end of the year, §147 AO), in an
+  append-only table; one ZIP download per invoice.
 - **E-invoice reading by code:** XRechnung (UBL and CII) and ZUGFeRD 2.x / Factur-X into EN 16931 terms,
   with hardened XML parsing (XXE and entity expansion blocked).
 - **LLM only where code cannot read:** plain PDFs are extracted by Gemini Flash into a strict schema with a
@@ -76,11 +91,12 @@ exception agent's recorded run (the demo has no model key). Do not upload real i
 - **DATEV-style export:** approved invoices as an `EXTF` Buchungsstapel CSV, one row per chosen account and
   VAT rate, each invoice exported once.
 - **Measured:** an evaluation harness with recorded model replies; CI fails on a drop in extraction accuracy,
-  any successful attack, or a cost increase.
+  any successful attack, a cost increase, or a lost invoice, sorting below 95 % or a slow pickup in the mail
+  set.
 - **German and English UI** (next-intl): German by default, a DE | EN switch, and tests that fail on a missing
   translation.
 - **Run like production:** Helm charts on k3s, delivered by Argo CD from a git tag; images scanned by Trivy
-  and pushed to GHCR; Prometheus metrics with tested alert rules; 99 % API test coverage and 10 Playwright tests
+  and pushed to GHCR; Prometheus metrics with tested alert rules; 97 % API test coverage and 11 Playwright tests
   in CI.
 
 ## Architecture
@@ -88,8 +104,9 @@ exception agent's recorded run (the demo has no model key). Do not upload real i
 ![Architecture: browser, Caddy, k3s with Traefik, web, api, PostgreSQL, KoSIT validator, MCP servers, Prometheus and Argo CD; Gemini outside the cluster](docs/images/architecture.svg)
 
 The browser talks only to the web server (Next.js, backend for frontend), which calls the API with the user's
-session. Upload answers `202`; processing runs in the background: read (XML parser, or the LLM for a plain
-PDF) → checks → `ready` or `blocked` → human decision → export. The demo runs on one 4 GB Hetzner VPS:
+session. An upload, or a mail the worker fetches over IMAP, adds a job to the PostgreSQL queue and answers
+at once; the worker runs it: read (XML parser, or the LLM for a plain PDF) → checks → `ready` or `blocked` →
+human decision → export. The demo runs on one 4 GB Hetzner VPS:
 Caddy terminates TLS and forwards to k3s, where Argo CD keeps the Helm charts in sync with the `demo` git tag
 that CI moves after every green `main` commit ([ADR-021](docs/decisions/ADR-021-platform-k3s-argocd.md),
 [ADR-024](docs/decisions/ADR-024-edge-and-cluster-bootstrap.md), [deploy guide](docs/deploy.md)). The diagram's
@@ -196,6 +213,9 @@ Measured with the eval harness and replayed in CI ([docs/results.md](docs/result
 - Booking suggestions: 98.4 % top-1 by vector on 62 held-out lines (the vote was changed once after seeing
   that set, so the number is optimistic; the first design scored 95.2 %)
 - Rulebook search: 90 % hit@3 by vector on 20 German and English questions
+- Mail inbox: 63 generated mails over IMAP, 0 of 29 invoices lost, 98.4 % sorted right (31 by rule, 32 by
+  one model call, $0.021 in total), receipt to queue 3.5 s at p95 (63.5 s with one 60 s poll interval);
+  every lookalike sender found, every lookalike with a changed IBAN blocked
 
 The sets are small and generated or public: the numbers show that the mechanisms work, not how they do on real
 invoices. The eval gate fails a pull request on a drop of more than 2 points in extraction accuracy, any
@@ -299,7 +319,8 @@ one phase at a time:
 
 - **P1 Review you can trust:** split view with the document next to the fields, click-to-highlight, readable
   XRechnung, keyboard shortcuts
-- **P2 Every invoice arrives:** mailbox intake with a job queue and worker, archive record from receipt
+- **P2 Every invoice arrives (done):** mailbox intake with a job queue and worker, mail sorting, sender
+  checks, archive record from receipt
 - **P3 Tax rules and fraud:** mandatory invoice items and error classes, PDF-vs-XML check, bank change workflow
 - **P4 On time, paid right:** Skonto and due dates, payment proposal list, approval routing, learned supplier rules
 - **P5 Proof and release:** a real DATEV import by a tax advisor, agent facts eval, release 2.0.0
@@ -317,8 +338,13 @@ one phase at a time:
   with the registry.
 - **Checks:** purchase-order lines are paired by position, so reordered or split lines show false differences;
   two copies of an invoice processed at the same moment can both pass the duplicate check.
-- **Processing** runs in the api process (ADR-007): no queue and no automatic retries. An invoice checked while
-  the validator was down keeps a `skipped` KoSIT result; an extraction that failed on quota stays `failed`.
+- **Inbox:** one IMAP mailbox, polled every 60 s; the poller marks mails `\Seen`, so a person reading the
+  same mailbox in a mail client must leave new mails unread (use a mailbox only for invoices). An order
+  confirmation with a PDF attached is sorted as an invoice by the rule. Lookalike domains are found by code
+  for common tricks (look-alike letters, another TLD, two edits, added words), not every possible one, and
+  only against the domains in the master data.
+- **Archive:** not a certified GoBD archive (no procedural documentation); the retention date is a date, no
+  job deletes anything; the demo's nightly reset empties it.
 - **LLM:** the model's confidence is self-reported, not calibrated (at `low`, 8 of 9 wrong fields had 0.8 or
   more). The extraction has a daily budget but no per-invoice cap (one call and one retry per PDF); the agent
   has $0.05 per invoice. The injection scan is heuristic; it flagged 14 of 44 attack texts on its own.
@@ -355,7 +381,12 @@ keine echte Funktionstrennung. Bitte keine echten Rechnungen hochladen.
 
 ### Was es tut
 
-1. **Hochladen:** Die Datei wird gespeichert, die Verarbeitung läuft im Hintergrund.
+1. **Eingang:** Ein Upload oder eine Mail aus dem IMAP-Postfach; jeder PDF- oder XML-Anhang wird über denselben
+   Weg wie ein Upload zur Rechnung. Ein Worker arbeitet die Aufträge aus einer PostgreSQL-Warteschlange ab, mit
+   Wiederholungen. Regeln sortieren die Mails, nur der Rest geht an ein Modell (Rechnung, Zahlungserinnerung,
+   Auftragsbestätigung, Rückfrage, Sonstiges); SPF, DKIM, DMARC und nachgeahmte Absender-Domains werden geprüft.
+   Jede eingegangene Datei liegt unveränderbar im Archiv, mit SHA-256, Eingangszeit und Aufbewahrungsfrist
+   (acht Jahre ab Jahresende, §147 AO).
 2. **Lesen mit Code:** XRechnung (UBL und CII) und ZUGFeRD 2.x / Factur-X werden von einem eigenen Parser in die
    Begriffe der EN 16931 gelesen. Nur PDFs ohne eingebettetes XML liest ein Sprachmodell (Gemini Flash), in ein
    festes Schema mit Konfidenz und Fundstelle je Feld.
@@ -410,7 +441,8 @@ Englisch umstellen.
 
 Eine Demo, kein Produkt: erfundene Daten, nächtlich zurückgesetzt, keine Sicherungen. Keine zertifizierte
 DATEV-Schnittstelle und keine Anbindung an ERP oder Bank. Bestellpositionen werden nach Reihenfolge verglichen.
-Die Konfidenz des Modells ist selbst eingeschätzt, nicht kalibriert. Texte, die die API selbst schreibt
+Die Konfidenz des Modells ist selbst eingeschätzt, nicht kalibriert. Das Archiv ist kein zertifiziertes
+GoBD-Archiv. Ein Postfach nur für Rechnungen verwenden: Der Worker markiert abgeholte Mails als gelesen. Texte, die die API selbst schreibt
 (Prüfmeldungen, der Befund des Agenten, Fehlermeldungen), bleiben auch in der deutschen Oberfläche Englisch;
 Statusgründe wie „Fehlgeschlagene Prüfungen: IBAN.“ sind übersetzt. Die vollständige Liste steht oben unter
 [Limitations](#limitations).

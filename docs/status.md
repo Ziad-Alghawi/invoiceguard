@@ -1,7 +1,7 @@
 # Status
 
-**Current milestone:** P1 — Review you can trust (v2.0, ADR-028)
-**Last updated:** 2026-11-27
+**Current milestone:** P2 — Every invoice arrives (v2.0, ADR-030 to ADR-032)
+**Last updated:** 2026-11-29
 
 ## Done
 - R0 — Foundation (complete)
@@ -237,6 +237,49 @@
 - None for R1. Demo hosting and domain settled in ADR-014.
 
 ## Next
+- P2 — Every invoice arrives (v2.0): done on `feat/v2-p2-inbox`, one PR, waiting for review. Seven commits, one
+  per item:
+  - Job queue and worker (ADR-030): `jobs` table (migration 0016), claims with `SELECT ... FOR UPDATE SKIP LOCKED`
+    in one short transaction, a 600 s lease, retries after 30 s and 60 s, three attempts, then `failed` with the
+    last error; a partial unique index keeps one open job per kind and invoice (or mail). Processing, extraction,
+    embedding, agent runs, run again and mail sorting are jobs; uploads add theirs in the same transaction.
+    `invoiceguard-worker` runs from the api image (Compose service with a heartbeat healthcheck, Helm Deployment
+    with a liveness probe, metrics on 8001, a headless Service, NetworkPolicy, Prometheus scrape job and two
+    alerts with promtool tests). Startup recovery moved to the worker and adds jobs. An extraction over the daily
+    budget waits until midnight UTC. "Run again" (`POST /invoices/{id}/rerun`, approvers) is a `rerun` decision in
+    the graph, so decide keeps the lock, stale-status and audit rules. `GET /jobs`, `POST /jobs/{id}/retry`.
+  - Mail inbox (ADR-031): `mail_messages`, `mail_attachments`, `invoices.mail_id` (migration 0017). The worker
+    polls IMAP (stdlib `imaplib`) under an advisory lock, size first (too large: headers only), `BODY.PEEK`, commit,
+    then `\Seen`; a crash between the two is caught by the SHA-256. Attachments go through `receive_file`, the
+    upload path. GreenMail 2.1.8 (digest pinned) in Compose and in the CI api and eval-gate jobs. Demo: "send
+    sample mail" (`POST /mails/samples/{name}`, 5 packaged `.eml`), no mail server.
+  - Mail sorting: rules (`invoice_attachment`, `bulk_mail`), one `sort_mail` job with a closed list for the rest
+    (migration 0018: `mail_type`, `type_source`, `model_calls.mail_id`).
+  - Sender signals: `sender_authentication`, `sender_domain` checks for mailed invoices only (uploads unchanged,
+    so the recorded agent replies still match); `suppliers.email_domains` filled from the contact address
+    (migration 0019); lookalike by code (look-alike characters, TLD, two edits, added words); fails only with an
+    IBAN problem; `lookalike_sender_domain` security event.
+  - Archive record (ADR-032): `archive_records` (migration 0020), bytes in PostgreSQL, trigger against UPDATE and
+    DELETE for every role, the api role only SELECT and INSERT; originals, mails and one validation report per
+    run (KoSIT XML report or JSON); retention to 31 December of the eighth year after receipt (§147 Abs. 1 Nr. 4,
+    Abs. 3 Satz 1, Abs. 4 AO, checked on gesetze-im-internet.de; Abs. 3 Satz 5 Ablaufhemmung, so nothing is
+    deleted automatically). ZIP download with `record.json`. The demo reset truncates it as the owner.
+  - UI (DE and EN): mail source with SPF/DKIM/DMARC on the invoice page, archive download, run again for
+    approvers, Mails list and mail page, Jobs page for approvers.
+  - Gate 2 (measured 2026-11-29, `docs/results.md`): 63 generated mails over IMAP; **0 of 29 invoices lost**,
+    **sorting 98.4 %** (62 of 63; 31 by rule, 32 by the model; the miss is a parcel notice the model calls an
+    order confirmation), **receipt to queue p95 3.5 s measured, 63.5 s with one 60 s poll interval**; 4 of 4
+    lookalike senders found, 3 of 3 with an IBAN problem blocked, 6 of 6 injected texts flagged. Sorting replies
+    recorded live once: 32 calls, **$0.0213**. A failing job retries after 30 s and 60 s and then shows as
+    failed (`test_a_failing_job_retries_with_backoff_and_then_shows_as_failed`). The eval gate now fails on any
+    lost invoice, sorting below 95 % or 120 s at p95.
+  - Memory (Compose, `docker stats`): worker 131 MiB without a model key, about 261 MiB with one (LiteLLM loaded,
+    the same as the api); GreenMail 90 to 140 MiB, dev and CI only. Helm requests 256 Mi, limit 768 Mi for the
+    worker; the demo (about 1.2 GB free) gets one worker pod and no mail server. To be measured with `kubectl top`
+    after the deploy.
+  - Tests added: pytest 16 (jobs) + 26 (inbox, 5 against GreenMail) + 16 (sorting) + 35 (sender signals) + 16
+    (archive) + changes; Vitest 2 files / 10 tests; Playwright 1 (sample mail to the queue); evals 4 (mail eval)
+    + 4 (gate) + 3 (sample mails). API 955 tests, 97 % coverage.
 - P1 — Review you can trust (v2.0, ADR-028): done on `feat/v2-p1-review`, one PR, waiting for review. P0 (LiteLLM
   1.110.2, filelock 4.2.2, agent replies recorded again for $0.317) is its own PR from `chore/litellm-upgrade`.
   - ADR-028 (scope v2: incoming-invoice desk; AI reads and writes text, code decides; payment proposal file
@@ -523,7 +566,7 @@
   small and Grafana runs on the developer machine, ADR-025), no backups (sample data, reset nightly); the shared demo login can be locked for 15
   minutes by anyone, the nightly reset unlocks it. The Hetzner firewall is the only layer in front of ports 8880,
   6443 and 10250. Platform upgrades (k3s, Argo CD, sealed-secrets) are manual, with new pins and hashes.
-- Metrics (ADR-025): counters live in the api process and restart at 0 with it; rows written by the nightly
+- Metrics (ADR-025): counters live in the api and worker processes and restart at 0 with them; rows written by the nightly
   reset CronJob and the migration hook are not counted. No Alertmanager: a firing alert shows in Prometheus and
   Grafana, and nobody is notified. The LLM panels stay at 0 on the demo (no model key).
 - Duplicate check race: two copies of the same invoice processed at the same moment can both pass, because each
@@ -533,8 +576,8 @@
   match by item ID (BT-155/BT-156) or order line reference (BT-132).
 - Only the first payee IBAN is compared with the registry; further ones only raise `multiple_payee_ibans`.
 - The KoSIT XRechnung configuration does not validate other ZUGFeRD profiles (warning "not validated").
-- An invoice processed while the validator was down keeps a `skipped` KoSIT result; there is no automatic re-run.
-  The same holds for an LLM extraction that failed on quota or a timeout: it stays `failed` (no retry action yet).
+- An invoice processed while the validator was down keeps a `skipped` KoSIT result until an approver runs it
+  again (P2); there is no automatic re-run. The same holds for an extraction that failed on quota or a timeout.
 - LLM confidence is self-reported, not calibrated. Measured in R3-2: at `low` 8 of 9 wrong fields had 0.8 or
   more, so the `low_confidence` check (below 0.8) caught 1 of them; with the 0.9 default it catches 5 of 9 (4 were
   given 0.9 or more); on the 10 conflicting-value cases the model picked the right value but never lowered its
@@ -543,7 +586,7 @@
   the demo seed only; scan-like PDFs are in the backlog. Calls that failed live are not recorded, so a replay of
   such a run needs `--missing-as-failed`.
 - The daily LLM budget is checked before each extraction, so parallel extractions can overshoot it by one invoice
-  each; PDFs it held back wait until the API restarts (no scheduler). The extraction has no per-invoice cap (one
+  each; PDFs it held back wait until midnight UTC (P2, ADR-030). The extraction has no per-invoice cap (one
   call and one retry per PDF); the agent has one (ADR-018).
 - A PDF the model cannot read a required term from (invoice number, date, totals) ends in `failed`, not in review.
 - DATEV export (ADR-013): not certified and not yet imported into a real DATEV installation; rows per chosen
@@ -558,6 +601,17 @@
   on the demo (no key) use the text match. Suggestions are computed on every `GET .../bookings` (an exact scan,
   milliseconds at thousands of bookings; no vector index yet). Lines embedded while the key was missing or the
   budget used up wait for `make index`.
+
+- Jobs (ADR-030): a job cut off by a crash waits for its lease (10 min) before another worker takes it; the
+  queue is polled every second (no LISTEN/NOTIFY); `invoiceguard_jobs` is reported by every worker (use max).
+- Inbox (ADR-031): one mailbox, polled every 60 s; `\Seen` is the poller's marker, so a person reading the mailbox
+  must leave new mails unread; mail too large is stored with its headers only; a mail with an order
+  confirmation as PDF is sorted `invoice` by the rule and its PDF becomes an invoice. Authentication-Results is
+  trusted from the topmost header unless `INVOICEGUARD_MAIL_AUTHSERV_ID` is set. Lookalike detection covers
+  common tricks only, and only against the master-data domains (filled from the contact address at first).
+- Archive (ADR-032): not a certified GoBD archive; bytes kept twice (storage and table); no deletion job.
+- Mail eval: generated mails, cleaner than real ones; receipt to queue is the measured pickup plus one poll
+  interval, not a measurement over hours of real traffic.
 
 ## Lessons learned
 - Recorded replay needs prompts that are identical across runs: keep generated ids and timestamps away from the
@@ -613,3 +667,12 @@
   action (the DATEV export takes every approved invoice) need `workers: 1`.
 - End-to-end tests against a long-lived stack must set their own preconditions: the first local E2E run exported
   2018 sample invoices, because a DATEV file holds one fiscal year and the oldest goes first.
+- A flush can fail for another row than the one you are adding: `enqueue` flushed the new invoice, so a parallel
+  duplicate upload raised its unique violation there, not at the commit. Catch `IntegrityError` around the whole
+  unit of work.
+- An automatic job and a manual action on the same thing need one owner: a queued auto-investigation would have
+  swallowed a manual run's job (one open job per kind), so the manual run takes over the queued job's payload.
+- Never trust an Authentication-Results header just because it is there: a sender can add one below the real
+  server's. Take the topmost, or the one from the server you run.
+- On Windows, detect-secrets rewrites the baseline with backslash paths whenever a line number moves: fix the
+  paths back to `/` before committing (as for its first generation, on Linux).

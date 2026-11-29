@@ -8,6 +8,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- v2.0 phase P2, "Every invoice arrives" (ADR-030, ADR-031, ADR-032):
+  - Job queue and worker: a PostgreSQL `jobs` table (claims with `SELECT ... FOR UPDATE SKIP LOCKED`, retries
+    after 30 s and 60 s, three attempts, leases for stopped workers, one open job per kind and invoice). Processing,
+    extraction, embedding, agent runs and mail sorting are jobs; `invoiceguard-worker` runs them from the api
+    image as its own Compose service and Helm Deployment, and recovers unfinished invoices when it starts. An
+    extraction over the daily budget waits until midnight UTC. Approvers see failed jobs (`GET /jobs`, the Jobs
+    page) and run them again, and can run an invoice again whose KoSIT check was skipped or that failed
+    (`POST /invoices/{id}/rerun`). Worker metrics on port 8001 and two alerts (no worker, a failed job).
+  - Mail inbox: the worker polls an IMAP mailbox (`INVOICEGUARD_IMAP_*`, off without a host) under an advisory
+    lock, stores each mail and its attachments, and every PDF or XML attachment becomes an invoice through the
+    upload path (same limits, SHA-256 duplicates), linked to its mail. Size limits, no link following, HTML
+    reduced to text, the injection scan on subject and text. GreenMail (IMAP) in dev and CI; the demo runs no
+    mail server and gets "send sample mail" (`INVOICEGUARD_MAIL_SAMPLES`), which uses the same inbox code.
+  - Mail sorting: rules first (an invoice attachment, a bulk mail); only the rest gets one model call with a
+    closed list (invoice, reminder, order confirmation, question, other), logged with its cost. The type never
+    changes an invoice.
+  - Sender checks for mailed invoices: `sender_authentication` (SPF, DKIM, DMARC from the receiving server's
+    Authentication-Results, `INVOICEGUARD_MAIL_AUTHSERV_ID`) and `sender_domain` against the supplier's known
+    domains (new master-data field `suppliers.email_domains`). A lookalike domain is a warning and a
+    `lookalike_sender_domain` security event; it blocks only together with an IBAN problem.
+  - Archive record: every received file, mail and validation report with its bytes, SHA-256, receipt time,
+    source and retention date (§147 Abs. 3 and 4 AO: eight years from the end of the year of receipt), in an
+    append-only table (trigger; the api's role may only read and insert); a ZIP per invoice
+    (`GET /invoices/{id}/archive`).
+  - UI (German and English): the mail an invoice came with and its sender verdicts, the archive download, "Run
+    again" for approvers, a Mails page with the sorted type and linked invoices, a Jobs page for approvers.
+  - Mail eval set (Gate 2): 63 generated mails over IMAP in the eval gate: 0 of 29 invoices lost, 98.4 % sorted
+    right, receipt to queue 3.5 s at p95 (63.5 s with one poll interval). The gate fails on any lost invoice,
+    sorting below 95 % or 2 minutes at p95.
 - v2.0 phase P1, "Review you can trust" (ADR-028, ADR-029):
   - Split view: the invoice PDF (pdf.js 6.5.438) on the left, fields, checks and the decision on the right;
     stacked on narrow screens.
@@ -25,6 +54,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Queue columns supplier, gross amount, due date (BT-9) and age, sortable by due date (`GET /invoices?sort=`).
 
 ### Changed
+- Background work no longer runs as FastAPI `BackgroundTasks` in the api (ADR-007's execution, superseded by
+  ADR-030); startup recovery moved from the api to the worker.
 - LiteLLM 1.108.1 → 1.110.2 and filelock 3.32.7 → 4.2.2 (ADR-004: each release public for at least a week); the
   filelock entry is out of `.trivyignore`. The exception agent's schema text was reworded, so its recorded replies
   were recorded again ($0.32); the eval gates pass unchanged.
