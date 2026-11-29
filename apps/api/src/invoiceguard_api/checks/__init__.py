@@ -19,6 +19,7 @@ from invoiceguard_api.checks import (
     kosit,
     low_confidence,
     po_match,
+    sender,
     supplier,
     vat,
 )
@@ -54,7 +55,8 @@ def run_checks(context: CheckContext) -> list[CheckResult]:
     for run in _CHECKS:
         outcome = run(context)
         results.extend(outcome if isinstance(outcome, list) else [outcome])
-    return results
+    # The sender checks read the IBAN results: a lookalike domain blocks only with them.
+    return results + sender.check(context, results)
 
 
 def final_status(results: list[CheckResult]) -> InvoiceStatus:

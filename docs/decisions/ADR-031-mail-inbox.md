@@ -50,6 +50,16 @@ goes through one function, `ingest_mail`, that also serves "send sample mail" on
   for midnight over the daily budget. Without a key the mail stays unsorted. The type is a label
   for people: it never creates an invoice and never changes an invoice's status. CI replays
   recorded replies, as for the extraction.
+- **Sender signals** are checks with evidence, for mailed invoices only (an upload has no
+  sender). `sender_authentication` reads SPF, DKIM and DMARC from the receiving server's
+  Authentication-Results header. Only the topmost header counts, or the one from
+  `INVOICEGUARD_MAIL_AUTHSERV_ID`, because a sender can add forged ones below it. It passes on
+  DMARC pass, else it is a warning. `sender_domain` compares the From domain with the supplier's
+  known domains, a new master-data field (`suppliers.email_domains`, filled from the contact
+  address at first). The domain or a subdomain passes. A lookalike (look-alike characters,
+  another TLD, two edits or fewer, added words; found by code) is a warning and a
+  `lookalike_sender_domain` security event. It fails, and so blocks, only together with an IBAN
+  problem (a changed, invalid or missing payee IBAN). An unrelated domain is a warning.
 - **Dev and CI** run **GreenMail** (`greenmail/standalone:2.1.8`, pinned by digest) with SMTP and
   IMAP, authentication off, a 64 MiB heap. It uses about 90 MiB, measured with `docker stats`. The
   pytest IMAP tests append mails over IMAP and poll them. Each test logs in as a new mailbox.

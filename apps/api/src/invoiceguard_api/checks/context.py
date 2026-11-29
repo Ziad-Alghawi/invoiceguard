@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session, selectinload
 from invoiceguard_api.checks.model import (
     CheckContext,
     KnownSupplier,
+    MailSender,
     Order,
     OrderLine,
     OtherInvoice,
@@ -18,8 +19,9 @@ from invoiceguard_api.checks.model import (
 )
 from invoiceguard_api.checks.supplier import normalise_vat_id
 from invoiceguard_api.extraction.model import Extraction
+from invoiceguard_api.inbox.signals import Authentication
 from invoiceguard_api.injection import InjectionScan
-from invoiceguard_api.models import Invoice, InvoiceField, PurchaseOrder, Supplier
+from invoiceguard_api.models import Invoice, InvoiceField, MailMessage, PurchaseOrder, Supplier
 from invoiceguard_api.parsing import ParsedInvoice
 
 SELLER_VAT_ID = "BT-31"
@@ -46,6 +48,25 @@ def _supplier(session: Session, vat_id: str | None) -> KnownSupplier | None:
             for account in supplier.bank_accounts
             if account.verified
         ),
+        email_domains=tuple(supplier.email_domains),
+    )
+
+
+def _sender(session: Session, invoice_id: uuid.UUID) -> MailSender | None:
+    """The mail the invoice came with (ADR-031), or None for an upload."""
+    mail = session.scalar(
+        select(MailMessage)
+        .join(Invoice, Invoice.mail_id == MailMessage.id)
+        .where(Invoice.id == invoice_id)
+    )
+    if mail is None:
+        return None
+    found = mail.authentication
+    return MailSender(
+        from_domain=mail.from_domain,
+        authentication=None
+        if found is None
+        else Authentication(found["authserv_id"], found["spf"], found["dkim"], found["dmarc"]),
     )
 
 
@@ -142,4 +163,5 @@ def load_context(
         other_invoices=_other_invoices(session, invoice_id, parsed),
         confidences=() if extraction is None else extraction.confidences,
         confidence_threshold=confidence_threshold,
+        sender=_sender(session, invoice_id),
     )

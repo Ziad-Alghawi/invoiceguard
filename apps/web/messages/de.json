@@ -247,7 +247,9 @@
       "loginRateLimited": "Zu viele fehlgeschlagene Anmeldungen von einer Adresse: {email}",
       "forbidden": "{method} {path} erfordert die Rolle {required} (Benutzer hat {role})",
       "selfApproval": "Versuch, den eigenen Antrag auf Ausnahmefreigabe zu entscheiden ({action})",
-      "injection": "Verdacht auf Prompt-Injection im Rechnungstext: {rules}"
+      "injection": "Verdacht auf Prompt-Injection im Rechnungstext: {rules}",
+      "injectionMail": "Verdacht auf Prompt-Injection im Text einer Mail: {rules}",
+      "lookalike": "Mail von {domain}, die die Domain {imitates} des Lieferanten nachahmt"
     }
   },
   "Audit": {
@@ -288,6 +290,8 @@
       "low_confidence": "Niedrige Konfidenz",
       "po_match": "Bestellabgleich",
       "prompt_injection": "Prompt-Injection",
+      "sender_authentication": "Absender-Authentifizierung (SPF, DKIM, DMARC)",
+      "sender_domain": "Absender-Domain",
       "supplier_known": "Bekannter Lieferant",
       "vat_math": "USt-Berechnung"
     },
@@ -344,6 +348,7 @@
       "injection_suspected": "Verdacht auf Prompt-Injection",
       "login_failed": "Fehlgeschlagene Anmeldung",
       "login_rate_limited": "Anmeldelimit erreicht",
+      "lookalike_sender_domain": "Nachgeahmte Absender-Domain",
       "self_approval_attempt": "Versuchte Selbstfreigabe"
     },
     "field": {

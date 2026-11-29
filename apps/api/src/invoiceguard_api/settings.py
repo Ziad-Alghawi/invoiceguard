@@ -110,6 +110,9 @@ class Settings(BaseSettings):
     mail_max_bytes: int = Field(default=25 * MIB, gt=0)
     # Attachments read per mail; the rest are `refused`.
     mail_max_attachments: int = Field(default=20, ge=1, le=100)
+    # The receiving mail server's name in its Authentication-Results headers (RFC 8601). Set,
+    # only its header counts; unset, the topmost one (servers add theirs on top).
+    mail_authserv_id: str | None = None
     # Mail sorting (P2): the one model call for mails the rules cannot place. Unset model: the
     # extraction model.
     mail_sorting_model: str | None = None

@@ -28,7 +28,7 @@ from sqlalchemy import (
     func,
     text,
 )
-from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB, TSVECTOR
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 # Stable constraint names, so migrations can alter and drop them by name.
@@ -227,6 +227,11 @@ class Supplier(Base):
     # Where supplier emails go (ERP master data). Never taken from an invoice: an invoice is
     # untrusted and could name an attacker's address (ADR-018).
     contact_email: Mapped[str | None] = mapped_column(String(255))
+    # The domains the supplier sends mail from (master data, P2): a mail from a lookalike of
+    # one is a warning. Never learned from a mail.
+    email_domains: Mapped[list[str]] = mapped_column(
+        ARRAY(String(255)), server_default=text("'{}'"), default=list
+    )
     created_at: Mapped[datetime] = _created_at()
 
     bank_accounts: Mapped[list["SupplierBankAccount"]] = relationship(back_populates="supplier")
@@ -876,6 +881,9 @@ class MailMessage(Base):
     body_text: Mapped[str | None] = mapped_column(Text)
     # The prompt-injection scan of subject and text (R2-4): the findings, empty when none.
     injection_findings: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list)
+    # The receiving server's SPF, DKIM and DMARC verdicts (inbox/signals.py); null without an
+    # Authentication-Results header from it.
+    authentication: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     # Null until sorted: the model has not run yet, or cannot (no key, budget, a failed job).
     mail_type: Mapped[MailType | None] = mapped_column(_str_enum(MailType, "mail_type"))
     type_source: Mapped[MailTypeSource | None] = mapped_column(

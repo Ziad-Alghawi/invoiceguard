@@ -247,7 +247,9 @@
       "loginRateLimited": "Too many failed logins from one address: {email}",
       "forbidden": "{method} {path} needs the {required} role (user is {role})",
       "selfApproval": "Tried to decide their own override request ({action})",
-      "injection": "Prompt injection suspected in the invoice text: {rules}"
+      "injection": "Prompt injection suspected in the invoice text: {rules}",
+      "injectionMail": "Prompt injection suspected in a mail's text: {rules}",
+      "lookalike": "Mail from {domain}, which imitates the supplier's domain {imitates}"
     }
   },
   "Audit": {
@@ -288,6 +290,8 @@
       "low_confidence": "Low confidence",
       "po_match": "Purchase order match",
       "prompt_injection": "Prompt injection",
+      "sender_authentication": "Sender authentication (SPF, DKIM, DMARC)",
+      "sender_domain": "Sender domain",
       "supplier_known": "Known supplier",
       "vat_math": "VAT math"
     },
@@ -344,6 +348,7 @@
       "injection_suspected": "Prompt injection suspected",
       "login_failed": "Failed login",
       "login_rate_limited": "Login limit reached",
+      "lookalike_sender_domain": "Lookalike sender domain",
       "self_approval_attempt": "Self-approval attempt"
     },
     "field": {

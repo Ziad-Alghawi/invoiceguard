@@ -75,10 +75,12 @@ describe("codes match the API", () => {
     expect(sorted(codes)).toEqual(enumValues(name));
   });
 
-  it("check types (CHECK_TYPE of each check module)", () => {
+  it("check types (the *CHECK_TYPE constants of the check modules)", () => {
     const types = pythonFiles(path.join(API, "checks")).flatMap((file) =>
       [
-        ...readFileSync(file, "utf-8").matchAll(/^CHECK_TYPE = "([a-z_]+)"$/gm),
+        ...readFileSync(file, "utf-8").matchAll(
+          /^(?:[A-Z]+_)?CHECK_TYPE = "([a-z_]+)"$/gm,
+        ),
       ].map((m) => m[1]),
     );
     expect(sorted(CHECK_TYPES)).toEqual(sorted(types));

@@ -63,6 +63,7 @@ from invoiceguard_api.checks import (
     summarise,
 )
 from invoiceguard_api.checks.model import Validation
+from invoiceguard_api.checks.sender import DOMAIN_CHECK_TYPE
 from invoiceguard_api.extraction import Extraction, PdfExtractor
 from invoiceguard_api.extraction.model import FieldConfidence
 from invoiceguard_api.injection import InjectionScan
@@ -91,7 +92,7 @@ from invoiceguard_api.parsing import (
     read_invoice_xml,
 )
 from invoiceguard_api.parsing.fields import to_field_rows
-from invoiceguard_api.security import INJECTION, security_event
+from invoiceguard_api.security import INJECTION, LOOKALIKE_SENDER, security_event
 from invoiceguard_api.status_reasons import (
     AWAITING_EXTRACTION_REASON,
     BUDGET_REASON,
@@ -388,6 +389,17 @@ def _check_and_finish(session: Session, invoice: Invoice, reading: Reading) -> N
                 findings=[asdict(finding) for finding in reading.injection.findings],
             )
         )
+    for result in results:
+        if result.type == DOMAIN_CHECK_TYPE and "lookalike" in result.evidence:
+            session.add(
+                security_event(
+                    LOOKALIKE_SENDER,
+                    SecuritySeverity.HIGH,
+                    invoice_id=invoice.id,
+                    **result.evidence,
+                    blocked=result.status is CheckStatus.FAILED,
+                )
+            )
     summary = summarise(results)
     status = final_status(results)
     reason = (

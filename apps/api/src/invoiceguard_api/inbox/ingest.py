@@ -18,6 +18,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from invoiceguard_api.inbox.parse import ParsedMail, UnreadableMail, parse_mail
+from invoiceguard_api.inbox.signals import authentication
 from invoiceguard_api.inbox.sorting import rule_type
 from invoiceguard_api.injection import scan_text
 from invoiceguard_api.invoices import FileRefused, receive_file
@@ -146,6 +147,8 @@ def ingest_mail(
     mail.from_address, mail.from_domain = parsed.from_address, parsed.from_domain
     mail.from_name, mail.reply_to = parsed.from_name, parsed.reply_to
     mail.body_text = parsed.text or None
+    verdicts = authentication(parsed.authentication_results, settings.mail_authserv_id)
+    mail.authentication = None if verdicts is None else verdicts.as_dict()
     if not too_large:
         mail.storage_path = storage.save(sha256, "eml", raw)
     findings = scan_text(f"{parsed.subject or ''}\n{parsed.text}")
