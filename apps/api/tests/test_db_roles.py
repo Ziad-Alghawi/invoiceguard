@@ -49,6 +49,7 @@ APP_TABLES = (
     "security_events",
     "model_calls",
     "datev_exports",
+    "vies_results",
 )
 HISTORY_VIEWS = ("history_lines", "history_invoices", "invoice_item_names")
 ROLES = (ERP_ROLE, REGISTRY_ROLE, HISTORY_ROLE)

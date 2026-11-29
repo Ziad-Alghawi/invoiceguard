@@ -103,6 +103,7 @@ from invoiceguard_api.status_reasons import (
     failed_checks_reason,
 )
 from invoiceguard_api.storage import FileStorage
+from invoiceguard_api.vies import ViesClient, check_vat_id
 
 logger = logging.getLogger(__name__)
 
@@ -212,6 +213,8 @@ class Services:
     # Only a run that reads XML needs the validator, only extraction the extractor.
     validator: KositValidator | None
     extractor: PdfExtractor | None
+    # The seller's VAT ID at VIES (ADR-033); None: no VIES check.
+    vies: ViesClient | None = None
 
 
 class StaleDecision(Exception):
@@ -358,9 +361,17 @@ def _llm_fields(invoice_id: uuid.UUID, extraction: Extraction) -> list[InvoiceFi
     return rows
 
 
-def _check_and_finish(session: Session, invoice: Invoice, reading: Reading) -> None:
+def _check_and_finish(
+    session: Session, invoice: Invoice, reading: Reading, vies: ViesClient | None
+) -> None:
     """Replace the fields and check results and set the final status, in one transaction."""
     parsed = reading.invoice
+    # Asked before anything is written, so the request (up to its timeout) holds no row locks.
+    vat_id_check = (
+        None
+        if vies is None or parsed.seller_vat_id is None
+        else check_vat_id(session, vies, parsed.seller_vat_id, datetime.now(UTC))
+    )
     extraction = None if reading.confidences is None else Extraction(parsed, reading.confidences)
     fields = (
         _xml_fields(invoice.id, parsed)
@@ -377,6 +388,7 @@ def _check_and_finish(session: Session, invoice: Invoice, reading: Reading) -> N
         extraction,
         reading.confidence_threshold,
         reading.injection,
+        vat_id_check,
     )
     results = run_checks(context)
     replace_results(session, invoice.id, results)
@@ -535,7 +547,7 @@ def _checks_node(state: RunState, runtime: Runtime[Services]) -> RunState:
     with runtime.context.session_factory() as session:
         invoice = _load(session, state)
         try:
-            _check_and_finish(session, invoice, reading)
+            _check_and_finish(session, invoice, reading, runtime.context.vies)
         except Exception:
             _fail_internal(session, invoice, "Checking")
     # The invoice data is stored in its tables now; the checkpoint need not keep a copy.
@@ -721,6 +733,7 @@ def process_invoice(
     invoice_id: uuid.UUID,
     *,
     wait: bool = True,
+    vies: ViesClient | None = None,
 ) -> None:
     """Parse and check one `received` invoice; any error in the work ends in status `failed`.
 
@@ -736,7 +749,8 @@ def process_invoice(
         with session_factory() as session:
             claimed = _claim(session, invoice_id, InvoiceStatus.RECEIVED)
         if claimed:
-            _run(Services(session_factory, storage, validator, extractor), invoice_id, "read")
+            services = Services(session_factory, storage, validator, extractor, vies)
+            _run(services, invoice_id, "read")
         else:
             logger.info("Invoice %s is not waiting for processing; not read again", invoice_id)
 
@@ -785,6 +799,7 @@ def extract_invoice(
     invoice_id: uuid.UUID,
     *,
     wait: bool = True,
+    vies: ViesClient | None = None,
 ) -> ExtractOutcome:
     """Extract and check an invoice in `awaiting_extraction`; any error ends in `failed`.
 
@@ -805,7 +820,7 @@ def extract_invoice(
             if not _claim(session, invoice_id, InvoiceStatus.AWAITING_EXTRACTION):
                 logger.info("Invoice %s is not waiting for extraction; skipped", invoice_id)
                 return "skipped"
-        _run(Services(session_factory, storage, None, extractor), invoice_id, "extract")
+        _run(Services(session_factory, storage, None, extractor, vies), invoice_id, "extract")
     return "extracted"
 
 

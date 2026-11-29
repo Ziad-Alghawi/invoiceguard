@@ -984,3 +984,18 @@ class ArchiveRecord(Base):
         Index("ix_archive_records_mail_id", "mail_id"),
         Index("ix_archive_records_sha256", "sha256"),
     )
+
+
+class ViesResult(Base):
+    """A cached VIES answer for one VAT ID (ADR-033): only `valid` or `invalid`, never "not
+    checkable", so a VIES outage is asked again next time. Kept for INVOICEGUARD_VIES_CACHE_DAYS."""
+
+    __tablename__ = "vies_results"
+
+    # Normalised: country prefix and number, upper case, no spaces.
+    vat_id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    valid: Mapped[bool] = mapped_column(Boolean)
+    # As VIES returns them; Germany returns none ("---" is stored as None).
+    name: Mapped[str | None] = mapped_column(Text)
+    address: Mapped[str | None] = mapped_column(Text)
+    checked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

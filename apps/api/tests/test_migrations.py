@@ -33,6 +33,7 @@ TABLES = {
     "mail_messages",
     "mail_attachments",
     "archive_records",
+    "vies_results",
 }
 
 

@@ -25,6 +25,7 @@ from invoiceguard_api.models import Invoice, InvoiceStatus, JobKind
 from invoiceguard_api.processing import Services
 from invoiceguard_api.settings import Settings
 from invoiceguard_api.storage import FileStorage
+from invoiceguard_api.vies import ViesClient
 
 logger = logging.getLogger(__name__)
 
@@ -116,11 +117,15 @@ class AppServices:
     agent: ExceptionAgent | None
     # Sorts the mails the rules cannot place (ADR-031); None without a model key.
     mail_sorter: MailSorter | None
+    # The seller's VAT ID at VIES (ADR-033); None without INVOICEGUARD_VIES_URL.
+    vies: ViesClient | None = None
 
     @property
     def processing(self) -> Services:
         """What the processing graph needs."""
-        return Services(self.session_factory, self.storage, self.validator, self.extractor)
+        return Services(
+            self.session_factory, self.storage, self.validator, self.extractor, self.vies
+        )
 
     @property
     def queue(self) -> QueueSettings:
@@ -161,6 +166,11 @@ def build_services(
             llm_client,
             settings.mail_sorting_model or settings.extraction_model,
             settings.mail_sorting_reasoning_effort,
+        ),
+        vies=None
+        if settings.vies_url is None
+        else ViesClient(
+            str(settings.vies_url), settings.vies_timeout_seconds, settings.vies_cache_days
         ),
     )
 
