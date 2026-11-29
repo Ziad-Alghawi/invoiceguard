@@ -1,7 +1,7 @@
 # Status
 
-**Current milestone:** P2 — Every invoice arrives (v2.0, ADR-030 to ADR-032)
-**Last updated:** 2026-11-29
+**Current milestone:** P3a — Tax rules (v2.0, ADR-033)
+**Last updated:** 2026-11-30
 
 ## Done
 - R0 — Foundation (complete)
