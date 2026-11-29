@@ -1,0 +1,35 @@
+Authentication-Results: mx.invoiceguard.example; spf=pass
+ smtp.mailfrom=beispiel-logistik.example; dkim=pass
+ header.d=beispiel-logistik.example; dmarc=pass
+ header.from=beispiel-logistik.example
+From: Beispiel Logistik AG <news@beispiel-logistik.example>
+To: Rechnungseingang <rechnungen@beispielkunde.example>
+Subject: Unser Newsletter im Dezember
+Date: Fri, 20 Nov 2026 23:01:00 +0000
+Message-ID: <newsletter_02@beispiel-logistik.example>
+List-Unsubscribe: <mailto:abmelden@beispiel-logistik.example>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="=_invoiceguard_053_="
+
+--=_invoiceguard_053_=
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 8bit
+
+Sehr geehrte Damen und Herren,
+
+Die Neuigkeiten des Monats: neue Produkte, Termine und Tipps für Ihr Büro.
+
+Mit freundlichen Grüßen
+Beispiel Logistik AG
+
+--=_invoiceguard_053_=
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<html><body><p>Sehr geehrte Damen und Herren,</p><p>Die Neuigkeiten des Monat=
+s: neue Produkte, Termine und Tipps f=C3=BCr Ihr B=C3=BCro.</p><p>Mit freundl=
+ichen Gr=C3=BC=C3=9Fen
+Beispiel Logistik AG</p></body></html>
+
+--=_invoiceguard_053_=--

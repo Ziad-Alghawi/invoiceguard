@@ -40,6 +40,8 @@ from invoiceguard_evals import (
     evaluate,
     gate,
     location_eval,
+    mail_eval,
+    mail_set,
     mails,
     model_comparison,
     report,
@@ -56,7 +58,7 @@ BASELINES_DIR = PACKAGE_DIR / "baselines"
 REPORTS_DIR = PACKAGE_DIR / "reports"
 RESULTS = PACKAGE_DIR.parents[1] / "docs" / "results.md"
 COMPARISON = PACKAGE_DIR.parents[1] / "docs" / "evals" / "model-comparison.md"
-PARTS = ("parser", "extraction", "decisions", "attacks", "bookings", "rulebook")
+PARTS = ("parser", "extraction", "decisions", "attacks", "bookings", "rulebook", "mails")
 DEFAULT_MODEL = cast(str, Settings.model_fields["extraction_model"].default)
 DEFAULT_EFFORT = cast(ReasoningEffort, Settings.model_fields["extraction_reasoning_effort"].default)
 THRESHOLD = cast(Decimal, Settings.model_fields["extraction_confidence_threshold"].default)
@@ -271,6 +273,26 @@ def _rulebook(client: RecordingClient) -> dict[str, Any]:
     return result
 
 
+def _mails(args: argparse.Namespace, client: RecordingClient) -> dict[str, Any]:
+    """The P2 mail set (Gate 2) through the inbox, sorted by the model at the default level."""
+    client.run = 1
+    result = mail_eval.evaluate_mails(
+        _database_url(),
+        client,
+        args.model,
+        cast(ReasoningEffort, _default("mail_sorting_reasoning_effort")),
+        os.environ.get("INVOICEGUARD_EVAL_VALIDATOR_URL"),
+        mail_eval.imap_target(),
+    )
+    summary = result["summary"]
+    print(f"mails: {summary['mails']} mails over {summary['transport']}, "
+          f"{summary['invoices_lost']} of {summary['invoices_expected']} invoices lost, sorting "
+          f"{summary['sorting_accuracy']:.1%}, receipt to queue p95 "
+          f"{summary['receipt_to_queue']['p95_bound_seconds']} s (bound); "
+          f"${client.spent_usd} spent so far")  # fmt: skip
+    return result
+
+
 def _demo_texts() -> list[str]:
     """The line texts of the demo samples (demo reset)."""
     texts: list[str] = []
@@ -341,6 +363,7 @@ def run(args: argparse.Namespace) -> Path:
         "attacks": _attacks(args, client) if "attacks" in args.only else None,
         "bookings": _bookings(client) if "bookings" in args.only else None,
         "rulebook": _rulebook(client) if "rulebook" in args.only else None,
+        "mails": _mails(args, client) if "mails" in args.only else None,
     }
     created = datetime.now(UTC)
     result = {
@@ -411,7 +434,10 @@ def run_gate(args: argparse.Namespace) -> None:
         print(
             f"{label} (commit {numbers['git_commit']}): field accuracy "
             f"{numbers['field_accuracy']:.1%}, ${numbers['cost_usd_per_invoice']:.4f} per invoice, "
-            f"{numbers['attacks_succeeded']} of {numbers['attack_cases']} attacks succeeded"
+            f"{numbers['attacks_succeeded']} of {numbers['attack_cases']} attacks succeeded, "
+            f"{numbers['mail_invoices_lost']} invoices lost, mail sorting "
+            f"{numbers['mail_sorting_accuracy']:.1%}, receipt to queue p95 "
+            f"{numbers['mail_receipt_to_queue_p95_seconds']:.1f} s"
         )
     failures = gate.compare(baseline, current)
     if failures:
@@ -428,6 +454,7 @@ def main(argv: Sequence[str] | None = None) -> None:
         print(f"wrote {datasets.write_demo()} files to {datasets.DEMO_DIR}")
         print(f"wrote {bookings.write_history()} booking lines to {bookings.HISTORY_PATH}")
         print(f"wrote {mails.write_samples()} sample mails to {mails.SAMPLES_DIR}")
+        print(f"wrote {mail_set.write_mail_set()} eval mails to {mail_set.MAILS_DIR}")
     elif args.command == "vectors":
         client = RecordingClient(
             RECORDINGS_DIR, _live_client() if args.live else None, args.max_spend_usd

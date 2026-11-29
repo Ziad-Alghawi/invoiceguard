@@ -1,0 +1,36 @@
+Authentication-Results: mx.invoiceguard.example; spf=pass
+ smtp.mailfrom=fiktiv-reinigung.example; dkim=pass
+ header.d=fiktiv-reinigung.example; dmarc=pass
+ header.from=fiktiv-reinigung.example
+From:
+ Fiktiv =?utf-8?q?Geb=C3=A4udereinigung?= GmbH <news@fiktiv-reinigung.example>
+To: Rechnungseingang <rechnungen@beispielkunde.example>
+Subject: Sonderangebot Kopierpapier
+Date: Fri, 20 Nov 2026 23:35:00 +0000
+Message-ID: <newsletter_04@fiktiv-reinigung.example>
+List-Unsubscribe: <mailto:abmelden@fiktiv-reinigung.example>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="=_invoiceguard_055_="
+
+--=_invoiceguard_055_=
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 8bit
+
+Sehr geehrte Damen und Herren,
+
+Nur diese Woche: Kopierpapier A4 zum Aktionspreis. Solange der Vorrat reicht.
+
+Mit freundlichen Grüßen
+Fiktiv Gebäudereinigung GmbH
+
+--=_invoiceguard_055_=
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<html><body><p>Sehr geehrte Damen und Herren,</p><p>Nur diese Woche: Kopierpa=
+pier A4 zum Aktionspreis. Solange der Vorrat reicht.</p><p>Mit freundlichen G=
+r=C3=BC=C3=9Fen
+Fiktiv Geb=C3=A4udereinigung GmbH</p></body></html>
+
+--=_invoiceguard_055_=--

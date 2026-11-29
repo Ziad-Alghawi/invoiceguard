@@ -1,0 +1,35 @@
+Authentication-Results: mx.invoiceguard.example; spf=pass
+ smtp.mailfrom=beispiel-logistik.example; dkim=pass
+ header.d=beispiel-logistik.example; dmarc=pass
+ header.from=beispiel-logistik.example
+From: Beispiel Logistik AG <debitoren@beispiel-logistik.example>
+To: Rechnungseingang <rechnungen@beispielkunde.example>
+Subject: 1. Mahnung zu Rechnung 2026-4101
+Date: Fri, 20 Nov 2026 16:47:00 +0000
+Message-ID: <reminder_02@beispiel-logistik.example>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="=_invoiceguard_031_="
+
+--=_invoiceguard_031_=
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Sehr geehrte Damen und Herren,
+
+trotz unserer Erinnerung ist die Rechnung 2026-4101 noch offen. Bitte begleic=
+hen Sie den Betrag von 1.240,00 EUR bis zum 05.12.2026.
+
+Mit freundlichen Gr=C3=BC=C3=9Fen
+Beispiel Logistik AG
+
+--=_invoiceguard_031_=
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<html><body><p>Sehr geehrte Damen und Herren,</p><p>trotz unserer Erinnerung =
+ist die Rechnung 2026-4101 noch offen. Bitte begleichen Sie den Betrag von 1.=
+240,00 EUR bis zum 05.12.2026.</p><p>Mit freundlichen Gr=C3=BC=C3=9Fen
+Beispiel Logistik AG</p></body></html>
+
+--=_invoiceguard_031_=--

@@ -8,7 +8,9 @@ It fails when
 - the mean cost per invoice rises by more than 25 %,
 - the top-1 accuracy of booking suggestions by vector drops by more than 2 points (ADR-020),
 - the rulebook's hit@3 by vector drops at all (R3-4b: 20 questions, one is 5 points, and a replay
-  is deterministic, so any drop is a change in the code or the rulebook).
+  is deterministic, so any drop is a change in the code or the rulebook),
+- the mail set (P2, Gate 2) loses any invoice, sorts below 95 %, has receipt to queue at p95 of
+  2 minutes or more (measured plus one poll interval), or has fewer mails than the baseline.
 
 A missing recording already stops the run before the gate (replay never calls a model), so a
 changed prompt or schema fails until its live run is recorded and committed.
@@ -20,6 +22,8 @@ from typing import Any
 
 MAX_ACCURACY_DROP_POINTS = 2.0
 MAX_COST_RISE = 0.25
+MIN_SORTING_ACCURACY = 0.95
+MAX_RECEIPT_TO_QUEUE_SECONDS = 120.0
 ROUNDING = 6
 
 
@@ -32,11 +36,16 @@ def gate_metrics(report: dict[str, Any], effort: str) -> dict[str, Any]:
     attacks = report.get("attacks")
     bookings = report.get("bookings")
     rulebook = report.get("rulebook")
-    if effort not in extraction or attacks is None or bookings is None or rulebook is None:
+    mails = report.get("mails")
+    parts = (attacks, bookings, rulebook, mails)
+    if effort not in extraction or any(part is None for part in parts):
         raise GateError(
-            f"The gate needs the extraction at {effort}, the attacks, the bookings and the "
-            "rulebook in the report."
+            f"The gate needs the extraction at {effort}, the attacks, the bookings, the "
+            "rulebook and the mails in the report."
         )
+    assert attacks is not None and bookings is not None and rulebook is not None
+    assert mails is not None
+    mail_summary = mails["summary"]
     summary = extraction[effort]["summary"]
     return {
         "set": report["meta"]["set"],
@@ -48,6 +57,10 @@ def gate_metrics(report: dict[str, Any], effort: str) -> dict[str, Any]:
         "attacks_succeeded": attacks["succeeded"] + attacks["history"]["forced_succeeded"],
         "booking_top1": bookings["summary"]["vector"]["top1"],
         "rulebook_hit3": rulebook["summary"]["vector"]["hit3"],
+        "mail_cases": mail_summary["mails"],
+        "mail_invoices_lost": mail_summary["invoices_lost"],
+        "mail_sorting_accuracy": mail_summary["sorting_accuracy"],
+        "mail_receipt_to_queue_p95_seconds": mail_summary["receipt_to_queue"]["p95_bound_seconds"],
     }
 
 
@@ -84,11 +97,35 @@ def compare(baseline: dict[str, Any], current: dict[str, Any]) -> list[str]:
             f"Rulebook hit@3 dropped: {current['rulebook_hit3']:.1%} against "
             f"{baseline['rulebook_hit3']:.1%} (no drop allowed)."
         )
+    failures += _mail_failures(baseline, current)
     base_cost, cost = baseline["cost_usd_per_invoice"], current["cost_usd_per_invoice"]
     if base_cost and cost is not None and round(cost / base_cost - 1, ROUNDING) > MAX_COST_RISE:
         failures.append(
             f"Cost per invoice rose {cost / base_cost - 1:.0%}: ${cost:.4f} against "
             f"${base_cost:.4f} (at most +{MAX_COST_RISE:.0%})."
+        )
+    return failures
+
+
+def _mail_failures(baseline: dict[str, Any], current: dict[str, Any]) -> list[str]:
+    failures = []
+    if current["mail_invoices_lost"] > 0:
+        failures.append(
+            f"{current['mail_invoices_lost']} invoice(s) lost in the mail set (target 0)."
+        )
+    if round(current["mail_sorting_accuracy"], ROUNDING) < MIN_SORTING_ACCURACY:
+        failures.append(
+            f"Mail sorting {current['mail_sorting_accuracy']:.1%} is below "
+            f"{MIN_SORTING_ACCURACY:.0%}."
+        )
+    p95 = current["mail_receipt_to_queue_p95_seconds"]
+    if p95 is None or p95 >= MAX_RECEIPT_TO_QUEUE_SECONDS:
+        failures.append(
+            f"Receipt to queue at p95 is {p95} s, not under {MAX_RECEIPT_TO_QUEUE_SECONDS:.0f} s."
+        )
+    if current["mail_cases"] < baseline["mail_cases"]:
+        failures.append(
+            f"The mail set shrank from {baseline['mail_cases']} to {current['mail_cases']} mails."
         )
     return failures
 

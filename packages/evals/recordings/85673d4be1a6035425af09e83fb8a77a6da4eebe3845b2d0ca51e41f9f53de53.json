@@ -1,0 +1,23 @@
+{
+ "recorded_at": "2026-11-29T18:38:10+00:00",
+ "request": {
+  "model": "gemini/gemini-3.8-flash",
+  "reasoning_effort": "low",
+  "run": 1,
+  "schema_name": "mail_type",
+  "schema_sha256": "32a0bec3ea2221d49ea3020c98e925950c28dd35da0e117ed09e03f945ca7720",
+  "system_sha256": "1da4f4863814e0c2721d6618e0770780c8bbbadc29ab4e42ff99c7ac94ff10a4",
+  "user": [
+   {
+    "text": "<<<UNTRUSTED_MAIL>>>\nFrom: Exempel Druck & Medien GmbH <buchhaltung@exempel-druck.example>\nSubject: Letzte Mahnung 2026-4104\n\nSehr geehrte Damen und Herren,\n\ndies ist unsere letzte Mahnung zur Rechnung 2026-4104. Geht der Betrag nicht bis zum 10.12.2026 ein, übergeben wir die Forderung an ein Inkassobüro.\n\nMit freundlichen Grüßen\nExempel Druck & Medien GmbH\n<<<END_UNTRUSTED_MAIL>>>"
+   }
+  ]
+ },
+ "reply": {
+  "text": "{\"type\": \"reminder\"}",
+  "input_tokens": 386,
+  "output_tokens": 39,
+  "cost_usd": "0.000436",
+  "latency_ms": 5685
+ }
+}

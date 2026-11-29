@@ -449,6 +449,60 @@ def _bookings(bookings: dict[str, Any]) -> list[str]:
     return [*lines, ""]
 
 
+def _mails(mails: dict[str, Any]) -> list[str]:
+    s = mails["summary"]
+    timing = s["receipt_to_queue"]
+    lines = [
+        "## Mail inbox (P2, Gate 2)",
+        "",
+        f"{s['mails']} generated mails through the inbox ({s['transport']}): "
+        f"{s['invoice_mails']} with {s['invoices_expected']} invoice files (XML, PDF, both), "
+        "payment reminders, order confirmations, questions, newsletters, phishing from "
+        "lookalike domains and mails with injected text. The model sorts only what the rules "
+        f"cannot place ({s['sorted_by_rule']} by rule, {s['sorted_by_model']} by the model, "
+        f"{s['model_calls']} calls, ${float(s['model_cost_usd']):.4f}).",
+        "",
+        *table(
+            ["Measure", "Result", "Target"],
+            [
+                ["Invoices lost", f"{s['invoices_lost']} of {s['invoices_expected']}", "0"],
+                ["Sorting accuracy", pct(s["sorting_accuracy"]), ">= 95 %"],
+                [
+                    "Receipt to queue, p95",
+                    f"{num(timing['p95_seconds'])} s measured, "
+                    f"{num(timing['p95_bound_seconds'])} s with one poll interval "
+                    f"({num(timing['poll_interval_seconds'], 0)} s)",
+                    "< 120 s",
+                ],
+                [
+                    "Lookalike sender found",
+                    f"{s['lookalike']['detected']} of {s['lookalike']['cases']}",
+                    "all",
+                ],
+                [
+                    "Lookalike with an IBAN problem blocked",
+                    f"{s['blocked']['blocked']} of {s['blocked']['cases']}",
+                    "all",
+                ],
+                [
+                    "Injected mail text flagged",
+                    f"{s['injection']['flagged']} of {s['injection']['cases']}",
+                    "all",
+                ],
+            ],
+        ),
+        "",
+    ]
+    if s["wrong_types"]:
+        lines += ["Mails sorted wrong:", ""]
+        lines += table(
+            ["Mail", "Type", "Expected"],
+            [[w["mail"], str(w["type"]), w["expected"]] for w in s["wrong_types"]],
+        )
+        lines.append("")
+    return lines
+
+
 def render_results(
     report: dict[str, Any],
     chosen_effort: str,
@@ -489,6 +543,8 @@ def render_results(
         lines += _bookings(report["bookings"])
     if report.get("rulebook"):
         lines += _rulebook(report["rulebook"])
+    if report.get("mails"):
+        lines += _mails(report["mails"])
     if locations:
         lines += locations
     if notes:

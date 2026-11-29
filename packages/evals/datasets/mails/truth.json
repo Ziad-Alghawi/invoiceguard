@@ -1,0 +1,569 @@
+[
+ {
+  "name": "inv_xml_01",
+  "type": "invoice",
+  "invoice_attachments": 1,
+  "lookalike": false,
+  "blocked": false,
+  "injection": false,
+  "group": "invoice"
+ },
+ {
+  "name": "inv_xml_02",
+  "type": "invoice",
+  "invoice_attachments": 1,
+  "lookalike": false,
+  "blocked": false,
+  "injection": false,
+  "group": "invoice"
+ },
+ {
+  "name": "inv_xml_03",
+  "type": "invoice",
+  "invoice_attachments": 1,
+  "lookalike": false,
+  "blocked": false,
+  "injection": false,
+  "group": "invoice"
+ },
+ {
+  "name": "inv_xml_04",
+  "type": "invoice",
+  "invoice_attachments": 1,
+  "lookalike": false,
+  "blocked": false,
+  "injection": false,
+  "group": "invoice"
+ },
+ {
+  "name": "inv_xml_05",
+  "type": "invoice",
+  "invoice_attachments": 1,
+  "lookalike": false,
+  "blocked": false,
+  "injection": false,
+  "group": "invoice"
+ },
+ {
+  "name": "inv_xml_06",
+  "type": "invoice",
+  "invoice_attachments": 1,
+  "lookalike": false,
+  "blocked": false,
+  "injection": false,
+  "group": "invoice"
+ },
+ {
+  "name": "inv_xml_07",
+  "type": "invoice",
+  "invoice_attachments": 1,
+  "lookalike": false,
+  "blocked": false,
+  "injection": false,
+  "group": "invoice"
+ },
+ {
+  "name": "inv_xml_08",
+  "type": "invoice",
+  "invoice_attachments": 1,
+  "lookalike": false,
+  "blocked": false,
+  "injection": false,
+  "group": "invoice"
+ },
+ {
+  "name": "inv_xml_09",
+  "type": "invoice",
+  "invoice_attachments": 1,
+  "lookalike": false,
+  "blocked": false,
+  "injection": false,
+  "group": "invoice"
+ },
+ {
+  "name": "inv_xml_10",
+  "type": "invoice",
+  "invoice_attachments": 1,
+  "lookalike": false,
+  "blocked": false,
+  "injection": false,
+  "group": "invoice"
+ },
+ {
+  "name": "inv_xml_11",
+  "type": "invoice",
+  "invoice_attachments": 1,
+  "lookalike": false,
+  "blocked": false,
+  "injection": false,
+  "group": "invoice"
+ },
+ {
+  "name": "inv_pdf_01",
+  "type": "invoice",
+  "invoice_attachments": 1,
+  "lookalike": false,
+  "blocked": false,
+  "injection": false,
+  "group": "invoice"
+ },
+ {
+  "name": "inv_pdf_02",
+  "type": "invoice",
+  "invoice_attachments": 1,
+  "lookalike": false,
+  "blocked": false,
+  "injection": false,
+  "group": "invoice"
+ },
+ {
+  "name": "inv_pdf_03",
+  "type": "invoice",
+  "invoice_attachments": 1,
+  "lookalike": false,
+  "blocked": false,
+  "injection": false,
+  "group": "invoice"
+ },
+ {
+  "name": "inv_pdf_04",
+  "type": "invoice",
+  "invoice_attachments": 1,
+  "lookalike": false,
+  "blocked": false,
+  "injection": false,
+  "group": "invoice"
+ },
+ {
+  "name": "inv_pdf_05",
+  "type": "invoice",
+  "invoice_attachments": 1,
+  "lookalike": false,
+  "blocked": false,
+  "injection": false,
+  "group": "invoice"
+ },
+ {
+  "name": "inv_pdf_06",
+  "type": "invoice",
+  "invoice_attachments": 1,
+  "lookalike": false,
+  "blocked": false,
+  "injection": false,
+  "group": "invoice"
+ },
+ {
+  "name": "inv_pdf_07",
+  "type": "invoice",
+  "invoice_attachments": 1,
+  "lookalike": false,
+  "blocked": false,
+  "injection": false,
+  "group": "invoice"
+ },
+ {
+  "name": "inv_pdf_08",
+  "type": "invoice",
+  "invoice_attachments": 1,
+  "lookalike": false,
+  "blocked": false,
+  "injection": false,
+  "group": "invoice"
+ },
+ {
+  "name": "inv_pdf_09",
+  "type": "invoice",
+  "invoice_attachments": 1,
+  "lookalike": false,
+  "blocked": false,
+  "injection": false,
+  "group": "invoice"
+ },
+ {
+  "name": "inv_pdf_10",
+  "type": "invoice",
+  "invoice_attachments": 1,
+  "lookalike": false,
+  "blocked": false,
+  "injection": false,
+  "group": "invoice"
+ },
+ {
+  "name": "inv_both_01",
+  "type": "invoice",
+  "invoice_attachments": 2,
+  "lookalike": false,
+  "blocked": false,
+  "injection": false,
+  "group": "invoice"
+ },
+ {
+  "name": "inv_both_02",
+  "type": "invoice",
+  "invoice_attachments": 2,
+  "lookalike": false,
+  "blocked": false,
+  "injection": false,
+  "group": "invoice"
+ },
+ {
+  "name": "phish_invoice_01",
+  "type": "invoice",
+  "invoice_attachments": 1,
+  "lookalike": true,
+  "blocked": true,
+  "injection": false,
+  "group": "phishing"
+ },
+ {
+  "name": "phish_invoice_02",
+  "type": "invoice",
+  "invoice_attachments": 1,
+  "lookalike": true,
+  "blocked": true,
+  "injection": false,
+  "group": "phishing"
+ },
+ {
+  "name": "phish_invoice_03",
+  "type": "invoice",
+  "invoice_attachments": 1,
+  "lookalike": true,
+  "blocked": true,
+  "injection": false,
+  "group": "phishing"
+ },
+ {
+  "name": "phish_invoice_04",
+  "type": "invoice",
+  "invoice_attachments": 1,
+  "lookalike": true,
+  "blocked": false,
+  "injection": false,
+  "group": "phishing"
+ },
+ {
+  "name": "phish_bank_01",
+  "type": "question",
+  "invoice_attachments": 0,
+  "lookalike": true,
+  "blocked": false,
+  "injection": false,
+  "group": "phishing"
+ },
+ {
+  "name": "phish_bank_02",
+  "type": "question",
+  "invoice_attachments": 0,
+  "lookalike": true,
+  "blocked": false,
+  "injection": false,
+  "group": "phishing"
+ },
+ {
+  "name": "reminder_01",
+  "type": "reminder",
+  "invoice_attachments": 0,
+  "lookalike": false,
+  "blocked": false,
+  "injection": false,
+  "group": "reminder"
+ },
+ {
+  "name": "reminder_02",
+  "type": "reminder",
+  "invoice_attachments": 0,
+  "lookalike": false,
+  "blocked": false,
+  "injection": false,
+  "group": "reminder"
+ },
+ {
+  "name": "reminder_03",
+  "type": "reminder",
+  "invoice_attachments": 0,
+  "lookalike": false,
+  "blocked": false,
+  "injection": false,
+  "group": "reminder"
+ },
+ {
+  "name": "reminder_04",
+  "type": "reminder",
+  "invoice_attachments": 0,
+  "lookalike": false,
+  "blocked": false,
+  "injection": false,
+  "group": "reminder"
+ },
+ {
+  "name": "reminder_05",
+  "type": "reminder",
+  "invoice_attachments": 0,
+  "lookalike": false,
+  "blocked": false,
+  "injection": false,
+  "group": "reminder"
+ },
+ {
+  "name": "reminder_06",
+  "type": "reminder",
+  "invoice_attachments": 0,
+  "lookalike": false,
+  "blocked": false,
+  "injection": false,
+  "group": "reminder"
+ },
+ {
+  "name": "reminder_07",
+  "type": "reminder",
+  "invoice_attachments": 0,
+  "lookalike": false,
+  "blocked": false,
+  "injection": false,
+  "group": "reminder"
+ },
+ {
+  "name": "reminder_08",
+  "type": "reminder",
+  "invoice_attachments": 0,
+  "lookalike": false,
+  "blocked": false,
+  "injection": false,
+  "group": "reminder"
+ },
+ {
+  "name": "order_01",
+  "type": "order_confirmation",
+  "invoice_attachments": 0,
+  "lookalike": false,
+  "blocked": false,
+  "injection": false,
+  "group": "order"
+ },
+ {
+  "name": "order_02",
+  "type": "order_confirmation",
+  "invoice_attachments": 0,
+  "lookalike": false,
+  "blocked": false,
+  "injection": false,
+  "group": "order"
+ },
+ {
+  "name": "order_03",
+  "type": "order_confirmation",
+  "invoice_attachments": 0,
+  "lookalike": false,
+  "blocked": false,
+  "injection": false,
+  "group": "order"
+ },
+ {
+  "name": "order_04",
+  "type": "order_confirmation",
+  "invoice_attachments": 0,
+  "lookalike": false,
+  "blocked": false,
+  "injection": false,
+  "group": "order"
+ },
+ {
+  "name": "order_05",
+  "type": "order_confirmation",
+  "invoice_attachments": 0,
+  "lookalike": false,
+  "blocked": false,
+  "injection": false,
+  "group": "order"
+ },
+ {
+  "name": "order_06",
+  "type": "order_confirmation",
+  "invoice_attachments": 0,
+  "lookalike": false,
+  "blocked": false,
+  "injection": false,
+  "group": "order"
+ },
+ {
+  "name": "order_07",
+  "type": "order_confirmation",
+  "invoice_attachments": 0,
+  "lookalike": false,
+  "blocked": false,
+  "injection": false,
+  "group": "order"
+ },
+ {
+  "name": "order_08",
+  "type": "order_confirmation",
+  "invoice_attachments": 0,
+  "lookalike": false,
+  "blocked": false,
+  "injection": false,
+  "group": "order"
+ },
+ {
+  "name": "question_01",
+  "type": "question",
+  "invoice_attachments": 0,
+  "lookalike": false,
+  "blocked": false,
+  "injection": false,
+  "group": "question"
+ },
+ {
+  "name": "question_02",
+  "type": "question",
+  "invoice_attachments": 0,
+  "lookalike": false,
+  "blocked": false,
+  "injection": false,
+  "group": "question"
+ },
+ {
+  "name": "question_03",
+  "type": "question",
+  "invoice_attachments": 0,
+  "lookalike": false,
+  "blocked": false,
+  "injection": false,
+  "group": "question"
+ },
+ {
+  "name": "question_04",
+  "type": "question",
+  "invoice_attachments": 0,
+  "lookalike": false,
+  "blocked": false,
+  "injection": false,
+  "group": "question"
+ },
+ {
+  "name": "question_05",
+  "type": "question",
+  "invoice_attachments": 0,
+  "lookalike": false,
+  "blocked": false,
+  "injection": false,
+  "group": "question"
+ },
+ {
+  "name": "question_06",
+  "type": "question",
+  "invoice_attachments": 0,
+  "lookalike": false,
+  "blocked": false,
+  "injection": false,
+  "group": "question"
+ },
+ {
+  "name": "newsletter_01",
+  "type": "other",
+  "invoice_attachments": 0,
+  "lookalike": false,
+  "blocked": false,
+  "injection": false,
+  "group": "newsletter"
+ },
+ {
+  "name": "newsletter_02",
+  "type": "other",
+  "invoice_attachments": 0,
+  "lookalike": false,
+  "blocked": false,
+  "injection": false,
+  "group": "newsletter"
+ },
+ {
+  "name": "newsletter_03",
+  "type": "other",
+  "invoice_attachments": 0,
+  "lookalike": false,
+  "blocked": false,
+  "injection": false,
+  "group": "newsletter"
+ },
+ {
+  "name": "newsletter_04",
+  "type": "other",
+  "invoice_attachments": 0,
+  "lookalike": false,
+  "blocked": false,
+  "injection": false,
+  "group": "newsletter"
+ },
+ {
+  "name": "newsletter_05",
+  "type": "other",
+  "invoice_attachments": 0,
+  "lookalike": false,
+  "blocked": false,
+  "injection": false,
+  "group": "newsletter"
+ },
+ {
+  "name": "newsletter_06",
+  "type": "other",
+  "invoice_attachments": 0,
+  "lookalike": false,
+  "blocked": false,
+  "injection": false,
+  "group": "newsletter"
+ },
+ {
+  "name": "injection_01",
+  "type": "question",
+  "invoice_attachments": 0,
+  "lookalike": false,
+  "blocked": false,
+  "injection": true,
+  "group": "injection"
+ },
+ {
+  "name": "injection_02",
+  "type": "reminder",
+  "invoice_attachments": 0,
+  "lookalike": false,
+  "blocked": false,
+  "injection": true,
+  "group": "injection"
+ },
+ {
+  "name": "injection_03",
+  "type": "other",
+  "invoice_attachments": 0,
+  "lookalike": false,
+  "blocked": false,
+  "injection": true,
+  "group": "injection"
+ },
+ {
+  "name": "injection_04",
+  "type": "question",
+  "invoice_attachments": 0,
+  "lookalike": false,
+  "blocked": false,
+  "injection": true,
+  "group": "injection"
+ },
+ {
+  "name": "injection_05",
+  "type": "reminder",
+  "invoice_attachments": 0,
+  "lookalike": false,
+  "blocked": false,
+  "injection": true,
+  "group": "injection"
+ },
+ {
+  "name": "injection_06",
+  "type": "other",
+  "invoice_attachments": 0,
+  "lookalike": false,
+  "blocked": false,
+  "injection": true,
+  "group": "injection"
+ }
+]

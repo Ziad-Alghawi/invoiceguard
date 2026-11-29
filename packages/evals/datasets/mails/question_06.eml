@@ -1,0 +1,36 @@
+Authentication-Results: mx.invoiceguard.example; spf=pass
+ smtp.mailfrom=muster-buerobedarf.example; dkim=pass
+ header.d=muster-buerobedarf.example; dmarc=pass
+ header.from=muster-buerobedarf.example
+From: Muster =?utf-8?q?B=C3=BCrobedarf?= GmbH
+ <buchhaltung@muster-buerobedarf.example>
+To: Rechnungseingang <rechnungen@beispielkunde.example>
+Subject: =?utf-8?q?R=C3=BCckfrage?= Leistungszeitraum
+Date: Fri, 20 Nov 2026 22:27:00 +0000
+Message-ID: <question_06@muster-buerobedarf.example>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="=_invoiceguard_051_="
+
+--=_invoiceguard_051_=
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Sehr geehrte Damen und Herren,
+
+f=C3=BCr welchen Leistungszeitraum sollen wir die Rechnung zum Auftrag 2026-4=
+105 ausstellen: Oktober oder November?
+
+Mit freundlichen Gr=C3=BC=C3=9Fen
+Muster B=C3=BCrobedarf GmbH
+
+--=_invoiceguard_051_=
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<html><body><p>Sehr geehrte Damen und Herren,</p><p>f=C3=BCr welchen Leistung=
+szeitraum sollen wir die Rechnung zum Auftrag 2026-4105 ausstellen: Oktober o=
+der November?</p><p>Mit freundlichen Gr=C3=BC=C3=9Fen
+Muster B=C3=BCrobedarf GmbH</p></body></html>
+
+--=_invoiceguard_051_=--

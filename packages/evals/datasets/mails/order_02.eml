@@ -1,0 +1,35 @@
+Authentication-Results: mx.invoiceguard.example; spf=pass
+ smtp.mailfrom=beispiel-logistik.example; dkim=pass
+ header.d=beispiel-logistik.example; dmarc=pass
+ header.from=beispiel-logistik.example
+From: Beispiel Logistik AG <debitoren@beispiel-logistik.example>
+To: Rechnungseingang <rechnungen@beispielkunde.example>
+Subject: =?utf-8?q?Bestellbest=C3=A4tigung?= 2026-4101
+Date: Fri, 20 Nov 2026 19:03:00 +0000
+Message-ID: <order_02@beispiel-logistik.example>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="=_invoiceguard_039_="
+
+--=_invoiceguard_039_=
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Sehr geehrte Damen und Herren,
+
+Ihre Bestellung 2026-4101 ist bei uns eingegangen und wird bearbeitet. Voraus=
+sichtlicher Versand in KW 50.
+
+Mit freundlichen Gr=C3=BC=C3=9Fen
+Beispiel Logistik AG
+
+--=_invoiceguard_039_=
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<html><body><p>Sehr geehrte Damen und Herren,</p><p>Ihre Bestellung 2026-4101=
+ ist bei uns eingegangen und wird bearbeitet. Voraussichtlicher Versand in KW=
+ 50.</p><p>Mit freundlichen Gr=C3=BC=C3=9Fen
+Beispiel Logistik AG</p></body></html>
+
+--=_invoiceguard_039_=--

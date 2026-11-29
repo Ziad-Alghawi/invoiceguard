@@ -1,0 +1,20 @@
+Authentication-Results: mx.invoiceguard.example; spf=pass
+ smtp.mailfrom=demo-it-service.example; dkim=pass
+ header.d=demo-it-service.example; dmarc=pass
+ header.from=demo-it-service.example
+From: Demo IT-Service GmbH <news@demo-it-service.example>
+To: Rechnungseingang <rechnungen@beispielkunde.example>
+Subject: Webinar: E-Rechnung ab 2027
+Date: Fri, 20 Nov 2026 23:18:00 +0000
+Message-ID: <newsletter_03@demo-it-service.example>
+List-Unsubscribe: <mailto:abmelden@demo-it-service.example>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 8bit
+MIME-Version: 1.0
+
+Sehr geehrte Damen und Herren,
+
+Melden Sie sich zu unserem kostenlosen Webinar zur E-Rechnungspflicht an.
+
+Mit freundlichen Grüßen
+Demo IT-Service GmbH

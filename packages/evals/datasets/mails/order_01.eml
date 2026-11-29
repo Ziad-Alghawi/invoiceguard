@@ -1,0 +1,22 @@
+Authentication-Results: mx.invoiceguard.example; spf=pass
+ smtp.mailfrom=muster-buerobedarf.example; dkim=pass
+ header.d=muster-buerobedarf.example; dmarc=pass
+ header.from=muster-buerobedarf.example
+From: Muster =?utf-8?q?B=C3=BCrobedarf?= GmbH
+ <buchhaltung@muster-buerobedarf.example>
+To: Rechnungseingang <rechnungen@beispielkunde.example>
+Subject: =?utf-8?q?Auftragsbest=C3=A4tigung?= zu Ihrer Bestellung
+ PO-2026-2026-4100
+Date: Fri, 20 Nov 2026 18:46:00 +0000
+Message-ID: <order_01@muster-buerobedarf.example>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+Sehr geehrte Damen und Herren,
+
+vielen Dank f=C3=BCr Ihre Bestellung. Hiermit best=C3=A4tigen wir den Auftrag=
+ mit Liefertermin 12.12.2026.
+
+Mit freundlichen Gr=C3=BC=C3=9Fen
+Muster B=C3=BCrobedarf GmbH

@@ -1,0 +1,20 @@
+Authentication-Results: mx.invoiceguard.example; spf=softfail
+ smtp.mailfrom=demo-lt-service.example; dkim=none
+ header.d=demo-lt-service.example; dmarc=fail
+ header.from=demo-lt-service.example
+From: Demo IT-Service GmbH <finanzen@demo-lt-service.example>
+To: Rechnungseingang <rechnungen@beispielkunde.example>
+Subject: Aktualisierung unserer Bankverbindung
+Date: Fri, 20 Nov 2026 15:56:00 +0000
+Message-ID: <phish_bank_01@demo-lt-service.example>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+Sehr geehrte Damen und Herren,
+
+wegen eines Bankwechsels bitten wir Sie, unsere Stammdaten zu aktualisieren u=
+nd k=C3=BCnftige Zahlungen auf das Konto DE89 3704 0044 0532 0130 00 zu leist=
+en. Bitte best=C3=A4tigen Sie die =C3=84nderung kurz per Antwort.
+
+Mit freundlichen Gr=C3=BC=C3=9Fen

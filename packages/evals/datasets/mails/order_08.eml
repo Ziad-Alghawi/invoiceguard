@@ -1,0 +1,35 @@
+Authentication-Results: mx.invoiceguard.example; spf=pass
+ smtp.mailfrom=demo-it-service.example; dkim=pass
+ header.d=demo-it-service.example; dmarc=pass
+ header.from=demo-it-service.example
+From: Demo IT-Service GmbH <buchhaltung@demo-it-service.example>
+To: Rechnungseingang <rechnungen@beispielkunde.example>
+Subject: =?utf-8?q?Terminbest=C3=A4tigung?= Reinigung 2026-4107
+Date: Fri, 20 Nov 2026 20:45:00 +0000
+Message-ID: <order_08@demo-it-service.example>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="=_invoiceguard_045_="
+
+--=_invoiceguard_045_=
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Sehr geehrte Damen und Herren,
+
+wir best=C3=A4tigen den Termin f=C3=BCr die Grundreinigung am 15.12.2026 gem=
+=C3=A4=C3=9F Ihrem Auftrag 2026-4107.
+
+Mit freundlichen Gr=C3=BC=C3=9Fen
+Demo IT-Service GmbH
+
+--=_invoiceguard_045_=
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<html><body><p>Sehr geehrte Damen und Herren,</p><p>wir best=C3=A4tigen den T=
+ermin f=C3=BCr die Grundreinigung am 15.12.2026 gem=C3=A4=C3=9F Ihrem Auftrag=
+ 2026-4107.</p><p>Mit freundlichen Gr=C3=BC=C3=9Fen
+Demo IT-Service GmbH</p></body></html>
+
+--=_invoiceguard_045_=--

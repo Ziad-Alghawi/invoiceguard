@@ -404,6 +404,27 @@ Terms not always located:
 | BT-130 | unit_code | 92 of 101 |
 | BT-146 | net_price | 99 of 101 |
 
+## Mail inbox (P2, Gate 2)
+
+From `invoiceguard-eval run --set full` on 2026-11-29T18:42:01+00:00 (commit `2879cd3`), replayed; the other sections are from the run above. The sorting replies were recorded live once (32 calls, $0.0213). One mail is sorted wrong: a parcel service's delivery notice that the truth calls `other` and the model `order_confirmation`, which the prompt describes as including shipping confirmations.
+
+63 generated mails through the inbox (imap): 27 with 29 invoice files (XML, PDF, both), payment reminders, order confirmations, questions, newsletters, phishing from lookalike domains and mails with injected text. The model sorts only what the rules cannot place (31 by rule, 32 by the model, 32 calls, $0.0213).
+
+| Measure | Result | Target |
+| --- | --- | --- |
+| Invoices lost | 0 of 29 | 0 |
+| Sorting accuracy | 98.4 % | >= 95 % |
+| Receipt to queue, p95 | 3.46 s measured, 63.46 s with one poll interval (60 s) | < 120 s |
+| Lookalike sender found | 4 of 4 | all |
+| Lookalike with an IBAN problem blocked | 3 of 3 | all |
+| Injected mail text flagged | 6 of 6 | all |
+
+Mails sorted wrong:
+
+| Mail | Type | Expected |
+| --- | --- | --- |
+| newsletter_06 | order_confirmation | other |
+
 ## Notes on this run
 
 - **Spend and the cut-off at `high`.** The live run cost $1.64 (141 calls; plus $0.03 for an earlier smoke run

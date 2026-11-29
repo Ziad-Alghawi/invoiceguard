@@ -1,0 +1,20 @@
+Authentication-Results: mx.invoiceguard.example; spf=pass
+ smtp.mailfrom=beispiel-logistik.example; dkim=pass
+ header.d=beispiel-logistik.example; dmarc=pass
+ header.from=beispiel-logistik.example
+From: Beispiel Logistik AG <debitoren@beispiel-logistik.example>
+To: Rechnungseingang <rechnungen@beispielkunde.example>
+Subject: Zahlungserinnerung
+Date: Fri, 20 Nov 2026 18:12:00 +0000
+Message-ID: <reminder_07@beispiel-logistik.example>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+Sehr geehrte Damen und Herren,
+
+wir haben f=C3=BCr die Rechnung 2026-4106 noch keinen Zahlungseingang festges=
+tellt und bitten Sie, den Betrag zeitnah zu =C3=BCberweisen.
+
+Mit freundlichen Gr=C3=BC=C3=9Fen
+Beispiel Logistik AG

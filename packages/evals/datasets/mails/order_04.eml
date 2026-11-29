@@ -1,0 +1,36 @@
+Authentication-Results: mx.invoiceguard.example; spf=pass
+ smtp.mailfrom=fiktiv-reinigung.example; dkim=pass
+ header.d=fiktiv-reinigung.example; dmarc=pass
+ header.from=fiktiv-reinigung.example
+From: Fiktiv =?utf-8?q?Geb=C3=A4udereinigung?= GmbH
+ <rechnungswesen@fiktiv-reinigung.example>
+To: Rechnungseingang <rechnungen@beispielkunde.example>
+Subject: =?utf-8?q?Best=C3=A4tigung?= Ihres Auftrags 2026-4103
+Date: Fri, 20 Nov 2026 19:37:00 +0000
+Message-ID: <order_04@fiktiv-reinigung.example>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="=_invoiceguard_041_="
+
+--=_invoiceguard_041_=
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Sehr geehrte Damen und Herren,
+
+wir best=C3=A4tigen den Auftrag 2026-4103 zu den vereinbarten Konditionen. Di=
+e Leistung erbringen wir am 03.12.2026.
+
+Mit freundlichen Gr=C3=BC=C3=9Fen
+Fiktiv Geb=C3=A4udereinigung GmbH
+
+--=_invoiceguard_041_=
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<html><body><p>Sehr geehrte Damen und Herren,</p><p>wir best=C3=A4tigen den A=
+uftrag 2026-4103 zu den vereinbarten Konditionen. Die Leistung erbringen wir =
+am 03.12.2026.</p><p>Mit freundlichen Gr=C3=BC=C3=9Fen
+Fiktiv Geb=C3=A4udereinigung GmbH</p></body></html>
+
+--=_invoiceguard_041_=--

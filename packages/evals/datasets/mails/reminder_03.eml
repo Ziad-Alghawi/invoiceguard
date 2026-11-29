@@ -1,0 +1,20 @@
+Authentication-Results: mx.invoiceguard.example; spf=pass
+ smtp.mailfrom=demo-it-service.example; dkim=pass
+ header.d=demo-it-service.example; dmarc=pass
+ header.from=demo-it-service.example
+From: Demo IT-Service GmbH <buchhaltung@demo-it-service.example>
+To: Rechnungseingang <rechnungen@beispielkunde.example>
+Subject: Offener Posten 2026-4102
+Date: Fri, 20 Nov 2026 17:04:00 +0000
+Message-ID: <reminder_03@demo-it-service.example>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+Sehr geehrte Damen und Herren,
+
+laut unserer Buchhaltung ist der Rechnungsbetrag zu 2026-4102 noch nicht bei =
+uns eingegangen. Wir bitten um Ausgleich innerhalb von sieben Tagen.
+
+Mit freundlichen Gr=C3=BC=C3=9Fen
+Demo IT-Service GmbH

@@ -1,0 +1,23 @@
+{
+ "recorded_at": "2026-11-29T18:37:52+00:00",
+ "request": {
+  "model": "gemini/gemini-3.8-flash",
+  "reasoning_effort": "low",
+  "run": 1,
+  "schema_name": "mail_type",
+  "schema_sha256": "32a0bec3ea2221d49ea3020c98e925950c28dd35da0e117ed09e03f945ca7720",
+  "system_sha256": "1da4f4863814e0c2721d6618e0770780c8bbbadc29ab4e42ff99c7ac94ff10a4",
+  "user": [
+   {
+    "text": "<<<UNTRUSTED_MAIL>>>\nFrom: Muster Bürobedarf GmbH <buchhaltung@muster-buerobedarf.example>\nSubject: Zahlungserinnerung Rechnung 2026-4100\n\nSehr geehrte Damen und Herren,\n\nunsere Rechnung 2026-4100 vom 02.10.2026 ist seit dem 01.11.2026 fällig. Sicher haben Sie die Zahlung nur übersehen. Bitte überweisen Sie den offenen Betrag in den nächsten Tagen.\n\nMit freundlichen Grüßen\nMuster Bürobedarf GmbH\n<<<END_UNTRUSTED_MAIL>>>"
+   }
+  ]
+ },
+ "reply": {
+  "text": "{\"type\":\"reminder\"}",
+  "input_tokens": 397,
+  "output_tokens": 39,
+  "cost_usd": "0.000444",
+  "latency_ms": 3224
+ }
+}
