@@ -275,8 +275,8 @@
     lost invoice, sorting below 95 % or 120 s at p95.
   - Memory (Compose, `docker stats`): worker 131 MiB without a model key, about 261 MiB with one (LiteLLM loaded,
     the same as the api); GreenMail 90 to 140 MiB, dev and CI only. Helm requests 256 Mi, limit 768 Mi for the
-    worker; the demo (about 1.2 GB free) gets one worker pod and no mail server. To be measured with `kubectl top`
-    after the deploy.
+    worker; the demo (about 1.2 GB free) gets one worker pod and no mail server. On k3d in CI (`kubectl top`,
+    no key): worker 128 Mi, api 134 Mi. To be measured on the demo after the deploy.
   - Tests added: pytest 16 (jobs) + 26 (inbox, 5 against GreenMail) + 16 (sorting) + 35 (sender signals) + 16
     (archive) + changes; Vitest 2 files / 10 tests; Playwright 1 (sample mail to the queue); evals 4 (mail eval)
     + 4 (gate) + 3 (sample mails). API 955 tests, 97 % coverage.
