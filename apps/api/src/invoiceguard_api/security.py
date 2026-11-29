@@ -19,6 +19,7 @@ LOGIN_RATE_LIMITED = "login_rate_limited"
 FORBIDDEN = "forbidden"
 SELF_APPROVAL = "self_approval_attempt"
 INJECTION = "injection_suspected"
+LOOKALIKE_SENDER = "lookalike_sender_domain"
 
 
 def security_event(

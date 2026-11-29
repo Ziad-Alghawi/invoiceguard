@@ -54,12 +54,9 @@ def blocked_id(
 
 
 @pytest.fixture
-def quiet_client(
-    settings: Settings, engine: Engine, session_token: str, monkeypatch: pytest.MonkeyPatch
-) -> Iterator[TestClient]:
-    """A logged-in client whose app does not resume `received` or `processing` invoices on
-    startup, so such invoices stay as the test created them."""
-    monkeypatch.setattr(main, "recover_unfinished", lambda *_: None)
+def quiet_client(settings: Settings, engine: Engine, session_token: str) -> Iterator[TestClient]:
+    """A logged-in client without a worker, so `received` or `processing` invoices stay as the
+    test created them."""
     with TestClient(main.create_app(settings)) as test_client:
         test_client.cookies.set(SESSION_COOKIE, session_token)
         yield test_client

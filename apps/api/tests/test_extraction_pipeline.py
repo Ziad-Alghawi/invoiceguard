@@ -20,17 +20,27 @@ from pypdf import PdfReader
 from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session
 
-from conftest import INVOICE_TEXT, PROCESSING_TIMEOUT_SECONDS, poll_until_done, text_pdf
+from conftest import (
+    INVOICE_TEXT,
+    PROCESSING_TIMEOUT_SECONDS,
+    poll_until_done,
+    serving,
+    text_pdf,
+    wait_for_jobs,
+)
 from fakes import COST_USD, FakeLLMClient, field, recorded, reply_text
 from invoiceguard_api import processing, status_reasons
 from invoiceguard_api.auth import SESSION_COOKIE
 from invoiceguard_api.extraction.extract import DOCUMENT_END, DOCUMENT_START, SYSTEM_PROMPT
+from invoiceguard_api.jobs import enqueue
 from invoiceguard_api.llm import FilePart, LLMError
-from invoiceguard_api.main import create_app, make_extractor
+from invoiceguard_api.main import create_app
 from invoiceguard_api.models import (
     AuditEvent,
     FieldSource,
     InvoiceField,
+    Job,
+    JobKind,
     ModelCall,
     ModelCallStatus,
     SecurityEvent,
@@ -55,7 +65,7 @@ def start_app(settings: Settings, engine: Engine, session_token: str) -> Iterato
     with ExitStack() as stack:
 
         def start(llm: FakeLLMClient | None) -> TestClient:
-            client = stack.enter_context(TestClient(create_app(settings, llm_client=llm)))
+            client = stack.enter_context(serving(create_app(settings, llm_client=llm)))
             client.cookies.set(SESSION_COOKIE, session_token)
             return client
 
@@ -267,16 +277,19 @@ def test_without_an_api_key_the_pdf_waits_with_a_reason(
 
 @pytest.mark.usefixtures("seeded")
 def test_startup_extracts_invoices_that_waited_for_a_key(
-    start_app: StartApp, samples: dict[str, bytes]
+    settings: Settings, session_token: str, samples: dict[str, bytes]
 ) -> None:
-    without_key = start_app(None)
-    location = without_key.post(
-        "/invoices", files={"file": ("scan.pdf", samples["text_pdf"], "application/pdf")}
-    ).headers["location"]
-    assert poll_until_done(without_key, location)["status"] == "awaiting_extraction"
+    with serving(create_app(settings)) as without_key:
+        without_key.cookies.set(SESSION_COOKIE, session_token)
+        location = without_key.post(
+            "/invoices", files={"file": ("scan.pdf", samples["text_pdf"], "application/pdf")}
+        ).headers["location"]
+        assert poll_until_done(without_key, location)["status"] == "awaiting_extraction"
 
-    with_key = start_app(FakeLLMClient(reply_text()))
-    detail = poll_until_done(with_key, location, EXTRACTING)
+    # The worker's startup recovery queues the extraction once a key is configured.
+    with serving(create_app(settings, llm_client=FakeLLMClient(reply_text()))) as with_key:
+        with_key.cookies.set(SESSION_COOKIE, session_token)
+        detail = poll_until_done(with_key, location, EXTRACTING)
 
     assert detail["status"] == "ready"
 
@@ -299,58 +312,28 @@ def test_extraction_runs_once(
     assert len(_calls(db_session, detail["id"])) == 1
 
 
-def _read_without_extractor(start_app: StartApp, pdf: bytes) -> tuple[TestClient, str]:
-    """A plain PDF read by an app without a model key: it waits in `awaiting_extraction`."""
-    client = start_app(None)
-    location = client.post(
-        "/invoices", files={"file": ("scan.pdf", pdf, "application/pdf")}
-    ).headers["location"]
-    detail = poll_until_done(client, location)
-    assert detail["status"] == "awaiting_extraction"
-    return client, detail["id"]
-
-
 @pytest.mark.usefixtures("seeded")
-def test_a_run_that_finds_the_invoice_already_read_still_extracts_it(
-    start_app: StartApp, samples: dict[str, bytes], settings: Settings, db_session: Session
+def test_reading_a_pdf_twice_adds_one_extraction_job(
+    start_app: StartApp, samples: dict[str, bytes], engine: Engine, db_session: Session
 ) -> None:
-    # The race behind issue #31: startup recovery reads an upload, releases the lock between
-    # reading and extracting, and the upload's own run takes it. That run's claim fails, because
-    # the invoice was already read, and it must go on to extraction: recovery only tries the
-    # lock, so it skips extraction while that run holds it.
-    client, invoice_id = _read_without_extractor(start_app, samples["text_pdf"])
+    """The extraction is its own job (ADR-030); one open job per kind and invoice, so a second
+    request for it while it is open adds nothing."""
     llm = FakeLLMClient(reply_text())
-    state = client.app.state  # type: ignore[attr-defined]
+    client = start_app(llm)
+    detail = upload(client, samples["text_pdf"])
+    wait_for_jobs(engine)
 
-    processing.process_invoice(
-        state.session_factory,
-        state.storage,
-        state.validator,
-        make_extractor(settings, llm),
-        uuid.UUID(invoice_id),
-    )
+    services = client.app.state.services  # type: ignore[attr-defined]
+    with services.session_factory() as session:
+        first = enqueue(session, JobKind.EXTRACT, 3, invoice_id=uuid.UUID(detail["id"]))
+        second = enqueue(session, JobKind.EXTRACT, 3, invoice_id=uuid.UUID(detail["id"]))
+        session.commit()
+    wait_for_jobs(engine)
 
-    assert client.get(f"/invoices/{invoice_id}").json()["status"] == "ready"
+    assert (first, second) == (True, False)
     assert len(llm.requests) == 1
-
-
-@pytest.mark.usefixtures("seeded")
-def test_a_second_run_after_extraction_does_not_extract_again(
-    start_app: StartApp, samples: dict[str, bytes], settings: Settings, db_session: Session
-) -> None:
-    client, invoice_id = _read_without_extractor(start_app, samples["text_pdf"])
-    llm = FakeLLMClient(reply_text())
-    extractor = make_extractor(settings, llm)
-    state = client.app.state  # type: ignore[attr-defined]
-
-    for _ in range(2):
-        processing.process_invoice(
-            state.session_factory, state.storage, state.validator, extractor, uuid.UUID(invoice_id)
-        )
-
-    assert client.get(f"/invoices/{invoice_id}").json()["status"] == "ready"
-    assert len(llm.requests) == 1
-    assert len(_calls(db_session, invoice_id)) == 1
+    kinds = db_session.scalars(select(Job.kind).where(Job.invoice_id == uuid.UUID(detail["id"])))
+    assert sorted(kinds) == [JobKind.EXTRACT, JobKind.EXTRACT, JobKind.PROCESS]
 
 
 def test_cost_stays_logged_when_a_later_step_fails(
@@ -444,7 +427,7 @@ def budget_app(
     with ExitStack() as stack:
 
         def start(llm: FakeLLMClient) -> TestClient:
-            client = stack.enter_context(TestClient(create_app(capped, llm_client=llm)))
+            client = stack.enter_context(serving(create_app(capped, llm_client=llm)))
             client.cookies.set(SESSION_COOKIE, session_token)
             return client
 

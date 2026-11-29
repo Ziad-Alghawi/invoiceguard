@@ -1,8 +1,9 @@
 """The exception agent's investigation of an invoice (ADR-018): the latest run with every step,
 and the "Investigate" action. The agent only proposes; nothing here changes the invoice.
 
-- With a model key and the MCP servers, `POST /invoices/{id}/investigate` starts a live run in
-  the background; poll `GET /invoices/{id}/investigation` until it is no longer `running`.
+- With a model key and the MCP servers, `POST /invoices/{id}/investigate` starts a live run,
+  which a worker runs as a job (ADR-030); poll `GET /invoices/{id}/investigation` until it is
+  no longer `running`.
 - Without them (the public demo), it stores the recorded run for the same case, if there is one.
 """
 
@@ -11,29 +12,31 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Any, Literal
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy.orm import Session
 
 from invoiceguard_api.agent.loop import ExceptionAgent
 from invoiceguard_api.agent.service import (
     AlreadyRunning,
+    fail_interrupted,
     latest_run,
     load_recorded,
     recording_for,
     refusal,
-    run_investigation,
     start_run,
 )
 from invoiceguard_api.auth import CurrentUser, current_user
 from invoiceguard_api.db import DbSession
 from invoiceguard_api.invoices import ErrorOut, get_invoice_or_404
+from invoiceguard_api.jobs import enqueue, set_queued_payload
 from invoiceguard_api.models import (
     AgentRun,
     AgentRunSource,
     AgentRunStatus,
     AgentStepKind,
     Invoice,
+    JobKind,
 )
 
 router = APIRouter(
@@ -137,6 +140,23 @@ def get_investigation(
     return _investigation(request, session, invoice, latest_run(session, invoice_id))
 
 
+def _queue_run(
+    session: Session, request: Request, invoice_id: uuid.UUID, run_id: uuid.UUID
+) -> None:
+    """Add the job that runs the started run (ADR-030). When the automatic investigation after
+    processing is still queued, it runs this run instead; when it is already running, this run
+    is dropped and the request answers 409."""
+    payload = {"run_id": str(run_id)}
+    max_attempts = request.app.state.settings.job_max_attempts
+    queued = enqueue(
+        session, JobKind.INVESTIGATE, max_attempts, invoice_id=invoice_id, payload=payload
+    ) or set_queued_payload(session, JobKind.INVESTIGATE, invoice_id, payload)
+    session.commit()
+    if not queued:
+        fail_interrupted(request.app.state.session_factory, run_id)
+        raise HTTPException(status.HTTP_409_CONFLICT, ALREADY_RUNNING)
+
+
 @router.post(
     "/{invoice_id}/investigate",
     status_code=status.HTTP_202_ACCEPTED,
@@ -153,7 +173,6 @@ def investigate(
     session: DbSession,
     user: CurrentUser,
     request: Request,
-    background_tasks: BackgroundTasks,
 ) -> InvestigationOut:
     """Investigate a blocked invoice: start a live run (poll the investigation until it is no
     longer `running`) or, without a model, load the recorded run for this case."""
@@ -171,8 +190,6 @@ def investigate(
             run = start_run(session, invoice_id, agent.model, user.id)
         except AlreadyRunning:
             raise HTTPException(status.HTTP_409_CONFLICT, ALREADY_RUNNING) from None
-        background_tasks.add_task(
-            run_investigation, request.app.state.session_factory, agent, run.id
-        )
+        _queue_run(session, request, invoice_id, run.id)
     session.refresh(run)
     return _investigation(request, session, invoice, run)

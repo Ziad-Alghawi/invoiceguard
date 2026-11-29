@@ -5,7 +5,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Literal
 
-from pydantic import AnyHttpUrl, Field, PostgresDsn, SecretStr, UrlConstraints
+from pydantic import AnyHttpUrl, Field, PostgresDsn, SecretStr, UrlConstraints, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from invoiceguard_api.llm import ReasoningEffort
@@ -80,6 +80,46 @@ class Settings(BaseSettings):
     # How long a decision waits for a run or another decision on the same invoice before it
     # answers 409 (R4-2); an LLM extraction can hold the invoice for minutes.
     decision_lock_timeout_ms: int = Field(default=2000, gt=0)
+    # Job queue and worker (ADR-030). A failed attempt waits `job_backoff_seconds`, doubled after
+    # each further one, until `job_max_attempts`; then the job is `failed` for approvers to see.
+    job_max_attempts: int = Field(default=3, ge=1, le=10)
+    job_backoff_seconds: float = Field(default=30.0, ge=0)
+    # A running job's lease; longer than the slowest job (an extraction with its retry, 2 x the
+    # LLM timeout). A worker stopped mid-job gives its job up after this.
+    job_lease_seconds: float = Field(default=600.0, gt=0)
+    # How long an idle worker waits before it looks for due jobs again.
+    worker_poll_seconds: float = Field(default=1.0, gt=0)
+    # The worker's Prometheus metrics (ADR-025) on this port; unset: none.
+    worker_metrics_port: int | None = Field(default=None, ge=1, le=65535)
+    # Touched after every loop, for the worker's liveness probe.
+    worker_heartbeat_path: Path = Path("/tmp/invoiceguard-worker.alive")
+    # Mail inbox (ADR-031): the worker polls this IMAP mailbox. Unset host: no inbox.
+    imap_host: str | None = None
+    imap_port: int = Field(default=993, ge=1, le=65535)
+    # "ssl" (IMAPS, port 993) or "starttls"; "none" sends the password in clear text and is
+    # refused in prod (only for the local test mail server).
+    imap_security: Literal["ssl", "starttls", "none"] = "ssl"
+    imap_user: str | None = None
+    imap_password: SecretStr | None = None
+    imap_folder: str = "INBOX"
+    imap_poll_seconds: float = Field(default=60.0, gt=0)
+    imap_timeout_seconds: float = Field(default=30.0, gt=0)
+    # Mails per poll; the rest wait for the next one.
+    imap_batch_size: int = Field(default=50, ge=1, le=500)
+    # A larger mail is not downloaded: only its headers are read and stored as `too_large`.
+    mail_max_bytes: int = Field(default=25 * MIB, gt=0)
+    # Attachments read per mail; the rest are `refused`.
+    mail_max_attachments: int = Field(default=20, ge=1, le=100)
+    # The receiving mail server's name in its Authentication-Results headers (RFC 8601). Set,
+    # only its header counts; unset, the topmost one (servers add theirs on top).
+    mail_authserv_id: str | None = None
+    # Mail sorting (P2): the one model call for mails the rules cannot place. Unset model: the
+    # extraction model.
+    mail_sorting_model: str | None = None
+    mail_sorting_reasoning_effort: ReasoningEffort = "low"
+    # "Send sample mail" (ADR-031): packaged sample mails go through the same inbox code. On
+    # the demo, which runs no mail server.
+    mail_samples: bool = False
     # Login sessions (ADR-011): fixed lifetime, then log in again.
     session_ttl_minutes: int = Field(default=8 * 60, gt=0)
     # This many failed logins in a row lock the account for `login_lockout_minutes`.
@@ -118,6 +158,20 @@ class Settings(BaseSettings):
     # The public demo (ADR-014): allows `invoiceguard-demo-reset`, which deletes every invoice,
     # and refuses PDF uploads without embedded e-invoice XML (no visitor PDF goes to a model).
     demo_mode: bool = False
+
+    @model_validator(mode="after")
+    def _imap_complete(self) -> "Settings":
+        if self.imap_host is None:
+            return self
+        if self.imap_user is None or self.imap_password is None:
+            raise ValueError("INVOICEGUARD_IMAP_HOST needs INVOICEGUARD_IMAP_USER and _PASSWORD.")
+        if self.imap_security == "none" and self.env == "prod":
+            raise ValueError("INVOICEGUARD_IMAP_SECURITY=none sends the password in clear text.")
+        return self
+
+    @property
+    def inbox_enabled(self) -> bool:
+        return self.imap_host is not None
 
     @property
     def secure_cookies(self) -> bool:

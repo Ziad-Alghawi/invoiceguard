@@ -1,0 +1,20 @@
+Authentication-Results: mx.invoiceguard.example; spf=pass
+ smtp.mailfrom=demo-it-service.example; dkim=pass
+ header.d=demo-it-service.example; dmarc=pass
+ header.from=demo-it-service.example
+From: Demo IT-Service GmbH <buchhaltung@demo-it-service.example>
+To: Rechnungseingang <rechnungen@beispielkunde.example>
+Subject: Frage zur Lieferadresse
+Date: Fri, 20 Nov 2026 21:36:00 +0000
+Message-ID: <question_03@demo-it-service.example>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+Sehr geehrte Damen und Herren,
+
+k=C3=B6nnen Sie uns bitte best=C3=A4tigen, ob die Lieferadresse in der Hafens=
+tra=C3=9Fe noch aktuell ist?
+
+Mit freundlichen Gr=C3=BC=C3=9Fen
+Demo IT-Service GmbH

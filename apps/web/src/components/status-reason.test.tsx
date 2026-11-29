@@ -32,7 +32,7 @@ describe("StatusReason", () => {
     );
     expect(
       screen.getByText(
-        "Zurückgesetzt, weil ein Neustart der API die Verarbeitung unterbrochen hat.",
+        "Zurückgesetzt, weil ein angehaltener Worker oder ein fehlgeschlagener Versuch die Verarbeitung unterbrochen hat.",
       ),
     ).toBeTruthy();
   });

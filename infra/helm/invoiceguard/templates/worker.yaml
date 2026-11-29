@@ -1,0 +1,85 @@
+{{- $ctx := dict "ctx" . "component" "worker" -}}
+# The worker (ADR-030): the api image running `invoiceguard-worker`. It takes jobs from the
+# PostgreSQL queue (processing, extraction, embedding, agent runs, "run again") and recovers
+# unfinished invoices when it starts. Several replicas are safe; like the api it mounts the
+# ReadWriteOnce uploads volume, so all of them run on the api's node.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "invoiceguard.name" $ctx }}
+  labels:
+    {{- include "invoiceguard.labels" $ctx | nindent 4 }}
+spec:
+  replicas: {{ .Values.worker.replicas }}
+  selector:
+    matchLabels:
+      {{- include "invoiceguard.selectorLabels" $ctx | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "invoiceguard.labels" $ctx | nindent 8 }}
+        {{- include "invoiceguard.databaseClientLabel" . | nindent 8 }}
+    spec:
+      {{- include "invoiceguard.podSpecCommon" (dict "uid" 999) | nindent 6 }}
+      # Finish the current job; a job cut off later is taken back after its lease.
+      terminationGracePeriodSeconds: 60
+      containers:
+        - name: worker
+          image: {{ include "invoiceguard.image" (dict "ctx" . "image" "api") }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["invoiceguard-worker"]
+          env:
+            {{- include "invoiceguard.appEnv" . | nindent 12 }}
+            - name: INVOICEGUARD_WORKER_METRICS_PORT
+              value: "8001"
+            {{- range $name, $value := .Values.worker.env }}
+            - name: {{ $name }}
+              value: {{ $value | quote }}
+            {{- end }}
+          ports:
+            - name: metrics
+              containerPort: 8001
+          # The loop touches the heartbeat file at least every few seconds, also while idle; a
+          # job holds it for at most the LLM timeout twice (an extraction with its retry).
+          livenessProbe:
+            exec:
+              command:
+                - python
+                - -c
+                - "import os, sys, time; sys.exit(time.time() - os.path.getmtime('/tmp/invoiceguard-worker.alive') > 300)"
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 5
+          resources:
+            {{- toYaml .Values.worker.resources | nindent 12 }}
+          {{- include "invoiceguard.containerSecurityContext" . | nindent 10 }}
+          volumeMounts:
+            - name: uploads
+              mountPath: /data/uploads
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: uploads
+          persistentVolumeClaim:
+            claimName: {{ include "invoiceguard.name" (dict "ctx" . "component" "uploads") }}
+        - name: tmp
+          emptyDir: {}
+{{- if .Values.metrics.enabled }}
+---
+# Headless, as for the api: Prometheus scrapes each worker pod (ADR-025); processing and LLM
+# metrics are counted where the work runs.
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "invoiceguard.name" (dict "ctx" . "component" "worker-metrics") }}
+  labels:
+    {{- include "invoiceguard.labels" $ctx | nindent 4 }}
+spec:
+  clusterIP: None
+  selector:
+    {{- include "invoiceguard.selectorLabels" $ctx | nindent 4 }}
+  ports:
+    - name: metrics
+      port: 8001
+      targetPort: metrics
+{{- end }}

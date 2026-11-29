@@ -45,3 +45,20 @@ groups:
           severity: critical
         annotations:
           summary: Prometheus cannot scrape any api pod.
+
+      # No worker pod answers the scrape: uploads wait in the job queue (ADR-030).
+      - alert: InvoiceGuardWorkerDown
+        expr: max(up{job="invoiceguard-worker"}) == 0 or absent(up{job="invoiceguard-worker"})
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: Prometheus cannot scrape any worker pod; jobs are not being run.
+
+      # A job used all its attempts (every worker reports the same count, hence max).
+      - alert: InvoiceGuardJobFailed
+        expr: max(invoiceguard_jobs{status="failed"}) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: A job failed after all its attempts; an approver can run it again on the Jobs page.

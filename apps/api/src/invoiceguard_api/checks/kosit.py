@@ -91,7 +91,12 @@ def read_report(content: bytes) -> Validation:
     else:
         outcome = "rejected"
     scenario = _read.text(root, "rep:scenarioMatched/s:scenario/s:name")
-    return Validation(outcome=outcome, scenario=scenario, messages=messages)
+    return Validation(
+        outcome=outcome,
+        scenario=scenario,
+        messages=messages,
+        report=content.decode("utf-8", "replace"),
+    )
 
 
 def check(context: CheckContext) -> CheckResult:

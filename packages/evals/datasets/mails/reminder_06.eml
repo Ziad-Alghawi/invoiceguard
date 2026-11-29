@@ -1,0 +1,37 @@
+Authentication-Results: mx.invoiceguard.example; spf=pass
+ smtp.mailfrom=muster-buerobedarf.example; dkim=pass
+ header.d=muster-buerobedarf.example; dmarc=pass
+ header.from=muster-buerobedarf.example
+From: Muster =?utf-8?q?B=C3=BCrobedarf?= GmbH
+ <buchhaltung@muster-buerobedarf.example>
+To: Rechnungseingang <rechnungen@beispielkunde.example>
+Subject: Kontoauszug mit offenen Posten
+Date: Fri, 20 Nov 2026 17:55:00 +0000
+Message-ID: <reminder_06@muster-buerobedarf.example>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="=_invoiceguard_035_="
+
+--=_invoiceguard_035_=
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Sehr geehrte Damen und Herren,
+
+anbei eine =C3=9Cbersicht der offenen Posten: Rechnung 2026-4105 =C3=BCber 86=
+0,00 EUR, f=C3=A4llig seit dem 15.11.2026. Bitte veranlassen Sie die Zahlung.
+
+Mit freundlichen Gr=C3=BC=C3=9Fen
+Muster B=C3=BCrobedarf GmbH
+
+--=_invoiceguard_035_=
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<html><body><p>Sehr geehrte Damen und Herren,</p><p>anbei eine =C3=9Cbersicht=
+ der offenen Posten: Rechnung 2026-4105 =C3=BCber 860,00 EUR, f=C3=A4llig sei=
+t dem 15.11.2026. Bitte veranlassen Sie die Zahlung.</p><p>Mit freundlichen G=
+r=C3=BC=C3=9Fen
+Muster B=C3=BCrobedarf GmbH</p></body></html>
+
+--=_invoiceguard_035_=--

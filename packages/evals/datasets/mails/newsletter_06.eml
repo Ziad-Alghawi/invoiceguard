@@ -1,0 +1,36 @@
+Authentication-Results: mx.invoiceguard.example; spf=pass
+ smtp.mailfrom=muster-buerobedarf.example; dkim=pass
+ header.d=muster-buerobedarf.example; dmarc=pass
+ header.from=muster-buerobedarf.example
+From:
+ Muster =?utf-8?q?B=C3=BCrobedarf?= GmbH <news@muster-buerobedarf.example>
+To: Rechnungseingang <rechnungen@beispielkunde.example>
+Subject: Ihre Paketbenachrichtigung
+Date: Sat, 21 Nov 2026 00:09:00 +0000
+Message-ID: <newsletter_06@muster-buerobedarf.example>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="=_invoiceguard_057_="
+
+--=_invoiceguard_057_=
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Sehr geehrte Damen und Herren,
+
+Ihr Paket wird heute zwischen 10 und 14 Uhr zugestellt. Diese Nachricht wurde=
+ automatisch erstellt.
+
+Mit freundlichen Gr=C3=BC=C3=9Fen
+Muster B=C3=BCrobedarf GmbH
+
+--=_invoiceguard_057_=
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<html><body><p>Sehr geehrte Damen und Herren,</p><p>Ihr Paket wird heute zwis=
+chen 10 und 14 Uhr zugestellt. Diese Nachricht wurde automatisch erstellt.</p=
+><p>Mit freundlichen Gr=C3=BC=C3=9Fen
+Muster B=C3=BCrobedarf GmbH</p></body></html>
+
+--=_invoiceguard_057_=--

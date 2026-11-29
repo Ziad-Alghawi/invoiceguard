@@ -172,6 +172,7 @@ def _upsert_supplier(session: Session, seed: SupplierSeed) -> uuid.UUID:
         "city": seed.city,
         "country_code": "DE",
         "contact_email": seed.contact_email,
+        "email_domains": [seed.contact_email.rsplit("@", 1)[1]],
     }
     statement = (
         insert(Supplier)

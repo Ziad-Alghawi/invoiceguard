@@ -16,6 +16,7 @@ import {
   isInvoiceId,
   type Reason,
 } from "@/lib/invoices";
+import { isSampleName } from "@/lib/mails";
 import { parseSessionCookie, SESSION_COOKIE } from "@/lib/session";
 
 export type ActionState = { error: string | null };
@@ -249,4 +250,55 @@ export async function invoiceStatus(invoiceId: string): Promise<StatusState> {
     reason: invoiceReason(invoice),
     error: null,
   };
+}
+
+/**
+ * Approver only: runs an invoice again whose KoSIT check was skipped or that failed (ADR-030).
+ * A worker reads and checks it again; the page shows `processing` until then.
+ */
+export async function rerunInvoice(invoiceId: string): Promise<ActionState> {
+  if (!isInvoiceId(invoiceId)) {
+    return { error: (await getTranslations("Errors"))("unknownInvoice") };
+  }
+  const response = await apiFetch(`/invoices/${invoiceId}/rerun`, {
+    method: "POST",
+  });
+  if (!response.ok) {
+    return { error: await errorMessage(response) };
+  }
+  refresh();
+  return { error: null };
+}
+
+/** Approver only: queues a failed job again with fresh attempts (ADR-030). */
+export async function retryJob(jobId: number): Promise<ActionState> {
+  if (!Number.isSafeInteger(jobId) || jobId < 1) {
+    return { error: (await getTranslations("Errors"))("notFound") };
+  }
+  const response = await apiFetch(`/jobs/${jobId}/retry`, { method: "POST" });
+  if (!response.ok) {
+    return { error: await errorMessage(response) };
+  }
+  refresh();
+  return { error: null };
+}
+
+/**
+ * "Send sample mail" (ADR-031): injects a packaged sample mail through the same inbox code as
+ * an IMAP mail; the demo runs no mail server.
+ */
+export async function sendSampleMail(
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const name = text(formData, "sample");
+  if (!isSampleName(name)) {
+    return { error: (await getTranslations("Errors"))("notFound") };
+  }
+  const response = await apiFetch(`/mails/samples/${name}`, { method: "POST" });
+  if (!response.ok) {
+    return { error: await errorMessage(response) };
+  }
+  refresh();
+  return { error: null };
 }

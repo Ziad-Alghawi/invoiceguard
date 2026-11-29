@@ -28,7 +28,7 @@ from sqlalchemy import (
     func,
     text,
 )
-from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB, TSVECTOR
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 # Stable constraint names, so migrations can alter and drop them by name.
@@ -169,6 +169,10 @@ class Invoice(Base):
     # The DATEV export that contains the invoice (ADR-013); null until it is exported, and an
     # exported invoice is never exported again.
     datev_export_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("datev_exports.id"))
+    # The mail it came with (ADR-031); null for an upload.
+    mail_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("mail_messages.id", ondelete="SET NULL")
+    )
     created_at: Mapped[datetime] = _created_at()
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
@@ -180,6 +184,7 @@ class Invoice(Base):
     __table_args__ = (
         Index("ix_invoices_created_at", "created_at"),
         Index("ix_invoices_datev_export_id", "datev_export_id"),
+        Index("ix_invoices_mail_id", "mail_id"),
     )
 
 
@@ -222,6 +227,11 @@ class Supplier(Base):
     # Where supplier emails go (ERP master data). Never taken from an invoice: an invoice is
     # untrusted and could name an attacker's address (ADR-018).
     contact_email: Mapped[str | None] = mapped_column(String(255))
+    # The domains the supplier sends mail from (master data, P2): a mail from a lookalike of
+    # one is a warning. Never learned from a mail.
+    email_domains: Mapped[list[str]] = mapped_column(
+        ARRAY(String(255)), server_default=text("'{}'"), default=list
+    )
     created_at: Mapped[datetime] = _created_at()
 
     bank_accounts: Mapped[list["SupplierBankAccount"]] = relationship(back_populates="supplier")
@@ -487,6 +497,8 @@ class ModelCall(Base):
     invoice_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("invoices.id", ondelete="SET NULL")
     )
+    # The mail a sorting call was for (ADR-031); no foreign key, the cost stays when mails go.
+    mail_id: Mapped[uuid.UUID | None]
     # Which LLM step made the call (ADR-002), for example "extraction".
     purpose: Mapped[str] = mapped_column(String(50))
     # The LiteLLM model string, for example gemini/gemini-3.8-flash.
@@ -684,4 +696,291 @@ class RulebookChunk(Base):
     __table_args__ = (
         UniqueConstraint("source", "anchor"),
         Index("ix_rulebook_chunks_tsv", "tsv", postgresql_using="gin"),
+    )
+
+
+class JobKind(enum.StrEnum):
+    """What a job does (ADR-030); each kind has one handler in worker.py."""
+
+    # Read and check a `received` invoice (processing.process_invoice).
+    PROCESS = "process"
+    # The LLM extraction of a PDF in `awaiting_extraction`.
+    EXTRACT = "extract"
+    # Embed the invoice's line texts for booking suggestions (ADR-020).
+    EMBED = "embed"
+    # The exception agent: a started run (payload run_id), or a blocked invoice after processing.
+    INVESTIGATE = "investigate"
+    # "Run again": read and check an invoice in review once more (a skipped KoSIT check, a
+    # failed extraction).
+    RERUN = "rerun"
+    # The model call that sorts a mail the rules cannot place (ADR-031).
+    SORT_MAIL = "sort_mail"
+
+
+class JobStatus(enum.StrEnum):
+    QUEUED = "queued"
+    # Claimed by a worker until `locked_until`; after that it counts as interrupted.
+    RUNNING = "running"
+    DONE = "done"
+    # Every attempt failed: shown to approvers, who can queue it again.
+    FAILED = "failed"
+
+
+# A job is open while it waits or runs: one open job per kind and invoice.
+OPEN_JOB = "status IN ('queued', 'running')"
+
+
+class Job(Base):
+    """One unit of background work in the PostgreSQL job queue (ADR-030).
+
+    Workers claim the oldest due job with `SELECT ... FOR UPDATE SKIP LOCKED`, so two workers
+    never take the same one. A failed attempt is queued again with a backoff until
+    `max_attempts`; then the job is `failed` and stays visible.
+    """
+
+    __tablename__ = "jobs"
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    kind: Mapped[JobKind] = mapped_column(_str_enum(JobKind, "job_kind"))
+    status: Mapped[JobStatus] = mapped_column(
+        _str_enum(JobStatus, "job_status"), default=JobStatus.QUEUED
+    )
+    # Jobs go with their invoice (the demo reset deletes invoices).
+    invoice_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("invoices.id", ondelete="CASCADE")
+    )
+    # A sorting job's mail; jobs go with it.
+    mail_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("mail_messages.id", ondelete="CASCADE")
+    )
+    # Plain JSON values the handler needs besides the invoice, for example an agent run's id.
+    payload: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    max_attempts: Mapped[int] = mapped_column(Integer)
+    # Not claimed before this time: the backoff after a failed attempt.
+    run_after: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    # A running job's lease; a worker that stopped without finishing loses it.
+    locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # The worker that claimed it last (host name and process id).
+    locked_by: Mapped[str | None] = mapped_column(String(100))
+    # The last failed attempt's error, never document text.
+    last_error: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = _created_at()
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    __table_args__ = (
+        CheckConstraint("attempts >= 0 AND max_attempts >= 1", name="attempts_range"),
+        # The claim query: due queued jobs, oldest first.
+        Index(
+            "ix_jobs_queued_run_after",
+            "run_after",
+            "id",
+            postgresql_where=text("status = 'queued'"),
+        ),
+        Index("ix_jobs_status", "status"),
+        Index("ix_jobs_invoice_id", "invoice_id"),
+        Index(
+            "uq_jobs_kind_invoice_id_open",
+            "kind",
+            "invoice_id",
+            unique=True,
+            postgresql_where=text(OPEN_JOB),
+        ),
+        Index(
+            "uq_jobs_kind_mail_id_open",
+            "kind",
+            "mail_id",
+            unique=True,
+            postgresql_where=text(OPEN_JOB),
+        ),
+    )
+
+
+class MailSource(enum.StrEnum):
+    """How a mail reached the inbox (ADR-031)."""
+
+    # Fetched from the configured IMAP mailbox.
+    IMAP = "imap"
+    # A packaged sample, injected by "send sample mail" (the demo has no mail server).
+    SAMPLE = "sample"
+
+
+class MailStatus(enum.StrEnum):
+    # Stored with its text and attachments.
+    RECEIVED = "received"
+    # Larger than INVOICEGUARD_MAIL_MAX_BYTES: only its headers were read, nothing else.
+    TOO_LARGE = "too_large"
+    # Not readable as a mail at all.
+    UNREADABLE = "unreadable"
+
+
+class MailType(enum.StrEnum):
+    """What a mail is (P2 sorting): a closed list. A label for people; it never changes an
+    invoice's status."""
+
+    INVOICE = "invoice"
+    REMINDER = "reminder"
+    ORDER_CONFIRMATION = "order_confirmation"
+    QUESTION = "question"
+    OTHER = "other"
+
+
+class MailTypeSource(enum.StrEnum):
+    # A rule in code (inbox/sorting.py) placed it.
+    RULE = "rule"
+    # The one model call for mails the rules cannot place.
+    MODEL = "model"
+
+
+class AttachmentOutcome(enum.StrEnum):
+    """What became of one attachment (ADR-031)."""
+
+    # A new invoice, through the upload path.
+    INVOICE = "invoice"
+    # The same file (SHA-256) is already an invoice; linked to it.
+    DUPLICATE = "duplicate"
+    # Not an XML or PDF whose extension and content agree.
+    NOT_INVOICE = "not_invoice"
+    # Larger than INVOICEGUARD_MAX_UPLOAD_BYTES.
+    TOO_LARGE = "too_large"
+    # Refused by a rule: demo mode and a PDF without e-invoice XML, or too many attachments.
+    REFUSED = "refused"
+
+
+class MailMessage(Base):
+    """One received mail (ADR-031). Its headers and text are untrusted data: shown as text,
+    scanned for prompt injections, never followed (links) and never put in a system prompt.
+    The raw message is kept in the file storage under its SHA-256.
+    """
+
+    __tablename__ = "mail_messages"
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    source: Mapped[MailSource] = mapped_column(_str_enum(MailSource, "mail_source"))
+    status: Mapped[MailStatus] = mapped_column(_str_enum(MailStatus, "mail_status"))
+    # Of the raw message; the same message twice is stored once.
+    sha256: Mapped[str] = mapped_column(String(64), unique=True)
+    size_bytes: Mapped[int] = mapped_column(Integer)
+    # Relative to the storage root; null when only the headers were read (too large).
+    storage_path: Mapped[str | None] = mapped_column(String(255))
+    # The headers as sent, cut to their column sizes; the sender can write anything here.
+    message_id: Mapped[str | None] = mapped_column(String(255))
+    from_address: Mapped[str | None] = mapped_column(String(320))
+    # The From address's domain, lower case: what the sender checks compare (ADR-031).
+    from_domain: Mapped[str | None] = mapped_column(String(255))
+    from_name: Mapped[str | None] = mapped_column(String(255))
+    reply_to: Mapped[str | None] = mapped_column(String(320))
+    subject: Mapped[str | None] = mapped_column(Text)
+    # The Date header; null when missing or not a date.
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # When we received it: the start of the receipt-to-queue time and of the archive record.
+    received_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    # The plain text (from text/plain, or text/html without its markup), cut to a limit.
+    body_text: Mapped[str | None] = mapped_column(Text)
+    # The prompt-injection scan of subject and text (R2-4): the findings, empty when none.
+    injection_findings: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list)
+    # The receiving server's SPF, DKIM and DMARC verdicts (inbox/signals.py); null without an
+    # Authentication-Results header from it.
+    authentication: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    # Null until sorted: the model has not run yet, or cannot (no key, budget, a failed job).
+    mail_type: Mapped[MailType | None] = mapped_column(_str_enum(MailType, "mail_type"))
+    type_source: Mapped[MailTypeSource | None] = mapped_column(
+        _str_enum(MailTypeSource, "mail_type_source")
+    )
+    # The rule that placed it ("invoice_attachment", "bulk_mail"); null for the model.
+    type_rule: Mapped[str | None] = mapped_column(String(50))
+    created_at: Mapped[datetime] = _created_at()
+
+    attachments: Mapped[list["MailAttachment"]] = relationship(
+        back_populates="mail", order_by="MailAttachment.position", cascade="all, delete-orphan"
+    )
+
+    __table_args__ = (Index("ix_mail_messages_received_at", "received_at"),)
+
+
+class MailAttachment(Base):
+    """One attachment of a mail and what became of it; the bytes are in the raw message, and
+    an invoice's file in the storage like an upload's."""
+
+    __tablename__ = "mail_attachments"
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    mail_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mail_messages.id", ondelete="CASCADE"))
+    # 1-based, in the order of the message.
+    position: Mapped[int] = mapped_column(Integer)
+    # The sender's file name, for display only (never a path).
+    filename: Mapped[str] = mapped_column(String(255))
+    content_type: Mapped[str] = mapped_column(String(100))
+    size_bytes: Mapped[int] = mapped_column(Integer)
+    sha256: Mapped[str] = mapped_column(String(64))
+    outcome: Mapped[AttachmentOutcome] = mapped_column(
+        _str_enum(AttachmentOutcome, "attachment_outcome")
+    )
+    # The invoice it became, or the existing one it duplicates; null otherwise. Kept when the
+    # demo reset deletes invoices.
+    invoice_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("invoices.id", ondelete="SET NULL")
+    )
+    # Why it is not an invoice, for people.
+    detail: Mapped[str | None] = mapped_column(Text)
+
+    mail: Mapped[MailMessage] = relationship(back_populates="attachments")
+
+    __table_args__ = (
+        UniqueConstraint("mail_id", "position"),
+        Index("ix_mail_attachments_invoice_id", "invoice_id"),
+    )
+
+
+class ArchiveKind(enum.StrEnum):
+    """What an archive record holds (ADR-032)."""
+
+    # An invoice file as received (upload or mail attachment).
+    ORIGINAL = "original"
+    # A received mail as it arrived, with all its attachments.
+    MAIL = "mail"
+    # The KoSIT report (XML), or what the validation said when there is no report (JSON).
+    VALIDATION_REPORT = "validation_report"
+
+
+class ArchiveSource(enum.StrEnum):
+    UPLOAD = "upload"
+    MAIL = "mail"
+
+
+class ArchiveRecord(Base):
+    """Append-only archive of every received file (ADR-032, §147 AO): the original bytes, their
+    SHA-256, the receipt time, the source, the validation reports and the retention date.
+
+    A trigger rejects UPDATE and DELETE (migration 0020), and the api's role may only read and
+    insert. A file processed again gets a new validation report row; nothing is overwritten. No
+    foreign keys: the records outlive the working tables (the demo reset deletes invoices; only
+    its owner role may empty this table).
+    """
+
+    __tablename__ = "archive_records"
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    kind: Mapped[ArchiveKind] = mapped_column(_str_enum(ArchiveKind, "archive_kind"))
+    invoice_id: Mapped[uuid.UUID | None]
+    mail_id: Mapped[uuid.UUID | None]
+    source: Mapped[ArchiveSource] = mapped_column(_str_enum(ArchiveSource, "archive_source"))
+    # The sender's or uploader's file name, for display only.
+    filename: Mapped[str] = mapped_column(String(255))
+    media_type: Mapped[str] = mapped_column(String(100))
+    sha256: Mapped[str] = mapped_column(String(64))
+    size_bytes: Mapped[int] = mapped_column(Integer)
+    content: Mapped[bytes] = mapped_column(LargeBinary)
+    # When the file reached us (a report: when the validation ran).
+    received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    # The earliest day it may be deleted (§147 Abs. 3 and 4 AO); see archive.py.
+    retain_until: Mapped[date] = mapped_column(Date)
+    created_at: Mapped[datetime] = _created_at()
+
+    __table_args__ = (
+        Index("ix_archive_records_invoice_id", "invoice_id"),
+        Index("ix_archive_records_mail_id", "mail_id"),
+        Index("ix_archive_records_sha256", "sha256"),
     )

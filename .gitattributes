@@ -1,3 +1,5 @@
 * text=auto eol=lf
 # DATEV golden file: CRLF line ends and Windows-1252 are part of the format, keep the bytes.
 apps/api/tests/fixtures/datev/*.csv binary
+# Mails (ADR-031): CRLF line ends are part of the format and their SHA-256 is their identity.
+*.eml binary

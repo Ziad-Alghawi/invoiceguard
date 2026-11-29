@@ -1,6 +1,7 @@
 from fastapi.testclient import TestClient
 from pydantic import PostgresDsn
 
+from conftest import serving
 from invoiceguard_api.main import create_app
 from invoiceguard_api.settings import Settings
 
@@ -24,7 +25,7 @@ def test_not_ready_when_database_is_unreachable() -> None:
     settings = Settings(
         env="test", database_url=PostgresDsn("postgresql+psycopg://user:pw@127.0.0.1:1/x_test")
     )
-    with TestClient(create_app(settings)) as client:
+    with serving(create_app(settings)) as client:
         response = client.get("/ready")
 
     assert response.status_code == 503

@@ -13,14 +13,14 @@ from langchain_core.runnables import RunnableConfig
 from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session, sessionmaker
 
-from conftest import REVIEWER_EMAIL, FinishedInvoice, poll_until_done
+from conftest import REVIEWER_EMAIL, FinishedInvoice, poll_until_done, serving
 from fakes import FakeLLMClient, reply_text
 from invoiceguard_api import demo, processing, status_reasons
 from invoiceguard_api.auth import SESSION_COOKIE
 from invoiceguard_api.checks import KositValidator
 from invoiceguard_api.db import make_session_factory
 from invoiceguard_api.extraction import PdfExtractor
-from invoiceguard_api.main import create_app, make_extractor
+from invoiceguard_api.main import create_app
 from invoiceguard_api.models import AuditEvent, Invoice, InvoiceStatus, SourceType, User
 from invoiceguard_api.processing import (
     Decision,
@@ -30,6 +30,7 @@ from invoiceguard_api.processing import (
     apply_decision,
     paused_for_review,
 )
+from invoiceguard_api.services import make_extractor
 from invoiceguard_api.settings import Settings
 from invoiceguard_api.storage import FileStorage
 
@@ -238,7 +239,7 @@ def test_an_invoice_can_be_approved_after_an_api_restart(
     samples: dict[str, bytes],
     seeded: None,
 ) -> None:
-    with TestClient(create_app(settings)) as first:
+    with serving(create_app(settings)) as first:
         first.cookies.set(SESSION_COOKIE, session_token)
         response = first.post(
             "/invoices", files={"file": ("rechnung.xml", samples["ubl_xrechnung"], "text/plain")}
@@ -247,7 +248,7 @@ def test_an_invoice_can_be_approved_after_an_api_restart(
     # The API is stopped while the thread waits at review.
     paused_at = graph.get_state(config(invoice_id)).config
 
-    with TestClient(create_app(settings)) as restarted:
+    with serving(create_app(settings)) as restarted:
         restarted.cookies.set(SESSION_COOKIE, session_token)
         response = restarted.post(f"/invoices/{invoice_id}/approve", json={})
 
@@ -373,7 +374,7 @@ def test_startup_pauses_invoices_from_before_the_graph_at_review(
     invoice_id = add_invoice(session_factory, storage, samples["ubl_xrechnung"], status=status)
     assert graph.get_state(config(invoice_id)).values == {}
 
-    processing.recover_unfinished(session_factory, storage, NO_VALIDATOR, None)
+    processing.recover_unfinished(Services(session_factory, storage, NO_VALIDATOR, None), 3)
 
     assert paused_for_review(graph, invoice_id)
     # Pausing is not a status change: no audit event, nothing processed again.

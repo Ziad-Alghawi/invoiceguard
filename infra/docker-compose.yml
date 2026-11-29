@@ -1,5 +1,5 @@
-# Local development stack: api + web + db + validator (KoSIT, ADR-009) + the read-only MCP servers
-# mcp-erp, mcp-registry and mcp-history (ADR-017).
+# Local development stack: api + worker (ADR-030) + web + db + validator (KoSIT, ADR-009) + the
+# read-only MCP servers mcp-erp, mcp-registry and mcp-history (ADR-017).
 # Run from the repo root with `make dev`, which passes the root .env:
 #   docker compose --env-file .env -f infra/docker-compose.yml up --build --wait
 
@@ -56,7 +56,7 @@ services:
 
   api:
     build: *api-build
-    environment:
+    environment: &app-env
       INVOICEGUARD_ENV: ${INVOICEGUARD_ENV:-dev}
       INVOICEGUARD_LOG_LEVEL: ${INVOICEGUARD_LOG_LEVEL:-INFO}
       # The restricted role (ADR-022): data rights only, no TRUNCATE, DDL or trigger changes.
@@ -64,6 +64,8 @@ services:
       INVOICEGUARD_DATABASE_URL: postgresql+psycopg://invoiceguard_app:${INVOICEGUARD_APP_DB_PASSWORD:?set INVOICEGUARD_APP_DB_PASSWORD in .env}@db:5432/${POSTGRES_DB}
       INVOICEGUARD_MAX_UPLOAD_BYTES: ${INVOICEGUARD_MAX_UPLOAD_BYTES:-10485760}
       INVOICEGUARD_UPLOAD_MAX_PER_HOUR: ${INVOICEGUARD_UPLOAD_MAX_PER_HOUR:-}
+      # "Send sample mail" (ADR-031), on in dev; the Playwright test uses it.
+      INVOICEGUARD_MAIL_SAMPLES: ${INVOICEGUARD_MAIL_SAMPLES:-true}
       # Address of the validator service on the Compose network. The api does not wait for it:
       # while it is down, the KoSIT check is skipped and the other checks still run.
       INVOICEGUARD_VALIDATOR_URL: http://validator:8080/
@@ -134,6 +136,42 @@ services:
       retries: 10
       start_period: 5s
 
+  # The worker (ADR-030): the api image running the jobs the api adds (processing, extraction,
+  # embedding, agent runs, "run again"); it recovers unfinished invoices when it starts. Same
+  # settings as the api; scale with `docker compose up --scale worker=2`.
+  worker:
+    build: *api-build
+    command: ["invoiceguard-worker"]
+    environment:
+      <<: *app-env
+      INVOICEGUARD_WORKER_METRICS_PORT: "8001"
+      # The inbox (ADR-031): the local test mail server below, unencrypted on the Compose
+      # network only. GreenMail runs without authentication, so any password is accepted.
+      INVOICEGUARD_IMAP_HOST: ${INVOICEGUARD_IMAP_HOST:-mail}
+      INVOICEGUARD_IMAP_PORT: ${INVOICEGUARD_IMAP_PORT:-3143}
+      INVOICEGUARD_IMAP_SECURITY: ${INVOICEGUARD_IMAP_SECURITY:-none}
+      INVOICEGUARD_IMAP_USER: ${INVOICEGUARD_IMAP_USER:-rechnungen@beispielkunde.example}
+      INVOICEGUARD_IMAP_PASSWORD: ${INVOICEGUARD_IMAP_PASSWORD:-greenmail-has-no-auth}  # pragma: allowlist secret
+      INVOICEGUARD_IMAP_POLL_SECONDS: ${INVOICEGUARD_IMAP_POLL_SECONDS:-10}
+    volumes:
+      - uploads:/data/uploads
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      mail:
+        condition: service_started
+    healthcheck:
+      # The worker touches the file in every loop, also while idle.
+      test:
+        - CMD
+        - python
+        - -c
+        - "import os, sys, time; sys.exit(time.time() - os.path.getmtime('/tmp/invoiceguard-worker.alive') > 300)"
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 20s
+
   # Read-only MCP servers for the exception agent (ADR-017). Each logs in as its own database
   # role with SELECT on its own tables only; they start after `migrate`, which sets the passwords.
   mcp-erp:
@@ -167,6 +205,21 @@ services:
     depends_on:
       migrate:
         condition: service_completed_successfully
+
+  # Test mail server with IMAP (ADR-031), dev and CI only; the demo runs no mail server and uses
+  # "send sample mail" instead. Send mails to rechnungen@beispielkunde.example over SMTP on
+  # localhost:3025; the worker fetches them over IMAP. Authentication is off: any login is a
+  # mailbox. About 90 MiB with the 64 MiB heap.
+  mail:
+    image: greenmail/standalone:2.1.8@sha256:d556b8c7df01ba04a0e0f67dacab2c5f75a61207a51774e0654c179b83a671e1
+    environment:
+      GREENMAIL_OPTS: >-
+        -Dgreenmail.setup.test.smtp -Dgreenmail.setup.test.imap -Dgreenmail.hostname=0.0.0.0
+        -Dgreenmail.auth.disabled
+      JAVA_OPTS: -Djava.net.preferIPv4Stack=true -Xmx64m -XX:+UseSerialGC
+    ports:
+      - "127.0.0.1:${MAIL_SMTP_PORT:-3025}:3025"
+      - "127.0.0.1:${MAIL_IMAP_PORT:-3143}:3143"
 
   validator:
     # Official KoSIT validator with the XRechnung configuration; healthcheck in the Dockerfile.

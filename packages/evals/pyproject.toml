@@ -43,6 +43,10 @@ src = ["src", "tests"]
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
 
+[tool.ruff.lint.per-file-ignores]
+# The mail texts of the eval set: German sentences read better unbroken.
+"src/invoiceguard_evals/mail_set.py" = ["E501"]
+
 [tool.mypy]
 strict = true
 python_version = "3.12"

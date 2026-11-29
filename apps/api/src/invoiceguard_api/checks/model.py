@@ -11,6 +11,7 @@ from decimal import Decimal
 from typing import Any, Literal
 
 from invoiceguard_api.extraction.model import FieldConfidence
+from invoiceguard_api.inbox.signals import Authentication
 from invoiceguard_api.injection import InjectionScan
 from invoiceguard_api.models import CheckStatus
 from invoiceguard_api.parsing import ParsedInvoice
@@ -42,6 +43,17 @@ class KnownSupplier:
     name: str
     vat_id: str
     verified_ibans: tuple[VerifiedIban, ...]
+    # The supplier's mail domains from the master data (P2 sender check).
+    email_domains: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class MailSender:
+    """Who sent the mail an invoice came with (ADR-031): untrusted, except the receiving
+    server's verdicts."""
+
+    from_domain: str | None
+    authentication: Authentication | None
 
 
 @dataclass(frozen=True)
@@ -90,6 +102,8 @@ class Validation:
     messages: tuple[ValidationMessage, ...] = ()
     # Why there is no result, when `outcome` is "unavailable" or "not_applicable".
     reason: str | None = None
+    # The validator's report as it sent it (XML), for the archive record (ADR-032).
+    report: str | None = None
 
 
 @dataclass(frozen=True)
@@ -104,3 +118,5 @@ class CheckContext:
     confidence_threshold: Decimal = Decimal(1)
     # The prompt-injection scan of the document text (R2-4); None when it did not run.
     injection: InjectionScan | None = None
+    # The mail the invoice came with; None for an upload.
+    sender: MailSender | None = None

@@ -4,7 +4,9 @@
     "login": "Log in · InvoiceGuard",
     "upload": "Upload · InvoiceGuard",
     "security": "Security events · InvoiceGuard",
-    "notFound": "Not found · InvoiceGuard"
+    "notFound": "Not found · InvoiceGuard",
+    "mails": "Mails · InvoiceGuard",
+    "jobs": "Jobs · InvoiceGuard"
   },
   "Common": {
     "loading": "Loading…",
@@ -54,7 +56,9 @@
     "upload": "Upload",
     "security": "Security events",
     "user": "{name} · {role}",
-    "logout": "Log out"
+    "logout": "Log out",
+    "mails": "Mails",
+    "jobs": "Jobs"
   },
   "Queue": {
     "title": "Invoice queue",
@@ -95,7 +99,12 @@
     "history": "History",
     "lowConfidence": "{count, plural, one {# field with low confidence is highlighted} other {# fields with low confidence are highlighted}}: compare them with the original.",
     "document": "Document",
-    "shortcutsHint": "Keys: a approve, r reject, Esc back, ? help"
+    "shortcutsHint": "Keys: a approve, r reject, Esc back, ? help",
+    "archive": "Archive record (ZIP)",
+    "rerun": "Run again",
+    "rerunning": "Queuing…",
+    "rerunHint": "The KoSIT check was skipped or processing failed: run it again once the cause is fixed.",
+    "source": "Received by mail"
   },
   "Document": {
     "loading": "Loading the PDF …",
@@ -247,7 +256,9 @@
       "loginRateLimited": "Too many failed logins from one address: {email}",
       "forbidden": "{method} {path} needs the {required} role (user is {role})",
       "selfApproval": "Tried to decide their own override request ({action})",
-      "injection": "Prompt injection suspected in the invoice text: {rules}"
+      "injection": "Prompt injection suspected in the invoice text: {rules}",
+      "injectionMail": "Prompt injection suspected in a mail's text: {rules}",
+      "lookalike": "Mail from {domain}, which imitates the supplier's domain {imitates}"
     }
   },
   "Audit": {
@@ -288,6 +299,8 @@
       "low_confidence": "Low confidence",
       "po_match": "Purchase order match",
       "prompt_injection": "Prompt injection",
+      "sender_authentication": "Sender authentication (SPF, DKIM, DMARC)",
+      "sender_domain": "Sender domain",
       "supplier_known": "Known supplier",
       "vat_math": "VAT math"
     },
@@ -326,11 +339,16 @@
         "received": "Received",
         "rejected": "Rejected",
         "reopened": "Reopened",
+        "rerun": "Run again",
+        "rerun_requested": "Run again requested",
         "status_changed": "Status changed"
       },
       "user": {
         "created": "User created",
         "updated": "User updated"
+      },
+      "job": {
+        "retried": "Job queued again"
       }
     },
     "securityEvent": {
@@ -339,6 +357,7 @@
       "injection_suspected": "Prompt injection suspected",
       "login_failed": "Failed login",
       "login_rate_limited": "Login limit reached",
+      "lookalike_sender_domain": "Lookalike sender domain",
       "self_approval_attempt": "Self-approval attempt"
     },
     "field": {
@@ -372,9 +391,31 @@
       "failed_checks": "Failed checks: {checks}.",
       "awaiting_extraction": "The PDF has no embedded e-invoice XML; it needs LLM extraction.",
       "extraction_off": "The PDF has no embedded e-invoice XML, and LLM extraction is skipped: no API key is configured (INVOICEGUARD_LLM_API_KEY).",
-      "daily_budget": "The daily LLM budget (INVOICEGUARD_LLM_DAILY_BUDGET_USD) is used up; the PDF is extracted after the next API restart on a later day.",
-      "internal_error": "Processing failed with an internal error; see the API logs.",
-      "restarted": "Reset after an API restart interrupted processing."
+      "daily_budget": "The daily LLM budget (INVOICEGUARD_LLM_DAILY_BUDGET_USD) is used up; the PDF is extracted after midnight UTC.",
+      "internal_error": "Processing failed with an internal error; see the worker logs.",
+      "restarted": "Reset after a stopped worker or a failed attempt interrupted processing."
+    },
+    "mailType": {
+      "invoice": "Invoice",
+      "reminder": "Payment reminder",
+      "order_confirmation": "Order confirmation",
+      "question": "Question",
+      "other": "Other"
+    },
+    "attachmentOutcome": {
+      "invoice": "new invoice",
+      "duplicate": "already an invoice",
+      "not_invoice": "not an invoice",
+      "too_large": "too large",
+      "refused": "refused"
+    },
+    "jobKind": {
+      "process": "Processing",
+      "extract": "LLM extraction",
+      "embed": "Booking vectors",
+      "investigate": "Exception agent",
+      "rerun": "Run again",
+      "sort_mail": "Mail sorting"
     }
   },
   "Shortcuts": {
@@ -386,5 +427,66 @@
     "help": "Show these shortcuts",
     "approve": "Approve (asks first)",
     "reject": "Reject: write the reason"
+  },
+  "MailSource": {
+    "receivedBy": "From {from}, received {date}",
+    "subject": "Subject: {subject}",
+    "authentication": "Sender authentication",
+    "notReported": "not reported",
+    "type": "Sorted as: {type}",
+    "openMail": "Open the mail",
+    "unknownSender": "unknown sender",
+    "verdict": "{method}: {result}"
+  },
+  "Mails": {
+    "title": "Mails",
+    "introLatest": "The latest {shown} of {total} mails. Sender, subject and text come from outside: read them with care.",
+    "introAll": "Every received mail, newest first. Sender, subject and text come from outside: read them with care.",
+    "empty": "No mails yet.",
+    "received": "Received",
+    "type": "Type",
+    "mail": "Mail",
+    "invoices": "Invoices",
+    "unsorted": "not sorted",
+    "by": {
+      "rule": "by a rule",
+      "model": "by the model"
+    },
+    "noSubject": "(no subject)",
+    "unknownSender": "unknown sender",
+    "none": "none",
+    "invoiceLink": "Invoice {number}",
+    "samplesTitle": "Send a sample mail",
+    "samplesIntro": "This demo runs no mail server. A sample mail goes through the same inbox code as a real one; its invoice appears in the queue.",
+    "sample": "Sample mail",
+    "send": "Send sample mail",
+    "sending": "Sending…",
+    "fromAt": "From {from}, received {date}",
+    "typeIs": "Type: {type}",
+    "status": {
+      "too_large": "Too large: only its headers were read.",
+      "unreadable": "Not readable as a mail."
+    },
+    "injection": "Prompt injection suspected in the text: {rules}",
+    "attachments": "Attachments",
+    "openInvoice": "Open invoice",
+    "text": "Text",
+    "noText": "(no text)",
+    "back": "Back to the mails"
+  },
+  "Jobs": {
+    "title": "Failed jobs",
+    "intro": "Background work whose every attempt failed. Fix the cause, then run it again.",
+    "forbidden": "Only approvers see the job queue.",
+    "empty": "No failed jobs.",
+    "failedAt": "Failed",
+    "kind": "Job",
+    "error": "Last error",
+    "actions": "Actions",
+    "attempts": "{attempts} of {max} attempts",
+    "openInvoice": "Open invoice",
+    "openMail": "Open mail",
+    "retry": "Run again",
+    "retrying": "Queuing…"
   }
 }

@@ -1,5 +1,6 @@
 /** Shapes of the InvoiceGuard API responses the review UI reads, and helpers for them. */
 
+import type { MailType } from "@/lib/mails";
 import { TIME_ZONE } from "@/i18n/config";
 
 export type InvoiceStatus =
@@ -76,12 +77,33 @@ export type InvoiceCheck = {
   created_at: string;
 };
 
+/** The mail an invoice came with (ADR-031); sender and subject are untrusted text. */
+export type InvoiceMail = {
+  id: string;
+  from_address: string | null;
+  from_name: string | null;
+  subject: string | null;
+  received_at: string;
+  mail_type: MailType | null;
+  authentication: {
+    authserv_id: string;
+    spf: string | null;
+    dkim: string | null;
+    dmarc: string | null;
+  } | null;
+};
+
 export type InvoiceDetail = Invoice & {
   fields: InvoiceField[];
   checks: InvoiceCheck[];
   file_url: string;
   llm_calls: number;
   llm_cost_usd: string;
+  // Null for an upload.
+  mail: InvoiceMail | null;
+  // An approver may run it again (ADR-030).
+  can_rerun: boolean;
+  archive_url: string;
 };
 
 export type AuditEvent = {

@@ -32,6 +32,7 @@ invoiceguard-seed-user = "invoiceguard_api.seed_user:main"
 invoiceguard-demo-reset = "invoiceguard_api.demo:main"
 invoiceguard-db-roles = "invoiceguard_api.db_roles:main"
 invoiceguard-index = "invoiceguard_api.booking.history:main"
+invoiceguard-worker = "invoiceguard_api.worker:main"
 
 [build-system]
 requires = ["uv_build>=0.9,<0.14"]
@@ -71,6 +72,8 @@ filterwarnings = [
 ]
 markers = [
     "kosit: needs the running KoSIT validator (INVOICEGUARD_TEST_VALIDATOR_URL / _VISUALIZATION_URL)",
+    "imap: needs the test mail server, GreenMail (INVOICEGUARD_TEST_IMAP_HOST / _PORT)",
+    "reply: the mail type the fake model gives (test_sorting.py)",
 ]
 
 [tool.coverage.run]

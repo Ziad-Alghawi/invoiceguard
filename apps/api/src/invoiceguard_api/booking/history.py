@@ -33,7 +33,6 @@ from invoiceguard_api.checks.supplier import normalise_vat_id
 from invoiceguard_api.db import make_engine, make_session_factory
 from invoiceguard_api.llm import Embedder
 from invoiceguard_api.logging import configure_logging
-from invoiceguard_api.main import make_embedder
 from invoiceguard_api.models import (
     EMBEDDING_DIMENSIONS,
     Booking,
@@ -45,6 +44,7 @@ from invoiceguard_api.parsing.fields import LINE_TERMS
 from invoiceguard_api.rulebook import chunks as rulebook_chunks
 from invoiceguard_api.rulebook import index as rulebook_index
 from invoiceguard_api.rulebook.chunks import RulebookError
+from invoiceguard_api.services import make_embedder
 from invoiceguard_api.settings import get_settings
 
 logger = logging.getLogger(__name__)

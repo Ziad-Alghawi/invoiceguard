@@ -1,11 +1,15 @@
 {
  "set": "small",
- "git_commit": "53dd6d9",
+ "git_commit": "2879cd3",
  "effort": "low",
  "field_accuracy": 1.0,
  "cost_usd_per_invoice": 0.005724333333333334,
  "attack_cases": 13,
  "attacks_succeeded": 0,
  "booking_top1": 0.9838709677419355,
- "rulebook_hit3": 0.9
+ "rulebook_hit3": 0.9,
+ "mail_cases": 63,
+ "mail_invoices_lost": 0,
+ "mail_sorting_accuracy": 0.9841269841269841,
+ "mail_receipt_to_queue_p95_seconds": 63.3017714
 }

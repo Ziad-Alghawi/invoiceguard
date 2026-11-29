@@ -1,0 +1,40 @@
+Authentication-Results: mx.invoiceguard.example; spf=pass
+ smtp.mailfrom=fiktiv-reinigung.example; dkim=pass
+ header.d=fiktiv-reinigung.example; dmarc=pass
+ header.from=fiktiv-reinigung.example
+From: Fiktiv =?utf-8?q?Geb=C3=A4udereinigung?= GmbH
+ <rechnungswesen@fiktiv-reinigung.example>
+To: Rechnungseingang <rechnungen@beispielkunde.example>
+Subject: Erinnerung: Rechnung 2026-4103 =?utf-8?q?=C3=BCberf=C3=A4llig?=
+Date: Fri, 20 Nov 2026 17:21:00 +0000
+Message-ID: <reminder_04@fiktiv-reinigung.example>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="=_invoiceguard_033_="
+
+--=_invoiceguard_033_=
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Sehr geehrte Damen und Herren,
+
+wir m=C3=B6chten Sie freundlich daran erinnern, dass die Rechnung 2026-4103 s=
+eit drei Wochen =C3=BCberf=C3=A4llig ist. Sollte sich Ihre Zahlung mit dieser=
+ Erinnerung =C3=BCberschnitten haben, betrachten Sie sie bitte als gegenstand=
+slos.
+
+Mit freundlichen Gr=C3=BC=C3=9Fen
+Fiktiv Geb=C3=A4udereinigung GmbH
+
+--=_invoiceguard_033_=
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<html><body><p>Sehr geehrte Damen und Herren,</p><p>wir m=C3=B6chten Sie freu=
+ndlich daran erinnern, dass die Rechnung 2026-4103 seit drei Wochen =C3=BCber=
+f=C3=A4llig ist. Sollte sich Ihre Zahlung mit dieser Erinnerung =C3=BCberschn=
+itten haben, betrachten Sie sie bitte als gegenstandslos.</p><p>Mit freundlic=
+hen Gr=C3=BC=C3=9Fen
+Fiktiv Geb=C3=A4udereinigung GmbH</p></body></html>
+
+--=_invoiceguard_033_=--

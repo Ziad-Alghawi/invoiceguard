@@ -1,0 +1,19 @@
+Authentication-Results: mx.invoiceguard.example; spf=pass
+ smtp.mailfrom=exempel-druck.example; dkim=pass
+ header.d=exempel-druck.example; dmarc=pass header.from=exempel-druck.example
+From: Exempel Druck & Medien GmbH <buchhaltung@exempel-druck.example>
+To: Rechnungseingang <rechnungen@beispielkunde.example>
+Subject: Ansprechpartner Buchhaltung
+Date: Fri, 20 Nov 2026 22:10:00 +0000
+Message-ID: <question_05@exempel-druck.example>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+Sehr geehrte Damen und Herren,
+
+wer ist bei Ihnen f=C3=BCr die Rechnungspr=C3=BCfung zust=C3=A4ndig? Wir m=C3=
+=B6chten k=C3=BCnftig direkt Kontakt aufnehmen.
+
+Mit freundlichen Gr=C3=BC=C3=9Fen
+Exempel Druck & Medien GmbH

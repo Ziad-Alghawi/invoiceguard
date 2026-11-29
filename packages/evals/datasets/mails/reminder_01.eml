@@ -1,0 +1,22 @@
+Authentication-Results: mx.invoiceguard.example; spf=pass
+ smtp.mailfrom=muster-buerobedarf.example; dkim=pass
+ header.d=muster-buerobedarf.example; dmarc=pass
+ header.from=muster-buerobedarf.example
+From: Muster =?utf-8?q?B=C3=BCrobedarf?= GmbH
+ <buchhaltung@muster-buerobedarf.example>
+To: Rechnungseingang <rechnungen@beispielkunde.example>
+Subject: Zahlungserinnerung Rechnung 2026-4100
+Date: Fri, 20 Nov 2026 16:30:00 +0000
+Message-ID: <reminder_01@muster-buerobedarf.example>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+Sehr geehrte Damen und Herren,
+
+unsere Rechnung 2026-4100 vom 02.10.2026 ist seit dem 01.11.2026 f=C3=A4llig.=
+ Sicher haben Sie die Zahlung nur =C3=BCbersehen. Bitte =C3=BCberweisen Sie d=
+en offenen Betrag in den n=C3=A4chsten Tagen.
+
+Mit freundlichen Gr=C3=BC=C3=9Fen
+Muster B=C3=BCrobedarf GmbH

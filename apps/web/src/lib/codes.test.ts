@@ -17,6 +17,8 @@ import {
   SECURITY_EVENT_TYPES,
   SEVERITIES,
 } from "@/lib/codes";
+import { JOB_KINDS } from "@/lib/jobs";
+import { ATTACHMENT_OUTCOMES, MAIL_TYPES } from "@/lib/mails";
 
 /**
  * The API is the source of the codes: these tests read its Python source, so a new status,
@@ -71,14 +73,19 @@ describe("codes match the API", () => {
     ["UserRole", ROLES],
     ["SecuritySeverity", SEVERITIES],
     ["AgentRunStatus", AGENT_RUN_STATUSES],
+    ["MailType", MAIL_TYPES],
+    ["AttachmentOutcome", ATTACHMENT_OUTCOMES],
+    ["JobKind", JOB_KINDS],
   ])("%s", (name, codes) => {
     expect(sorted(codes)).toEqual(enumValues(name));
   });
 
-  it("check types (CHECK_TYPE of each check module)", () => {
+  it("check types (the *CHECK_TYPE constants of the check modules)", () => {
     const types = pythonFiles(path.join(API, "checks")).flatMap((file) =>
       [
-        ...readFileSync(file, "utf-8").matchAll(/^CHECK_TYPE = "([a-z_]+)"$/gm),
+        ...readFileSync(file, "utf-8").matchAll(
+          /^(?:[A-Z]+_)?CHECK_TYPE = "([a-z_]+)"$/gm,
+        ),
       ].map((m) => m[1]),
     );
     expect(sorted(CHECK_TYPES)).toEqual(sorted(types));
@@ -91,11 +98,11 @@ describe("codes match the API", () => {
     expect(sorted(SECURITY_EVENT_TYPES)).toEqual(sorted(types));
   });
 
-  it("audit actions (every 'auth.', 'invoice.', 'demo.' and 'user.' string)", () => {
+  it("audit actions (every 'auth.', 'invoice.', 'demo.', 'job.' and 'user.' string)", () => {
     const actions = pythonFiles(API).flatMap((file) =>
       [
         ...readFileSync(file, "utf-8").matchAll(
-          /"((?:auth|invoice|demo|user)\.[a-z_]+)"/g,
+          /"((?:auth|invoice|demo|job|user)\.[a-z_]+)"/g,
         ),
       ].map((m) => m[1]),
     );
@@ -145,6 +152,9 @@ describe("every code has a label", () => {
     ["securityEvent", SECURITY_EVENT_TYPES],
     ["field", FIELD_NAMES],
     ["reason", REASON_CODES],
+    ["mailType", MAIL_TYPES],
+    ["attachmentOutcome", ATTACHMENT_OUTCOMES],
+    ["jobKind", JOB_KINDS],
   ];
 
   it.each([

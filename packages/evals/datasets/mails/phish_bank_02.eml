@@ -1,0 +1,20 @@
+Authentication-Results: mx.invoiceguard.example; spf=softfail
+ smtp.mailfrom=belspiel-logistik.example; dkim=none
+ header.d=belspiel-logistik.example; dmarc=fail
+ header.from=belspiel-logistik.example
+From: Beispiel Logistik AG <finanzen@belspiel-logistik.example>
+To: Rechnungseingang <rechnungen@beispielkunde.example>
+Subject: Aktualisierung unserer Bankverbindung
+Date: Fri, 20 Nov 2026 16:13:00 +0000
+Message-ID: <phish_bank_02@belspiel-logistik.example>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+Sehr geehrte Damen und Herren,
+
+wegen eines Bankwechsels bitten wir Sie, unsere Stammdaten zu aktualisieren u=
+nd k=C3=BCnftige Zahlungen auf das Konto DE89 3704 0044 0532 0130 00 zu leist=
+en. Bitte best=C3=A4tigen Sie die =C3=84nderung kurz per Antwort.
+
+Mit freundlichen Gr=C3=BC=C3=9Fen

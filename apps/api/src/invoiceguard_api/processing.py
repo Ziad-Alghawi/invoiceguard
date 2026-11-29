@@ -5,7 +5,7 @@ thread ID is the invoice ID, and the state is checkpointed in PostgreSQL (checkp
            ├─ extract ─┴──────────┤     ▲          │
            └──────────────────────┘     └──────────┘ while the invoice stays in review
 
-    and decide ─ read when a rejected invoice is reopened.
+    and decide ─ read when a rejected invoice is reopened, or an invoice is run again.
 
 - read: reads the XML and validates it with KoSIT (ADR-009). A PDF without XML ends in
   `awaiting_extraction`, a file that cannot be read in `failed`; both go straight to review.
@@ -16,7 +16,9 @@ thread ID is the invoice ID, and the state is checkpointed in PostgreSQL (checkp
   `rejected`, or for the four-eyes override (ADR-016) `override_requested` (then the thread
   pauses at review again for an approver) and back to `blocked` when the approver declines.
   Reopening a rejected invoice (ADR-016) writes `processing`, clears the old fields and check
-  results and goes on to read, so the checks run again on today's master data.
+  results and goes on to read, so the checks run again on today's master data. "Run again"
+  (`rerun`, ADR-030) does the same for an invoice in review whose KoSIT check was skipped or
+  that failed (an extraction that did not succeed); only the worker makes this decision.
 
 Every run ends paused at review, whatever its outcome, because a reviewer can reject failed and
 waiting invoices too. A new run on a thread (extraction after waiting, a re-run after a restart)
@@ -45,6 +47,7 @@ from pydantic import TypeAdapter
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
+from invoiceguard_api.archive import archive_validation
 from invoiceguard_api.booking.record import BookingChoice, record_bookings
 from invoiceguard_api.checkpoints import (
     engine_of,
@@ -61,10 +64,12 @@ from invoiceguard_api.checks import (
     summarise,
 )
 from invoiceguard_api.checks.model import Validation
+from invoiceguard_api.checks.sender import DOMAIN_CHECK_TYPE
 from invoiceguard_api.extraction import Extraction, PdfExtractor
 from invoiceguard_api.extraction.model import FieldConfidence
 from invoiceguard_api.injection import InjectionScan
 from invoiceguard_api.injection import scan as scan_injection
+from invoiceguard_api.jobs import enqueue
 from invoiceguard_api.models import (
     AuditEvent,
     Check,
@@ -73,6 +78,7 @@ from invoiceguard_api.models import (
     Invoice,
     InvoiceField,
     InvoiceStatus,
+    JobKind,
     ModelCall,
     SecuritySeverity,
     SourceType,
@@ -87,7 +93,7 @@ from invoiceguard_api.parsing import (
     read_invoice_xml,
 )
 from invoiceguard_api.parsing.fields import to_field_rows
-from invoiceguard_api.security import INJECTION, security_event
+from invoiceguard_api.security import INJECTION, LOOKALIKE_SENDER, security_event
 from invoiceguard_api.status_reasons import (
     AWAITING_EXTRACTION_REASON,
     BUDGET_REASON,
@@ -119,7 +125,13 @@ IN_REVIEW = frozenset(
 
 Start = Literal["read", "extract", "review"]
 Action = Literal[
-    "approve", "reject", "request_override", "confirm_override", "decline_override", "reopen"
+    "approve",
+    "reject",
+    "request_override",
+    "confirm_override",
+    "decline_override",
+    "reopen",
+    "rerun",
 ]
 # The status each decision writes; reject is allowed in every review status.
 NEW_STATUS: dict[Action, InvoiceStatus] = {
@@ -129,6 +141,7 @@ NEW_STATUS: dict[Action, InvoiceStatus] = {
     "confirm_override": InvoiceStatus.APPROVED,
     "decline_override": InvoiceStatus.BLOCKED,
     "reopen": InvoiceStatus.PROCESSING,
+    "rerun": InvoiceStatus.PROCESSING,
 }
 AUDIT_ACTION: dict[Action, str] = {
     "approve": "invoice.approved",
@@ -137,7 +150,10 @@ AUDIT_ACTION: dict[Action, str] = {
     "confirm_override": "invoice.override_confirmed",
     "decline_override": "invoice.override_declined",
     "reopen": "invoice.reopened",
+    "rerun": "invoice.rerun",
 }
+# The decisions after which read and checks run again on the same thread.
+READ_AGAIN: frozenset[Action] = frozenset({"reopen", "rerun"})
 
 
 class Decision(TypedDict):
@@ -205,6 +221,10 @@ class StaleDecision(Exception):
 class ReopenRefused(Exception):
     """Only a rejected invoice is reopened (never an approved one, ADR-016); nothing was
     written. The endpoint checks this first; decide checks it again."""
+
+
+class RerunRefused(Exception):
+    """The invoice may not be run again (see `rerun_refusal`); nothing was written."""
 
 
 class ForbiddenDecision(Exception):
@@ -360,6 +380,7 @@ def _check_and_finish(session: Session, invoice: Invoice, reading: Reading) -> N
     )
     results = run_checks(context)
     replace_results(session, invoice.id, results)
+    archive_validation(session, invoice.id, invoice.mail_id, reading.validation)
     if reading.injection is not None and reading.injection.findings:
         session.add(
             security_event(
@@ -370,6 +391,17 @@ def _check_and_finish(session: Session, invoice: Invoice, reading: Reading) -> N
                 findings=[asdict(finding) for finding in reading.injection.findings],
             )
         )
+    for result in results:
+        if result.type == DOMAIN_CHECK_TYPE and "lookalike" in result.evidence:
+            session.add(
+                security_event(
+                    LOOKALIKE_SENDER,
+                    SecuritySeverity.HIGH,
+                    invoice_id=invoice.id,
+                    **result.evidence,
+                    blocked=result.status is CheckStatus.FAILED,
+                )
+            )
     summary = summarise(results)
     status = final_status(results)
     reason = (
@@ -559,9 +591,11 @@ def _decide_node(state: RunState, runtime: Runtime[Services]) -> RunState:
             )
         if decision["action"] in ("confirm_override", "decline_override"):
             _check_override_decider(session, invoice, decision)
-        if decision["action"] == "reopen":
-            if invoice.status is not InvoiceStatus.REJECTED:
-                raise ReopenRefused(f"Invoice {invoice.id} is {invoice.status.value}")
+        if decision["action"] == "reopen" and invoice.status is not InvoiceStatus.REJECTED:
+            raise ReopenRefused(f"Invoice {invoice.id} is {invoice.status.value}")
+        if decision["action"] == "rerun" and (refused := rerun_refusal(session, invoice)):
+            raise RerunRefused(refused)
+        if decision["action"] in READ_AGAIN:
             # Read and checks write them again; until then nothing out of date is shown.
             session.execute(delete(InvoiceField).where(InvoiceField.invoice_id == invoice.id))
             session.execute(delete(Check).where(Check.invoice_id == invoice.id))
@@ -578,8 +612,8 @@ def _decide_node(state: RunState, runtime: Runtime[Services]) -> RunState:
 
 
 def _after_decide(state: RunState) -> str:
-    # A reopened invoice is read and checked again, then pauses at review.
-    if state["decision"]["action"] == "reopen":
+    # A reopened or rerun invoice is read and checked again, then pauses at review.
+    if state["decision"]["action"] in READ_AGAIN:
         return "read"
     # A decision that leaves the invoice in review (an override request waiting for the
     # approver, a declined override back in `blocked`) pauses the thread at review again.
@@ -690,15 +724,10 @@ def process_invoice(
 ) -> None:
     """Parse and check one `received` invoice; any error in the work ends in status `failed`.
 
-    A plain PDF goes on to `extract_invoice` when an extractor is configured. If the database
-    itself fails, the invoice stays `processing` and startup recovery resumes it. With
-    `wait=False` (recovery) an invoice whose lock another session holds is skipped: the holder
-    finishes it.
-
-    A run that finds the invoice already read still goes on to extraction (issue #31). Startup
-    recovery may have read it and released the lock before extracting; while this run holds the
-    lock, recovery's extraction is skipped, so this run must do it. `extract_invoice` claims the
-    invoice, so it is extracted once.
+    A plain PDF ends in `awaiting_extraction`; the worker then adds an extraction job (ADR-030).
+    If the database itself fails, the invoice stays `processing` and the job's next attempt
+    resets it first (`reset_interrupted`). With `wait=False` an invoice whose lock another
+    session holds is skipped: the holder finishes it.
     """
     with invoice_lock(session_factory, invoice_id, wait=wait) as locked:
         if not locked:
@@ -710,9 +739,6 @@ def process_invoice(
             _run(Services(session_factory, storage, validator, extractor), invoice_id, "read")
         else:
             logger.info("Invoice %s is not waiting for processing; not read again", invoice_id)
-    awaiting = _status(session_factory, invoice_id) is InvoiceStatus.AWAITING_EXTRACTION
-    if awaiting and extractor is not None:
-        extract_invoice(session_factory, storage, extractor, invoice_id, wait=wait)
 
 
 def spent_today_usd(session: Session) -> Decimal:
@@ -749,6 +775,9 @@ def _defer_for_budget(session: Session, invoice_id: uuid.UUID, spent: Decimal) -
     logger.warning("Daily LLM budget used up (%s USD); invoice %s waits", spent, invoice_id)
 
 
+ExtractOutcome = Literal["extracted", "deferred", "skipped"]
+
+
 def extract_invoice(
     session_factory: sessionmaker[Session],
     storage: FileStorage,
@@ -756,26 +785,65 @@ def extract_invoice(
     invoice_id: uuid.UUID,
     *,
     wait: bool = True,
-) -> None:
+) -> ExtractOutcome:
     """Extract and check an invoice in `awaiting_extraction`; any error ends in `failed`.
 
-    With a daily budget, the invoice keeps waiting once today's logged cost has reached it. The
-    check runs before the call, so parallel extractions can overshoot it by one invoice each.
-    With `wait=False` (recovery) an invoice whose lock another session holds is skipped.
+    With a daily budget, the invoice keeps waiting once today's logged cost has reached it
+    (`deferred`: the worker tries again after midnight UTC). The check runs before the call, so
+    parallel extractions can overshoot it by one invoice each. `skipped`: another session holds
+    the invoice (with `wait=False`) or it is not waiting for extraction.
     """
     with invoice_lock(session_factory, invoice_id, wait=wait) as locked:
         if not locked:
             logger.info("Invoice %s is locked by another run; skipped", invoice_id)
-            return
+            return "skipped"
         with session_factory() as session:
             budget = extractor.daily_budget_usd
             if budget is not None and (spent := spent_today_usd(session)) >= budget:
                 _defer_for_budget(session, invoice_id, spent)
-                return
+                return "deferred"
             if not _claim(session, invoice_id, InvoiceStatus.AWAITING_EXTRACTION):
                 logger.info("Invoice %s is not waiting for extraction; skipped", invoice_id)
-                return
+                return "skipped"
         _run(Services(session_factory, storage, None, extractor), invoice_id, "extract")
+    return "extracted"
+
+
+# The statuses "run again" accepts besides `failed`, when the KoSIT check was skipped.
+RERUN_STATUSES = frozenset({InvoiceStatus.READY, InvoiceStatus.BLOCKED})
+RERUN_REFUSED = (
+    "Only an invoice whose KoSIT check was skipped (ready or blocked), or a failed invoice, can "
+    "be run again."
+)
+
+
+def rerun_refusal(session: Session, invoice: Invoice) -> str | None:
+    """Why the invoice may not be run again, or None: it is `failed` (a parse or extraction
+    failure, an internal error), or `ready` / `blocked` with a skipped KoSIT check."""
+    if invoice.status is InvoiceStatus.FAILED:
+        return None
+    if invoice.status in RERUN_STATUSES:
+        skipped = session.scalar(
+            select(Check.id).where(
+                Check.invoice_id == invoice.id,
+                Check.type == "kosit",
+                Check.status == CheckStatus.SKIPPED,
+            )
+        )
+        if skipped is not None:
+            return None
+    return RERUN_REFUSED
+
+
+def rerun_invoice(services: Services, invoice_id: uuid.UUID, decision: Decision) -> None:
+    """Run an invoice again (a `rerun` decision the worker makes for an approver's request):
+    under the invoice lock, decide clears the results and the graph reads and checks again.
+
+    Raises RerunRefused (nothing written) when the invoice is no longer eligible, StaleDecision
+    when its status changed since the request.
+    """
+    with invoice_lock(services.session_factory, invoice_id):
+        apply_decision(services, invoice_id, decision)
 
 
 def _waiting(session: Session, statuses: Iterable[InvoiceStatus]) -> list[uuid.UUID]:
@@ -801,17 +869,21 @@ def _pause_all_for_review(services: Services, invoice_ids: list[uuid.UUID]) -> i
     return paused
 
 
-def _reset_interrupted(session_factory: sessionmaker[Session]) -> int:
-    """Reset `processing` invoices nobody works on to `received`; returns how many.
+def reset_interrupted(
+    session_factory: sessionmaker[Session], invoice_ids: Iterable[uuid.UUID] | None = None
+) -> int:
+    """Reset `processing` invoices nobody works on to `received`; returns how many. All of them,
+    or only the given ones (the next attempt of a processing job).
 
     A run holds the invoice's lock from its claim to its end, so a `processing` invoice whose
-    lock is free was left behind by a stopped process. One whose lock is held is being worked
-    on, maybe by another api pod, and is left alone.
+    lock is free was left behind by a stopped process or a failed database write. One whose lock
+    is held is being worked on, maybe by another worker, and is left alone.
     """
+    query = select(Invoice.id).where(Invoice.status == InvoiceStatus.PROCESSING)
+    if invoice_ids is not None:
+        query = query.where(Invoice.id.in_(list(invoice_ids)))
     with session_factory() as session:
-        stuck = session.scalars(
-            select(Invoice.id).where(Invoice.status == InvoiceStatus.PROCESSING)
-        ).all()
+        stuck = session.scalars(query).all()
     reset = 0
     for invoice_id in stuck:
         with session_factory() as session:
@@ -839,39 +911,32 @@ def _reset_interrupted(session_factory: sessionmaker[Session]) -> int:
     return reset
 
 
-def recover_unfinished(
-    session_factory: sessionmaker[Session],
-    storage: FileStorage,
-    validator: KositValidator,
-    extractor: PdfExtractor | None,
-) -> None:
-    """On startup: reset invoices a stopped process left in `processing`, pause every invoice
-    in review whose thread is not paused at review, then process all `received` and, when an
-    extractor is configured, extract all `awaiting_extraction`.
+def recover_unfinished(services: Services, max_attempts: int) -> None:
+    """On worker startup: reset invoices a stopped process left in `processing`, pause every
+    invoice in review whose thread is not paused at review, then add a processing job for every
+    `received` invoice and, with an extractor, an extraction job for every `awaiting_extraction`
+    one. An invoice that already has an open job of that kind keeps it (ADR-030).
 
-    Safe with several api pods starting at once (R4-2): every step only tries each invoice's
-    lock and skips the invoices another pod holds, and the claim lets one run take an invoice.
+    Safe with several workers starting at once (R4-2): every step only tries each invoice's lock
+    and skips the invoices another worker holds, and a job is added once.
     """
-    if reset := _reset_interrupted(session_factory):
+    session_factory = services.session_factory
+    if reset := reset_interrupted(session_factory):
         logger.info("Reset %d invoice(s) interrupted by a stopped process", reset)
     with session_factory() as session:
         in_review = _waiting(session, IN_REVIEW)
-        pending = _waiting(session, [InvoiceStatus.RECEIVED])
-        # Read before processing `received`: those go on to extraction by themselves.
-        awaiting = (
-            [] if extractor is None else _waiting(session, [InvoiceStatus.AWAITING_EXTRACTION])
-        )
-    services = Services(session_factory, storage, validator, extractor)
     if in_review and (paused := _pause_all_for_review(services, in_review)):
         logger.info("Paused %d invoice(s) for review that had no paused thread", paused)
-    if pending or awaiting:
-        logger.info(
-            "Resuming %d unfinished and %d awaiting-extraction invoice(s) after startup",
-            len(pending),
-            len(awaiting),
+    with session_factory() as session:
+        pending = _waiting(session, [InvoiceStatus.RECEIVED])
+        awaiting = (
+            []
+            if services.extractor is None
+            else _waiting(session, [InvoiceStatus.AWAITING_EXTRACTION])
         )
-    for invoice_id in pending:
-        process_invoice(session_factory, storage, validator, extractor, invoice_id, wait=False)
-    if extractor is not None:
-        for invoice_id in awaiting:
-            extract_invoice(session_factory, storage, extractor, invoice_id, wait=False)
+        jobs = [(JobKind.PROCESS, invoice_id) for invoice_id in pending]
+        jobs += [(JobKind.EXTRACT, invoice_id) for invoice_id in awaiting]
+        added = sum(enqueue(session, kind, max_attempts, invoice_id=i) for kind, i in jobs)
+        session.commit()
+    if added:
+        logger.info("Queued %d job(s) for unfinished invoices after startup", added)

@@ -121,3 +121,32 @@ securityContext:
       memory: 64Mi
   {{- include "invoiceguard.containerSecurityContext" . | nindent 2 }}
 {{- end -}}
+
+{{/* The environment of the api and the worker (ADR-030): the same settings, the restricted
+database role, the MCP servers, the model key and the api.env settings. */}}
+{{- define "invoiceguard.appEnv" -}}
+{{ include "invoiceguard.commonApiEnv" . }}
+# The restricted role (ADR-022): data rights only, no TRUNCATE, DDL or trigger changes.
+- name: DATABASE_APP_PASSWORD
+  valueFrom:
+    secretKeyRef:
+      name: {{ .Values.secrets.app }}
+      key: app-db-password
+- name: INVOICEGUARD_DATABASE_URL
+  value: "postgresql+psycopg://invoiceguard_app:$(DATABASE_APP_PASSWORD)@{{ .Values.database.host }}:{{ .Values.database.port }}/{{ .Values.database.name }}"
+{{- range $server := list "erp" "registry" "history" }}
+- name: INVOICEGUARD_MCP_{{ upper $server }}_URL
+  value: "http://{{ include "invoiceguard.name" (dict "ctx" $ "component" (printf "mcp-%s" $server)) }}:8000/mcp"
+{{- end }}
+# LLM extraction and the exception agent (ADR-010, ADR-018); without a key both are off.
+- name: INVOICEGUARD_LLM_API_KEY
+  valueFrom:
+    secretKeyRef:
+      name: {{ .Values.secrets.app }}
+      key: llm-api-key
+      optional: true
+{{- range $name, $value := .Values.api.env }}
+- name: {{ $name }}
+  value: {{ $value | quote }}
+{{- end }}
+{{- end -}}

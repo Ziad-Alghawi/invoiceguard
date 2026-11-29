@@ -29,7 +29,11 @@ from prometheus_client import (
 )
 from prometheus_client.core import GaugeMetricFamily, Metric
 from prometheus_client.registry import Collector
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session, sessionmaker
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
+
+from invoiceguard_api.models import Job, JobStatus
 
 # The `_created` series would double the series count for a timestamp nobody queries. The
 # function has no annotations in prometheus-client 0.26.
@@ -127,6 +131,19 @@ VALIDATOR_DURATION = Histogram(
     buckets=(0.1, 0.25, 0.5, 1, 2, 5, 10, 20),
     registry=None,
 )
+JOBS_FINISHED = Counter(
+    "invoiceguard_jobs_finished",
+    "Job attempts the worker finished, by kind and outcome: done, retried (queued again after a "
+    "failed attempt), failed (the last attempt failed) or deferred (the daily LLM budget).",
+    ["kind", "outcome"],
+    registry=None,
+)
+MAILS_RECEIVED = Counter(
+    "invoiceguard_mails_received",
+    "Mails stored by the inbox (ADR-031), by source (imap, sample) and status.",
+    ["source", "status"],
+    registry=None,
+)
 _METRICS: tuple[Collector, ...] = (
     HTTP_REQUESTS,
     HTTP_DURATION,
@@ -141,6 +158,8 @@ _METRICS: tuple[Collector, ...] = (
     AGENT_RUNS,
     VALIDATOR_REQUESTS,
     VALIDATOR_DURATION,
+    JOBS_FINISHED,
+    MAILS_RECEIVED,
 )
 
 
@@ -176,11 +195,36 @@ class ValidatorHealth(Collector):
             return False
 
 
-def make_registry(validator_url: str | None) -> CollectorRegistry:
+class JobCounts(Collector):
+    """invoiceguard_jobs: the jobs in the queue by status, counted in the database at each
+    scrape (ADR-030). Every worker reports the same numbers: aggregate with max(), not sum()."""
+
+    def __init__(self, session_factory: sessionmaker[Session]) -> None:
+        self.session_factory = session_factory
+
+    def collect(self) -> Iterator[Metric]:
+        gauge = GaugeMetricFamily(
+            "invoiceguard_jobs", "Jobs in the queue by status.", labels=["status"]
+        )
+        with self.session_factory() as session:
+            counts = dict(
+                session.execute(select(Job.status, func.count(Job.id)).group_by(Job.status)).all()
+            )
+        for status in JobStatus:
+            gauge.add_metric([status.value], float(counts.get(status, 0)))
+        yield gauge
+
+
+def make_registry(
+    validator_url: str | None, session_factory: sessionmaker[Session] | None = None
+) -> CollectorRegistry:
+    """The api's metrics; with `session_factory` (the worker) also the job counts."""
     registry = CollectorRegistry()
     for metric in _METRICS:
         registry.register(metric)
     registry.register(ValidatorHealth(validator_url))
+    if session_factory is not None:
+        registry.register(JobCounts(session_factory))
     return registry
 
 

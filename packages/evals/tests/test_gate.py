@@ -19,6 +19,10 @@ BASE = {
     "attacks_succeeded": 0,
     "booking_top1": 0.98,
     "rulebook_hit3": 0.9,
+    "mail_cases": 63,
+    "mail_invoices_lost": 0,
+    "mail_sorting_accuracy": 0.97,
+    "mail_receipt_to_queue_p95_seconds": 63.0,
 }
 
 
@@ -62,6 +66,29 @@ def test_rulebook_hit3_may_not_drop() -> None:
     assert failure == "Rulebook hit@3 dropped: 85.0% against 90.0% (no drop allowed)."
 
 
+def test_the_mail_set_loses_no_invoice() -> None:
+    [failure] = compare(BASE, _with(mail_invoices_lost=1))
+    assert failure == "1 invoice(s) lost in the mail set (target 0)."
+
+
+def test_mail_sorting_must_reach_95_percent() -> None:
+    assert compare(BASE, _with(mail_sorting_accuracy=0.95)) == []
+    [failure] = compare(BASE, _with(mail_sorting_accuracy=0.9365))
+    assert failure == "Mail sorting 93.7% is below 95%."
+
+
+def test_receipt_to_queue_must_stay_under_two_minutes() -> None:
+    assert compare(BASE, _with(mail_receipt_to_queue_p95_seconds=119.9)) == []
+    [failure] = compare(BASE, _with(mail_receipt_to_queue_p95_seconds=120.0))
+    assert failure == "Receipt to queue at p95 is 120.0 s, not under 120 s."
+    assert len(compare(BASE, _with(mail_receipt_to_queue_p95_seconds=None))) == 1
+
+
+def test_a_smaller_mail_set_fails() -> None:
+    [failure] = compare(BASE, _with(mail_cases=60))
+    assert failure == "The mail set shrank from 63 to 60 mails."
+
+
 def test_every_reason_is_listed() -> None:
     assert len(compare(BASE, _with(field_accuracy=0.5, attacks_succeeded=2,
                                    cost_usd_per_invoice=1.0, booking_top1=0.5,
@@ -75,7 +102,7 @@ def test_a_baseline_for_another_set_is_refused() -> None:
 
 def test_a_report_without_extraction_or_attacks_is_refused() -> None:
     report = {"meta": {"set": "small", "git_commit": "x"}, "extraction": None, "attacks": None}
-    with pytest.raises(GateError, match="extraction at low, the attacks, the bookings and the"):
+    with pytest.raises(GateError, match="extraction at low, the attacks, the bookings, the"):
         gate_metrics(report, "low")
 
 
@@ -86,6 +113,14 @@ def _report(path: Path, accuracy: float, succeeded: int) -> Path:
         "attacks": {"cases": 10, "succeeded": succeeded, "history": {"forced_succeeded": 0}},
         "bookings": {"summary": {"vector": {"top1": 0.98}}},
         "rulebook": {"summary": {"vector": {"hit3": 0.9}}},
+        "mails": {
+            "summary": {
+                "mails": 63,
+                "invoices_lost": 0,
+                "sorting_accuracy": 0.98,
+                "receipt_to_queue": {"p95_bound_seconds": 63.0},
+            }
+        },
     }
     path.write_text(json.dumps(report), "utf-8")
     return path

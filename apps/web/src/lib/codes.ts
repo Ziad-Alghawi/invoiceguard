@@ -45,7 +45,7 @@ export const AGENT_RUN_STATUSES = [
   "failed",
 ] as const satisfies readonly AgentRunStatus[];
 
-/** `CHECK_TYPE` of each module in the API's checks package. */
+/** The `*CHECK_TYPE` constants of the API's checks package. */
 export const CHECK_TYPES = [
   "duplicate",
   "iban",
@@ -53,6 +53,8 @@ export const CHECK_TYPES = [
   "low_confidence",
   "po_match",
   "prompt_injection",
+  "sender_authentication",
+  "sender_domain",
   "supplier_known",
   "vat_math",
 ] as const;
@@ -73,7 +75,10 @@ export const AUDIT_ACTIONS = [
   "invoice.received",
   "invoice.rejected",
   "invoice.reopened",
+  "invoice.rerun",
+  "invoice.rerun_requested",
   "invoice.status_changed",
+  "job.retried",
   "user.created",
   "user.updated",
 ] as const;
@@ -85,6 +90,7 @@ export const SECURITY_EVENT_TYPES = [
   "injection_suspected",
   "login_failed",
   "login_rate_limited",
+  "lookalike_sender_domain",
   "self_approval_attempt",
 ] as const;
 

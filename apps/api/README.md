@@ -12,6 +12,7 @@ uv run invoiceguard-seed        # optional: German demo master data, safe to run
 uv run invoiceguard-seed-user   # login user from INVOICEGUARD_SEED_USER_* (see below)
 uv run invoiceguard-index       # booking history, vectors (ADR-020) and the rulebook; embeds the rest with a key
 uv run uvicorn --factory invoiceguard_api.main:create_app --reload
+uv run invoiceguard-worker      # runs the jobs the api adds (ADR-030); in a second terminal
 ```
 
 Logs are JSON, one object per line. OpenAPI docs: http://localhost:8000/docs.
@@ -25,10 +26,11 @@ Everything except `/health`, `/ready` and `/auth/login` needs a login (`401` wit
 | `GET /ready` | Readiness: the database answers (`503` with `{"status": "unavailable"}` if not). |
 | `POST /auth/login` | JSON `{"email", "password"}`. Sets the session cookie `invoiceguard_session` and returns the user; `401` for wrong credentials, `429` with `Retry-After` while the account is locked. |
 | `POST /auth/logout` | Ends the session on the server and clears the cookie (`204`). |
-| `POST /invoices` | Multipart upload (`file`) of an XRechnung/ZUGFeRD XML or PDF. Stores the file, creates the invoice with status `received`, writes an audit event (actor: the user), schedules processing and returns `202` with a `Location` header. |
+| `POST /invoices` | Multipart upload (`file`) of an XRechnung/ZUGFeRD XML or PDF. Stores the file, creates the invoice with status `received`, writes an audit event (actor: the user), adds its processing job in the same transaction (ADR-030) and returns `202` with a `Location` header. |
 | `GET /invoices` | Invoices with `supplier` (BT-27), `gross_total` (BT-112), `currency` (BT-5) and `due_date` (BT-9), newest first or `sort=due_date` / `-due_date` (undated last) (`limit` 1-200, default 50; `offset`; repeat `status` to filter, for example `?status=ready&status=blocked`). The `X-Total-Count` header holds the number of matches. |
 | `GET /invoices/{id}` | One invoice with its `status`, `status_reason`, `fields` (code, name, line, value, source, confidence, `low_confidence`, evidence), `checks` (type, status, message, evidence; worst first), `file_url`, and `llm_calls` / `llm_cost_usd` (LLM calls for this invoice and their cost in USD), or `404`. Poll this after an upload while the status is `received` or `processing`, and also `awaiting_extraction` when LLM extraction is configured (then it is only a step before extraction). |
 | `GET /invoices/{id}/file` | The uploaded file as a download (`Content-Disposition: attachment`, `nosniff`). |
+| `GET /invoices/{id}/archive` | The archive record as a ZIP (ADR-032): the file as received, the mail it came with, every validation report and `record.json` (SHA-256, receipt time, source, retention date per file, §147 AO). |
 | `GET /invoices/{id}/locations` | Where each field value is printed in the PDF (ADR-029): per field `located`, `method` (`text`, or `evidence` for LLM fields) and `boxes` (page and box in page fractions, origin top left); `pdf: false` for XML invoices. Found by code in the text layer, no model call. |
 | `GET /invoices/{id}/view` | The invoice's e-invoice XML (XML or ZUGFeRD PDF) as the KoSIT XRechnung visualization, static HTML under a sandbox CSP (ADR-029); `lang=de\|en`, `highlight=BT-84` and `line` mark a term. `404` without XML, `503` when the visualization is not reachable. |
 | `GET /auth/me` | The logged-in user with their `role` (`reviewer` or `approver`). |
@@ -37,7 +39,13 @@ Everything except `/health`, `/ready` and `/auth/login` needs a login (`401` wit
 | `POST /invoices/{id}/override` | JSON `{"reason": "..."}`. Any user requests the override of a `blocked` invoice: `override_requested`. Otherwise `409`. |
 | `POST /invoices/{id}/override/confirm` | JSON `{"reason": "..."}`. An approver who did not request it confirms: `approved`. `403` for a reviewer or the requester, `409` unless `override_requested`. |
 | `POST /invoices/{id}/override/decline` | JSON `{"reason": "..."}`. Same rules; the invoice is `blocked` again. |
+| `POST /invoices/{id}/rerun` | Approvers only (`403` otherwise): run an invoice again whose KoSIT check was skipped (`ready` or `blocked`) or that `failed`, for example after a failed extraction; `409` for others or while one is queued. Returns `202`; a worker clears fields and results and reads and checks it again (ADR-030). |
 | `GET /invoices/{id}/audit` | The invoice's audit history, oldest first: upload, status changes, override steps, decision (who, when, status before and after, reason). |
+| `GET /jobs` | Approvers only: jobs of the queue (ADR-030), newest first, `status` default `failed` (repeat to filter), with `kind`, `invoice_id`, `attempts`, `max_attempts`, `last_error`; `limit`, `offset`, `X-Total-Count`. |
+| `POST /jobs/{id}/retry` | Approvers only: queue a `failed` job again with fresh attempts (audit `job.retried`); `409` when it is not failed or one of its kind is open for the invoice. |
+| `GET /mails` | Received mails (ADR-031), newest first, with source, status, sender, subject and `attachments` (file name, type, size, `outcome`: `invoice`, `duplicate`, `not_invoice`, `too_large`, `refused`, and the `invoice_id`); `limit`, `offset`, `X-Total-Count`. |
+| `GET /mails/{id}` | One mail with its type (`mail_type`: `invoice`, `reminder`, `order_confirmation`, `question`, `other`, or null until sorted; `type_source` `rule` or `model`), its plain text (`body_text`), Reply-To, Message-ID and `injection_findings`. |
+| `GET /mails/samples`, `POST /mails/samples/{name}` | With `INVOICEGUARD_MAIL_SAMPLES=true` (the demo): the packaged sample mails, and "send sample mail", which injects one (with a new Message-ID and Date) through the inbox code; `404` when off, `429` over `INVOICEGUARD_UPLOAD_MAX_PER_HOUR`. |
 | `GET /security-events` | Approvers only (others `403`, which is logged too): the security log, newest first, with `type` (repeat to filter), `severity`, `invoice_id`, `user_id`, `user_email` and `details`; `limit` 1-200, `offset`, `X-Total-Count`. |
 
 Upload rules:
@@ -70,7 +78,8 @@ are stored as Argon2id hashes.
 - Audit actions: `auth.login`, `auth.logout`, `auth.login_failed` (reason `wrong_password`, `unknown_email` or
   `locked`), `auth.locked`, `user.created`, `user.updated`, `invoice.received`, `invoice.status_changed`,
   `invoice.override_requested`, `invoice.override_confirmed`, `invoice.override_declined`, `invoice.approved`,
-  `invoice.rejected` (`invoice.override` in rows from before R2-3).
+  `invoice.rejected`, `invoice.reopened`, `invoice.rerun_requested`, `invoice.rerun`, `job.retried`
+  (`invoice.override` in rows from before R2-3).
 - Security events (`security_events`, append-only by a trigger, R2-4): `login_failed` (low; reason `unknown_email`,
   `wrong_password` or `locked`), `account_locked` (medium), `forbidden` (medium: a role check refused the request),
   `self_approval_attempt` (high: the requester tried to decide their own override), `injection_suspected` (high:
@@ -78,8 +87,9 @@ are stored as Argon2id hashes.
   from one address, R4-2). Never a password or a client address.
 
 ## Processing
-After the upload, a background task ([processing.py](src/invoiceguard_api/processing.py), ADR-007) runs the
-invoice's LangGraph thread ([ADR-015](../../docs/decisions/ADR-015-processing-graph-approval-interrupt.md)): it
+After the upload, a worker ([worker.py](src/invoiceguard_api/worker.py),
+[ADR-030](../../docs/decisions/ADR-030-postgres-job-queue-and-worker.md)) takes its job from the `jobs` table and
+runs the invoice's LangGraph thread ([processing.py](src/invoiceguard_api/processing.py)) ([ADR-015](../../docs/decisions/ADR-015-processing-graph-approval-interrupt.md)): it
 reads the file, validates the XML with KoSIT, stores the fields and runs the checks:
 
 ```
@@ -97,8 +107,11 @@ awaiting_extraction → processing → ready / blocked / failed     LLM extracti
   check types).
 - Steps are safe to run twice: claiming is a conditional update, and fields and check results are replaced in the
   same transaction that sets the final status. An error anywhere rolls all of it back and ends in `failed`.
-- On startup, invoices left in `processing` are reset to `received`, and all `received` invoices are processed again;
-  with an API key, all `awaiting_extraction` invoices are extracted. This assumes one API process (ADR-007).
+- Jobs: `process`, then the follow-ups `extract` (a PDF without XML, with a key), `embed` and, for a blocked
+  invoice, `investigate`. A failed attempt is retried after 30 s, then 60 s; after the third it is `failed` and
+  listed for approvers (`GET /jobs`). An extraction over the daily budget waits until midnight UTC.
+- When a worker starts, invoices left in `processing` (lock free) are reset to `received` and get a processing job,
+  and with an API key all `awaiting_extraction` invoices get an extraction job. Several workers are safe.
 - The graph: `read` or `extract` → `checks` → `review` → `decide`. Every run ends paused at `review` with
   `interrupt()`; approve and reject resume it, and `decide` writes the decision and its audit rows in one
   transaction. Thread ID = invoice ID; checkpoints are in the `langgraph` schema (migration 0007). Each run and each

@@ -18,7 +18,7 @@ from pydantic import SecretStr
 
 from invoiceguard_api.llm import FilePart, LLMError, TextPart
 from invoiceguard_api.llm.litellm_client import LiteLLMClient
-from invoiceguard_api.main import make_extractor
+from invoiceguard_api.services import make_extractor
 from invoiceguard_api.settings import Settings
 
 PDF = b"%PDF-1.7 test"

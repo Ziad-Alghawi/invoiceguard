@@ -12,13 +12,16 @@ import {
   investigate,
   reject,
   requestOverride,
+  rerunInvoice,
 } from "@/app/actions";
+import { ActionButton } from "@/components/action-button";
 import { AuditHistory } from "@/components/audit-history";
 import { CheckList } from "@/components/check-list";
 import { DecisionPanel } from "@/components/decision-panel";
 import { FieldsTable } from "@/components/fields-table";
 import { InvoiceDocument } from "@/components/invoice-document";
 import { InvoiceShortcuts } from "@/components/invoice-shortcuts";
+import { MailSource } from "@/components/mail-source";
 import { SelectionProvider } from "@/components/review-selection";
 import { InvestigationPanel } from "@/components/investigation-panel";
 import { StatusBadge } from "@/components/status-badge";
@@ -135,6 +138,13 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
               >
                 {t("download")}
               </a>
+              <span aria-hidden="true">·</span>
+              <a
+                href={`/invoices/${invoice.id}/archive`}
+                className="underline underline-offset-4"
+              >
+                {t("archive")}
+              </a>
               {invoice.llm_calls > 0 && (
                 <>
                   <span aria-hidden="true">·</span>
@@ -147,7 +157,24 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
                 </>
               )}
             </p>
+            {user.role === "approver" && invoice.can_rerun && (
+              <div className="flex flex-col gap-1 pt-2">
+                <p className="text-sm text-muted-foreground">
+                  {t("rerunHint")}
+                </p>
+                <ActionButton
+                  action={rerunInvoice.bind(null, invoice.id)}
+                  label={t("rerun")}
+                  pendingLabel={t("rerunning")}
+                />
+              </div>
+            )}
           </div>
+          {invoice.mail && (
+            <Section title={t("source")}>
+              <MailSource mail={invoice.mail} />
+            </Section>
+          )}
           <Section title={t("checks")}>
             <CheckList checks={invoice.checks} />
           </Section>

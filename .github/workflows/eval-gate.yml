@@ -1,7 +1,8 @@
 # The eval gate (PLAN section 6, ADR-019): replays the recorded model replies, so it needs no key
 # and costs nothing. A small set on PRs that touch what the evals measure, the full set nightly.
 # It fails when field accuracy or booking top-1 (ADR-020) drops more than 2 points, rulebook hit@3
-# drops at all, any attack succeeds, or cost per invoice rises more than 25 % against
+# drops at all, any attack succeeds, the mail set loses an invoice, sorts below 95 % or takes
+# 2 minutes or more from receipt to queue (P2), or cost per invoice rises more than 25 % against
 # packages/evals/baselines/<set>.json; a changed prompt or schema fails replay until its live run
 # is recorded and committed. It also replays the model comparison (R4-6, ADR-026) and fails when
 # docs/evals/model-comparison.md differs from what its recordings give.
@@ -18,6 +19,8 @@ on:
       - apps/api/src/invoiceguard_api/processing.py
       - apps/api/src/invoiceguard_api/checks/**
       - apps/api/src/invoiceguard_api/injection.py
+      # The mail inbox, its sorting and sender checks (P2)
+      - apps/api/src/invoiceguard_api/inbox/**
       - apps/api/src/invoiceguard_api/seed.py
       - services/validator/**
       # Parsers
@@ -72,12 +75,23 @@ jobs:
           --health-interval 5s
           --health-timeout 3s
           --health-retries 10
+      # Test mail server with IMAP for the mail set (ADR-031); authentication is off.
+      mail:
+        image: greenmail/standalone:2.1.8@sha256:d556b8c7df01ba04a0e0f67dacab2c5f75a61207a51774e0654c179b83a671e1
+        env:
+          GREENMAIL_OPTS: -Dgreenmail.setup.test.smtp -Dgreenmail.setup.test.imap -Dgreenmail.hostname=0.0.0.0 -Dgreenmail.auth.disabled
+          JAVA_OPTS: -Djava.net.preferIPv4Stack=true -Xmx64m -XX:+UseSerialGC
+        ports:
+          - 3143:3143
     env:
       # Dropped and recreated by the run.
       INVOICEGUARD_EVAL_DATABASE_URL: postgresql+psycopg://invoiceguard:invoiceguard-ci@localhost:5432/invoiceguard_eval  # pragma: allowlist secret
       # The KoSIT result is part of the agent's case file, so the replay needs the validator the
       # replies were recorded with.
       INVOICEGUARD_EVAL_VALIDATOR_URL: http://localhost:8081/
+      # The mail set (P2) goes through IMAP, as the worker fetches mail.
+      INVOICEGUARD_EVAL_IMAP_HOST: 127.0.0.1
+      INVOICEGUARD_EVAL_IMAP_PORT: "3143"
       EVAL_SET: ${{ github.event_name == 'schedule' && 'full' || inputs.set || 'small' }}
     defaults:
       run:

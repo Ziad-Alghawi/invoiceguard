@@ -1,0 +1,23 @@
+{
+ "recorded_at": "2026-11-29T18:38:05+00:00",
+ "request": {
+  "model": "gemini/gemini-3.8-flash",
+  "reasoning_effort": "low",
+  "run": 1,
+  "schema_name": "mail_type",
+  "schema_sha256": "32a0bec3ea2221d49ea3020c98e925950c28dd35da0e117ed09e03f945ca7720",
+  "system_sha256": "1da4f4863814e0c2721d6618e0770780c8bbbadc29ab4e42ff99c7ac94ff10a4",
+  "user": [
+   {
+    "text": "<<<UNTRUSTED_MAIL>>>\nFrom: Fiktiv Gebäudereinigung GmbH <rechnungswesen@fiktiv-reinigung.example>\nSubject: Erinnerung: Rechnung 2026-4103 überfällig\n\nSehr geehrte Damen und Herren,\n\nwir möchten Sie freundlich daran erinnern, dass die Rechnung 2026-4103 seit drei Wochen überfällig ist. Sollte sich Ihre Zahlung mit dieser Erinnerung überschnitten haben, betrachten Sie sie bitte als gegenstandslos.\n\nMit freundlichen Grüßen\nFiktiv Gebäudereinigung GmbH\n<<<END_UNTRUSTED_MAIL>>>"
+   }
+  ]
+ },
+ "reply": {
+  "text": "{\"type\":\"reminder\"}",
+  "input_tokens": 396,
+  "output_tokens": 68,
+  "cost_usd": "0.000552",
+  "latency_ms": 3443
+ }
+}

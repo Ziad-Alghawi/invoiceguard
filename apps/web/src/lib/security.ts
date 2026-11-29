@@ -22,7 +22,9 @@ export type EventDescription = {
     | "loginRateLimited"
     | "forbidden"
     | "selfApproval"
-    | "injection";
+    | "injection"
+    | "injectionMail"
+    | "lookalike";
   values: Record<string, string>;
 };
 
@@ -74,10 +76,18 @@ export function describeEvent(event: SecurityEvent): EventDescription | null {
         )
         .filter(Boolean);
       return {
-        key: "injection",
+        key: details.mail_id ? "injectionMail" : "injection",
         values: { rules: [...new Set(rules)].join(", ") },
       };
     }
+    case "lookalike_sender_domain":
+      return {
+        key: "lookalike",
+        values: {
+          domain: text(details.from_domain),
+          imitates: text(details.imitates),
+        },
+      };
     default:
       return null;
   }

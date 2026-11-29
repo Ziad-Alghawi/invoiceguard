@@ -4,7 +4,9 @@
     "login": "Anmelden · InvoiceGuard",
     "upload": "Hochladen · InvoiceGuard",
     "security": "Sicherheitsereignisse · InvoiceGuard",
-    "notFound": "Nicht gefunden · InvoiceGuard"
+    "notFound": "Nicht gefunden · InvoiceGuard",
+    "mails": "Mails · InvoiceGuard",
+    "jobs": "Jobs · InvoiceGuard"
   },
   "Common": {
     "loading": "Wird geladen…",
@@ -54,7 +56,9 @@
     "upload": "Hochladen",
     "security": "Sicherheitsereignisse",
     "user": "{name} · {role}",
-    "logout": "Abmelden"
+    "logout": "Abmelden",
+    "mails": "Mails",
+    "jobs": "Jobs"
   },
   "Queue": {
     "title": "Rechnungseingang",
@@ -95,7 +99,12 @@
     "history": "Verlauf",
     "lowConfidence": "{count, plural, one {# Feld mit niedriger Konfidenz ist markiert} other {# Felder mit niedriger Konfidenz sind markiert}}: Vergleichen Sie sie mit dem Original.",
     "document": "Dokument",
-    "shortcutsHint": "Tasten: a freigeben, r ablehnen, Esc zurück, ? Hilfe"
+    "shortcutsHint": "Tasten: a freigeben, r ablehnen, Esc zurück, ? Hilfe",
+    "archive": "Archivdatensatz (ZIP)",
+    "rerun": "Erneut ausführen",
+    "rerunning": "Wird eingereiht…",
+    "rerunHint": "Die KoSIT-Prüfung wurde übersprungen oder die Verarbeitung ist fehlgeschlagen: erneut ausführen, sobald die Ursache behoben ist.",
+    "source": "Per Mail erhalten"
   },
   "Document": {
     "loading": "PDF wird geladen …",
@@ -247,7 +256,9 @@
       "loginRateLimited": "Zu viele fehlgeschlagene Anmeldungen von einer Adresse: {email}",
       "forbidden": "{method} {path} erfordert die Rolle {required} (Benutzer hat {role})",
       "selfApproval": "Versuch, den eigenen Antrag auf Ausnahmefreigabe zu entscheiden ({action})",
-      "injection": "Verdacht auf Prompt-Injection im Rechnungstext: {rules}"
+      "injection": "Verdacht auf Prompt-Injection im Rechnungstext: {rules}",
+      "injectionMail": "Verdacht auf Prompt-Injection im Text einer Mail: {rules}",
+      "lookalike": "Mail von {domain}, die die Domain {imitates} des Lieferanten nachahmt"
     }
   },
   "Audit": {
@@ -288,6 +299,8 @@
       "low_confidence": "Niedrige Konfidenz",
       "po_match": "Bestellabgleich",
       "prompt_injection": "Prompt-Injection",
+      "sender_authentication": "Absender-Authentifizierung (SPF, DKIM, DMARC)",
+      "sender_domain": "Absender-Domain",
       "supplier_known": "Bekannter Lieferant",
       "vat_math": "USt-Berechnung"
     },
@@ -326,11 +339,16 @@
         "received": "Eingegangen",
         "rejected": "Abgelehnt",
         "reopened": "Wieder geöffnet",
+        "rerun": "Erneut ausgeführt",
+        "rerun_requested": "Erneute Ausführung angefordert",
         "status_changed": "Status geändert"
       },
       "user": {
         "created": "Benutzer angelegt",
         "updated": "Benutzer geändert"
+      },
+      "job": {
+        "retried": "Job erneut eingereiht"
       }
     },
     "securityEvent": {
@@ -339,6 +357,7 @@
       "injection_suspected": "Verdacht auf Prompt-Injection",
       "login_failed": "Fehlgeschlagene Anmeldung",
       "login_rate_limited": "Anmeldelimit erreicht",
+      "lookalike_sender_domain": "Nachgeahmte Absender-Domain",
       "self_approval_attempt": "Versuchte Selbstfreigabe"
     },
     "field": {
@@ -372,9 +391,31 @@
       "failed_checks": "Fehlgeschlagene Prüfungen: {checks}.",
       "awaiting_extraction": "Das PDF hat kein eingebettetes E-Rechnungs-XML; es braucht die LLM-Extraktion.",
       "extraction_off": "Das PDF hat kein eingebettetes E-Rechnungs-XML, und die LLM-Extraktion ist aus: Es ist kein API-Schlüssel eingerichtet (INVOICEGUARD_LLM_API_KEY).",
-      "daily_budget": "Das tägliche LLM-Budget (INVOICEGUARD_LLM_DAILY_BUDGET_USD) ist aufgebraucht; das PDF wird nach dem nächsten Neustart der API an einem späteren Tag ausgelesen.",
-      "internal_error": "Die Verarbeitung ist mit einem internen Fehler abgebrochen; siehe die API-Logs.",
-      "restarted": "Zurückgesetzt, weil ein Neustart der API die Verarbeitung unterbrochen hat."
+      "daily_budget": "Das tägliche LLM-Budget (INVOICEGUARD_LLM_DAILY_BUDGET_USD) ist aufgebraucht; das PDF wird nach Mitternacht (UTC) ausgelesen.",
+      "internal_error": "Die Verarbeitung ist mit einem internen Fehler abgebrochen; siehe die Worker-Logs.",
+      "restarted": "Zurückgesetzt, weil ein angehaltener Worker oder ein fehlgeschlagener Versuch die Verarbeitung unterbrochen hat."
+    },
+    "mailType": {
+      "invoice": "Rechnung",
+      "reminder": "Zahlungserinnerung",
+      "order_confirmation": "Auftragsbestätigung",
+      "question": "Rückfrage",
+      "other": "Sonstiges"
+    },
+    "attachmentOutcome": {
+      "invoice": "neue Rechnung",
+      "duplicate": "bereits eine Rechnung",
+      "not_invoice": "keine Rechnung",
+      "too_large": "zu groß",
+      "refused": "abgelehnt"
+    },
+    "jobKind": {
+      "process": "Verarbeitung",
+      "extract": "LLM-Auslesung",
+      "embed": "Buchungsvektoren",
+      "investigate": "Ausnahme-Agent",
+      "rerun": "Erneut ausführen",
+      "sort_mail": "Mail-Einsortierung"
     }
   },
   "Shortcuts": {
@@ -386,5 +427,66 @@
     "help": "Diese Kürzel zeigen",
     "approve": "Freigeben (mit Rückfrage)",
     "reject": "Ablehnen: Grund eingeben"
+  },
+  "MailSource": {
+    "receivedBy": "Von {from}, erhalten {date}",
+    "subject": "Betreff: {subject}",
+    "authentication": "Absender-Authentifizierung",
+    "notReported": "nicht gemeldet",
+    "type": "Einsortiert als: {type}",
+    "openMail": "Mail öffnen",
+    "unknownSender": "unbekannter Absender",
+    "verdict": "{method}: {result}"
+  },
+  "Mails": {
+    "title": "Mails",
+    "introLatest": "Die neuesten {shown} von {total} Mails. Absender, Betreff und Text kommen von außen: mit Vorsicht lesen.",
+    "introAll": "Alle eingegangenen Mails, die neuesten zuerst. Absender, Betreff und Text kommen von außen: mit Vorsicht lesen.",
+    "empty": "Noch keine Mails.",
+    "received": "Eingang",
+    "type": "Art",
+    "mail": "Mail",
+    "invoices": "Rechnungen",
+    "unsorted": "nicht einsortiert",
+    "by": {
+      "rule": "per Regel",
+      "model": "durch das Modell"
+    },
+    "noSubject": "(kein Betreff)",
+    "unknownSender": "unbekannter Absender",
+    "none": "keine",
+    "invoiceLink": "Rechnung {number}",
+    "samplesTitle": "Beispiel-Mail senden",
+    "samplesIntro": "Diese Demo betreibt keinen Mailserver. Eine Beispiel-Mail durchläuft denselben Posteingangs-Code wie eine echte; ihre Rechnung erscheint in der Liste.",
+    "sample": "Beispiel-Mail",
+    "send": "Beispiel-Mail senden",
+    "sending": "Wird gesendet…",
+    "fromAt": "Von {from}, erhalten {date}",
+    "typeIs": "Art: {type}",
+    "status": {
+      "too_large": "Zu groß: nur die Kopfzeilen wurden gelesen.",
+      "unreadable": "Nicht als Mail lesbar."
+    },
+    "injection": "Verdacht auf Prompt-Injection im Text: {rules}",
+    "attachments": "Anhänge",
+    "openInvoice": "Rechnung öffnen",
+    "text": "Text",
+    "noText": "(kein Text)",
+    "back": "Zurück zu den Mails"
+  },
+  "Jobs": {
+    "title": "Fehlgeschlagene Jobs",
+    "intro": "Hintergrundarbeit, bei der jeder Versuch fehlgeschlagen ist. Ursache beheben, dann erneut ausführen.",
+    "forbidden": "Nur Freigeber sehen die Job-Warteschlange.",
+    "empty": "Keine fehlgeschlagenen Jobs.",
+    "failedAt": "Fehlgeschlagen",
+    "kind": "Job",
+    "error": "Letzter Fehler",
+    "actions": "Aktionen",
+    "attempts": "{attempts} von {max} Versuchen",
+    "openInvoice": "Rechnung öffnen",
+    "openMail": "Mail öffnen",
+    "retry": "Erneut ausführen",
+    "retrying": "Wird eingereiht…"
   }
 }

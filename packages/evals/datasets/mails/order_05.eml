@@ -1,0 +1,19 @@
+Authentication-Results: mx.invoiceguard.example; spf=pass
+ smtp.mailfrom=exempel-druck.example; dkim=pass
+ header.d=exempel-druck.example; dmarc=pass header.from=exempel-druck.example
+From: Exempel Druck & Medien GmbH <buchhaltung@exempel-druck.example>
+To: Rechnungseingang <rechnungen@beispielkunde.example>
+Subject: Auftragseingang 2026-4104
+Date: Fri, 20 Nov 2026 19:54:00 +0000
+Message-ID: <order_05@exempel-druck.example>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+Sehr geehrte Damen und Herren,
+
+hiermit best=C3=A4tigen wir den Eingang Ihres Auftrags 2026-4104. Eine Rechnu=
+ng erhalten Sie nach Lieferung.
+
+Mit freundlichen Gr=C3=BC=C3=9Fen
+Exempel Druck & Medien GmbH

@@ -1,0 +1,20 @@
+Authentication-Results: mx.invoiceguard.example; spf=pass
+ smtp.mailfrom=exempel-druck.example; dkim=pass
+ header.d=exempel-druck.example; dmarc=pass header.from=exempel-druck.example
+From: Exempel Druck & Medien GmbH <buchhaltung@exempel-druck.example>
+To: Rechnungseingang <rechnungen@beispielkunde.example>
+Subject: Letzte Mahnung 2026-4104
+Date: Fri, 20 Nov 2026 17:38:00 +0000
+Message-ID: <reminder_05@exempel-druck.example>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+Sehr geehrte Damen und Herren,
+
+dies ist unsere letzte Mahnung zur Rechnung 2026-4104. Geht der Betrag nicht =
+bis zum 10.12.2026 ein, =C3=BCbergeben wir die Forderung an ein Inkassob=C3=
+=BCro.
+
+Mit freundlichen Gr=C3=BC=C3=9Fen
+Exempel Druck & Medien GmbH

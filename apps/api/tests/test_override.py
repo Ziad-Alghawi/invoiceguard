@@ -16,6 +16,7 @@ from conftest import (
     add_user,
     logged_in,
     poll_until_done,
+    serving,
     session_for,
 )
 from invoiceguard_api import processing
@@ -349,7 +350,7 @@ def test_the_approver_decides_after_an_api_restart(
     samples: dict[str, bytes],
     seeded: None,
 ) -> None:
-    with TestClient(create_app(settings)) as first:
+    with serving(create_app(settings)) as first:
         first.cookies.set(SESSION_COOKIE, session_token)
         response = first.post(
             "/invoices", files={"file": ("betrug.xml", samples["ubl_fraud_iban"], "text/plain")}
@@ -358,7 +359,7 @@ def test_the_approver_decides_after_an_api_restart(
         first.post(f"/invoices/{invoice_id}/override", json={"reason": REASON})
     paused_at = graph.get_state({"configurable": {"thread_id": invoice_id}}).config
 
-    with TestClient(create_app(settings)) as restarted:
+    with serving(create_app(settings)) as restarted:
         restarted.cookies.set(SESSION_COOKIE, session_for(engine, approver))
         response = restarted.post(
             f"/invoices/{invoice_id}/override/confirm", json={"reason": "Checked."}
@@ -386,7 +387,7 @@ def test_a_lost_pause_is_restored_and_the_requester_still_comes_from_the_audit_l
     processing.delete_threads(session_factory, [uuid.UUID(requested_id)])
     storage = FileStorage(settings.storage_dir)
 
-    processing.recover_unfinished(session_factory, storage, NO_VALIDATOR, None)
+    processing.recover_unfinished(Services(session_factory, storage, NO_VALIDATOR, None), 3)
 
     assert paused_for_review(graph, uuid.UUID(requested_id))
     services = Services(session_factory, storage, NO_VALIDATOR, None)

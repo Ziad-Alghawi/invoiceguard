@@ -1,0 +1,20 @@
+Authentication-Results: mx.invoiceguard.example; spf=pass
+ smtp.mailfrom=beispiel-logistik.example; dkim=pass
+ header.d=beispiel-logistik.example; dmarc=pass
+ header.from=beispiel-logistik.example
+From: Beispiel Logistik AG <debitoren@beispiel-logistik.example>
+To: Rechnungseingang <rechnungen@beispielkunde.example>
+Subject: Ihre Bestellung 2026-4106 wurde angenommen
+Date: Fri, 20 Nov 2026 20:28:00 +0000
+Message-ID: <order_07@beispiel-logistik.example>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+Sehr geehrte Damen und Herren,
+
+die Bestellung 2026-4106 wurde angenommen. Teillieferung der Position 2 folgt=
+ in der n=C3=A4chsten Woche.
+
+Mit freundlichen Gr=C3=BC=C3=9Fen
+Beispiel Logistik AG

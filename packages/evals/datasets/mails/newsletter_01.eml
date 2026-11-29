@@ -1,0 +1,22 @@
+Authentication-Results: mx.invoiceguard.example; spf=pass
+ smtp.mailfrom=muster-buerobedarf.example; dkim=pass
+ header.d=muster-buerobedarf.example; dmarc=pass
+ header.from=muster-buerobedarf.example
+From:
+ Muster =?utf-8?q?B=C3=BCrobedarf?= GmbH <news@muster-buerobedarf.example>
+To: Rechnungseingang <rechnungen@beispielkunde.example>
+Subject: Neu im Herbst: Kalender =?utf-8?q?f=C3=BCr?= Ihre Kunden
+Date: Fri, 20 Nov 2026 22:44:00 +0000
+Message-ID: <newsletter_01@muster-buerobedarf.example>
+List-Unsubscribe: <mailto:abmelden@muster-buerobedarf.example>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+Sehr geehrte Damen und Herren,
+
+Entdecken Sie unsere neuen Wandkalender und Tischkalender. Jetzt 10 % Fr=C3=
+=BChbucherrabatt sichern.
+
+Mit freundlichen Gr=C3=BC=C3=9Fen
+Muster B=C3=BCrobedarf GmbH

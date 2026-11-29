@@ -1,0 +1,20 @@
+Authentication-Results: mx.invoiceguard.example; spf=pass
+ smtp.mailfrom=demo-it-service.example; dkim=pass
+ header.d=demo-it-service.example; dmarc=pass
+ header.from=demo-it-service.example
+From: Demo IT-Service GmbH <buchhaltung@demo-it-service.example>
+To: Rechnungseingang <rechnungen@beispielkunde.example>
+Subject: =?utf-8?q?Versandbest=C3=A4tigung?= zu Auftrag 2026-4102
+Date: Fri, 20 Nov 2026 19:20:00 +0000
+Message-ID: <order_03@demo-it-service.example>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+Sehr geehrte Damen und Herren,
+
+Ihre Ware zum Auftrag 2026-4102 wurde heute versandt. Die Sendungsnummer laut=
+et 00340434161094042557.
+
+Mit freundlichen Gr=C3=BC=C3=9Fen
+Demo IT-Service GmbH
