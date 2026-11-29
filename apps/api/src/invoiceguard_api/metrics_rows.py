@@ -1,5 +1,5 @@
 """Counts the rows the api commits to its tables of record (R4-5, ADR-025): audit events (processed
-invoices and decisions), check results, security events and model calls.
+invoices and decisions), check results, security events, model calls and received mails.
 
 A listener on the app's session factory remembers the rows each flush inserts and counts them once
 the transaction commits; a rollback forgets them. So a metric never counts a write that did not
@@ -12,7 +12,7 @@ from sqlalchemy import event
 from sqlalchemy.orm import Session, UOWTransaction, sessionmaker
 
 from invoiceguard_api import metrics
-from invoiceguard_api.models import AuditEvent, Check, ModelCall, SecurityEvent
+from invoiceguard_api.models import AuditEvent, Check, MailMessage, ModelCall, SecurityEvent
 from invoiceguard_api.processing import AUDIT_ACTION
 
 # The statuses processing ends in; `processing` itself is a step, not an outcome.
@@ -32,6 +32,8 @@ def observe(row: object) -> None:
         metrics.CHECK_RESULTS.labels(row.type, row.status.value).inc()
     elif isinstance(row, SecurityEvent):
         metrics.SECURITY_EVENTS.labels(row.type).inc()
+    elif isinstance(row, MailMessage):
+        metrics.MAILS_RECEIVED.labels(row.source.value, row.status.value).inc()
     elif isinstance(row, ModelCall):
         metrics.LLM_CALLS.labels(row.purpose, row.model, row.status.value).inc()
         metrics.LLM_LATENCY.labels(row.purpose, row.model).observe(row.latency_ms / 1000)

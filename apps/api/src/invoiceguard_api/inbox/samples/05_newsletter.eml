@@ -1,0 +1,30 @@
+Authentication-Results: mx.invoiceguard.example; spf=pass
+ smtp.mailfrom=exempel-druck.example; dkim=pass
+ header.d=exempel-druck.example; dmarc=pass header.from=exempel-druck.example
+From: Exempel Druck & Medien <news@exempel-druck.example>
+To: Rechnungseingang <rechnungen@beispielkunde.example>
+Subject: Neu im Herbst: Kalender und Mailings =?utf-8?q?f=C3=BCr?= Ihre Kunden
+Date: Fri, 20 Nov 2026 09:25:00 +0000
+Message-ID: <05_newsletter@exempel-druck.example>
+List-Unsubscribe: <mailto:abmelden@exempel-druck.example>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="=_invoiceguard_005_="
+
+--=_invoiceguard_005_=
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 8bit
+
+Entdecken Sie unsere Herbstangebote für Kalender, Karten und Mailings.
+
+Sie erhalten diese Nachricht, weil Sie unseren Newsletter abonniert haben.
+
+--=_invoiceguard_005_=
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<html><body><p>Entdecken Sie unsere Herbstangebote f=C3=BCr Kalender, Karten =
+und Mailings.</p><p>Sie erhalten diese Nachricht, weil Sie unseren Newsletter=
+ abonniert haben.</p></body></html>
+
+--=_invoiceguard_005_=--

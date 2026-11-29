@@ -72,6 +72,7 @@ filterwarnings = [
 ]
 markers = [
     "kosit: needs the running KoSIT validator (INVOICEGUARD_TEST_VALIDATOR_URL / _VISUALIZATION_URL)",
+    "imap: needs the test mail server, GreenMail (INVOICEGUARD_TEST_IMAP_HOST / _PORT)",
 ]
 
 [tool.coverage.run]

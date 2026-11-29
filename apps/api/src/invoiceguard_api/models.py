@@ -169,6 +169,10 @@ class Invoice(Base):
     # The DATEV export that contains the invoice (ADR-013); null until it is exported, and an
     # exported invoice is never exported again.
     datev_export_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("datev_exports.id"))
+    # The mail it came with (ADR-031); null for an upload.
+    mail_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("mail_messages.id", ondelete="SET NULL")
+    )
     created_at: Mapped[datetime] = _created_at()
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
@@ -180,6 +184,7 @@ class Invoice(Base):
     __table_args__ = (
         Index("ix_invoices_created_at", "created_at"),
         Index("ix_invoices_datev_export_id", "datev_export_id"),
+        Index("ix_invoices_mail_id", "mail_id"),
     )
 
 
@@ -768,4 +773,114 @@ class Job(Base):
             unique=True,
             postgresql_where=text(OPEN_JOB),
         ),
+    )
+
+
+class MailSource(enum.StrEnum):
+    """How a mail reached the inbox (ADR-031)."""
+
+    # Fetched from the configured IMAP mailbox.
+    IMAP = "imap"
+    # A packaged sample, injected by "send sample mail" (the demo has no mail server).
+    SAMPLE = "sample"
+
+
+class MailStatus(enum.StrEnum):
+    # Stored with its text and attachments.
+    RECEIVED = "received"
+    # Larger than INVOICEGUARD_MAIL_MAX_BYTES: only its headers were read, nothing else.
+    TOO_LARGE = "too_large"
+    # Not readable as a mail at all.
+    UNREADABLE = "unreadable"
+
+
+class AttachmentOutcome(enum.StrEnum):
+    """What became of one attachment (ADR-031)."""
+
+    # A new invoice, through the upload path.
+    INVOICE = "invoice"
+    # The same file (SHA-256) is already an invoice; linked to it.
+    DUPLICATE = "duplicate"
+    # Not an XML or PDF whose extension and content agree.
+    NOT_INVOICE = "not_invoice"
+    # Larger than INVOICEGUARD_MAX_UPLOAD_BYTES.
+    TOO_LARGE = "too_large"
+    # Refused by a rule: demo mode and a PDF without e-invoice XML, or too many attachments.
+    REFUSED = "refused"
+
+
+class MailMessage(Base):
+    """One received mail (ADR-031). Its headers and text are untrusted data: shown as text,
+    scanned for prompt injections, never followed (links) and never put in a system prompt.
+    The raw message is kept in the file storage under its SHA-256.
+    """
+
+    __tablename__ = "mail_messages"
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    source: Mapped[MailSource] = mapped_column(_str_enum(MailSource, "mail_source"))
+    status: Mapped[MailStatus] = mapped_column(_str_enum(MailStatus, "mail_status"))
+    # Of the raw message; the same message twice is stored once.
+    sha256: Mapped[str] = mapped_column(String(64), unique=True)
+    size_bytes: Mapped[int] = mapped_column(Integer)
+    # Relative to the storage root; null when only the headers were read (too large).
+    storage_path: Mapped[str | None] = mapped_column(String(255))
+    # The headers as sent, cut to their column sizes; the sender can write anything here.
+    message_id: Mapped[str | None] = mapped_column(String(255))
+    from_address: Mapped[str | None] = mapped_column(String(320))
+    # The From address's domain, lower case: what the sender checks compare (ADR-031).
+    from_domain: Mapped[str | None] = mapped_column(String(255))
+    from_name: Mapped[str | None] = mapped_column(String(255))
+    reply_to: Mapped[str | None] = mapped_column(String(320))
+    subject: Mapped[str | None] = mapped_column(Text)
+    # The Date header; null when missing or not a date.
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # When we received it: the start of the receipt-to-queue time and of the archive record.
+    received_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    # The plain text (from text/plain, or text/html without its markup), cut to a limit.
+    body_text: Mapped[str | None] = mapped_column(Text)
+    # The prompt-injection scan of subject and text (R2-4): the findings, empty when none.
+    injection_findings: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list)
+    created_at: Mapped[datetime] = _created_at()
+
+    attachments: Mapped[list["MailAttachment"]] = relationship(
+        back_populates="mail", order_by="MailAttachment.position", cascade="all, delete-orphan"
+    )
+
+    __table_args__ = (Index("ix_mail_messages_received_at", "received_at"),)
+
+
+class MailAttachment(Base):
+    """One attachment of a mail and what became of it; the bytes are in the raw message, and
+    an invoice's file in the storage like an upload's."""
+
+    __tablename__ = "mail_attachments"
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    mail_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mail_messages.id", ondelete="CASCADE"))
+    # 1-based, in the order of the message.
+    position: Mapped[int] = mapped_column(Integer)
+    # The sender's file name, for display only (never a path).
+    filename: Mapped[str] = mapped_column(String(255))
+    content_type: Mapped[str] = mapped_column(String(100))
+    size_bytes: Mapped[int] = mapped_column(Integer)
+    sha256: Mapped[str] = mapped_column(String(64))
+    outcome: Mapped[AttachmentOutcome] = mapped_column(
+        _str_enum(AttachmentOutcome, "attachment_outcome")
+    )
+    # The invoice it became, or the existing one it duplicates; null otherwise. Kept when the
+    # demo reset deletes invoices.
+    invoice_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("invoices.id", ondelete="SET NULL")
+    )
+    # Why it is not an invoice, for people.
+    detail: Mapped[str | None] = mapped_column(Text)
+
+    mail: Mapped[MailMessage] = relationship(back_populates="attachments")
+
+    __table_args__ = (
+        UniqueConstraint("mail_id", "position"),
+        Index("ix_mail_attachments_invoice_id", "invoice_id"),
     )

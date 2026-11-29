@@ -3,8 +3,8 @@
 Run it with `invoiceguard-worker`, from the api image, as its own process (a Compose service, a
 Kubernetes Deployment); several workers may run at once. On start it recovers what a stopped
 process left behind (`recover_unfinished`). In its loop it touches a heartbeat file (liveness),
-gives up the leases of jobs whose worker stopped, and runs the next due job; idle, it waits
-`worker_poll_seconds`.
+polls the mailbox when one is configured (ADR-031), takes back the jobs of stopped workers, and
+runs the next due job; idle, it waits `worker_poll_seconds`.
 
 Each job kind has one handler. Handlers that read an invoice add its follow-up jobs: an
 extraction for a PDF that waits for one, then embedding and, for a blocked invoice, the
@@ -36,6 +36,7 @@ from invoiceguard_api.agent.service import (
     run_investigation,
 )
 from invoiceguard_api.booking.embedding import embed_invoice_lines
+from invoiceguard_api.inbox.imap import poll_mailbox
 from invoiceguard_api.jobs import ClaimedJob
 from invoiceguard_api.logging import configure_logging
 from invoiceguard_api.metrics import JOBS_FINISHED, make_registry
@@ -176,6 +177,8 @@ class Worker:
     poll_seconds: float
     handlers: dict[JobKind, Handler] = field(default_factory=lambda: dict(HANDLERS))
     worker_id: str = field(default_factory=_worker_id)
+    # time.monotonic() of the next mailbox poll; the first loop polls.
+    next_poll: float = 0.0
 
     def run_once(self) -> bool:
         """Claim and run one due job; False when none is due."""
@@ -210,6 +213,20 @@ class Worker:
         except Exception:
             logger.exception("Could not recover unfinished invoices on startup")
 
+    def poll_inbox(self) -> None:
+        """Fetch new mails when the inbox is configured and its interval has passed (ADR-031);
+        a failed poll (the mail server away) is logged and tried again next interval."""
+        settings = self.services.settings
+        if not settings.inbox_enabled or time.monotonic() < self.next_poll:
+            return
+        self.next_poll = time.monotonic() + settings.imap_poll_seconds
+        try:
+            poll_mailbox(self.services.session_factory, self.services.storage, settings)
+        except Exception:
+            logger.exception(
+                "Polling the mailbox failed; trying again in %ss", settings.imap_poll_seconds
+            )
+
     def run(self, stop: threading.Event, heartbeat: Callable[[], None] | None = None) -> None:
         """Recover, then run jobs until `stop` is set."""
         self.recover()
@@ -217,6 +234,7 @@ class Worker:
         while not stop.is_set():
             if heartbeat is not None:
                 heartbeat()
+            self.poll_inbox()
             try:
                 if time.monotonic() >= next_requeue:
                     if requeued := jobs.requeue_expired(self.services.session_factory):

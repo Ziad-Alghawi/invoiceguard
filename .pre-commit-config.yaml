@@ -5,10 +5,10 @@ repos:
     hooks:
       # The DATEV golden file is byte-exact (CRLF, Windows-1252); never rewrite it.
       - id: end-of-file-fixer
-        exclude: ^apps/api/tests/fixtures/datev/
+        exclude: ^apps/api/tests/fixtures/datev/|\.eml$
       - id: trailing-whitespace
         args: [--markdown-linebreak-ext=md]
-        exclude: ^apps/api/tests/fixtures/datev/
+        exclude: ^apps/api/tests/fixtures/datev/|\.eml$
       - id: check-added-large-files
 
   - repo: https://github.com/astral-sh/ruff-pre-commit

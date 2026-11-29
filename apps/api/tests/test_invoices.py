@@ -66,6 +66,7 @@ def test_upload_writes_audit_event(client: TestClient, db_session: Session) -> N
         "sha256": hashlib.sha256(PDF).hexdigest(),
         "size_bytes": len(PDF),
         "source_type": "pdf",
+        "source": "upload",
     }
 
 

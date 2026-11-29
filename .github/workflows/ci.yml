@@ -43,8 +43,18 @@ jobs:
           --health-interval 5s
           --health-timeout 3s
           --health-retries 10
+      # The IMAP tests (ADR-031) fetch from a real test mail server; authentication is off.
+      mail:
+        image: greenmail/standalone:2.1.8@sha256:d556b8c7df01ba04a0e0f67dacab2c5f75a61207a51774e0654c179b83a671e1
+        env:
+          GREENMAIL_OPTS: -Dgreenmail.setup.test.smtp -Dgreenmail.setup.test.imap -Dgreenmail.hostname=0.0.0.0 -Dgreenmail.auth.disabled
+          JAVA_OPTS: -Djava.net.preferIPv4Stack=true -Xmx64m -XX:+UseSerialGC
+        ports:
+          - 3143:3143
     env:
       INVOICEGUARD_TEST_DATABASE_URL: postgresql+psycopg://invoiceguard:invoiceguard-ci@localhost:5432/invoiceguard_test
+      INVOICEGUARD_TEST_IMAP_HOST: 127.0.0.1
+      INVOICEGUARD_TEST_IMAP_PORT: "3143"
     defaults:
       run:
         working-directory: apps/api
@@ -59,6 +69,13 @@ jobs:
       - run: uv run ruff check --output-format=github
       - run: uv run ruff format --check
       - run: uv run mypy
+      - name: Wait for the test mail server
+        run: |
+          for _ in $(seq 1 60); do
+            python3 -c "import imaplib; imaplib.IMAP4('127.0.0.1', 3143).logout()" 2>/dev/null && exit 0
+            sleep 1
+          done
+          echo "GreenMail did not start" && exit 1
       - run: uv run pytest
 
   mcp:

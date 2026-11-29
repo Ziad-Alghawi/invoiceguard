@@ -35,3 +35,4 @@ New ADRs start from the [template](ADR-000-template.md).
 | [ADR-028](ADR-028-scope-v2-incoming-invoice-desk.md) | Scope v2.0: an incoming-invoice desk | Accepted |
 | [ADR-029](ADR-029-document-viewer-and-xrechnung-visualization.md) | Document viewer, click-to-highlight and the XRechnung visualization in the validator's JVM | Accepted |
 | [ADR-030](ADR-030-postgres-job-queue-and-worker.md) | A PostgreSQL job queue and a worker process | Accepted |
+| [ADR-031](ADR-031-mail-inbox.md) | The mail inbox: IMAP polling in the worker, mails as untrusted data, samples on the demo | Accepted |

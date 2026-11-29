@@ -4,9 +4,10 @@ same transaction (ADR-030); a worker runs it. Every endpoint needs a logged-in u
 
 import hashlib
 import uuid
+from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
-from typing import Annotated, Any, BinaryIO, Literal
+from typing import Annotated, Any, BinaryIO, Literal, cast
 from urllib.parse import quote
 
 from fastapi import (
@@ -43,6 +44,7 @@ from invoiceguard_api.models import (
 )
 from invoiceguard_api.parsing import NoEmbeddedXml, ParseError, invoice_xml
 from invoiceguard_api.parsing.fields import DOCUMENT_TERMS, LINE_TERMS
+from invoiceguard_api.settings import Settings
 from invoiceguard_api.status_reasons import ReasonCode, reason_code
 from invoiceguard_api.storage import FileStorage
 from invoiceguard_api.visualization import Language, VisualizationUnavailable, make_static
@@ -188,11 +190,16 @@ def _read_limited(file: BinaryIO, max_bytes: int) -> bytes:
     while chunk := file.read(CHUNK_BYTES):
         size += len(chunk)
         if size > max_bytes:
-            raise HTTPException(
-                status.HTTP_413_CONTENT_TOO_LARGE, f"File is larger than {max_bytes} bytes."
-            )
+            raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, too_large_message(max_bytes))
         chunks.append(chunk)
     return b"".join(chunks)
+
+
+def too_large_message(max_bytes: int) -> str:
+    return f"File is larger than {max_bytes} bytes."
+
+
+UNSUPPORTED_MESSAGE = "Upload an XML or PDF invoice; the file extension must match its content."
 
 
 def add_received(
@@ -204,6 +211,7 @@ def add_received(
     *,
     actor: str,
     user_id: uuid.UUID | None = None,
+    mail_id: uuid.UUID | None = None,
 ) -> Invoice:
     """Store the file and add the invoice in status `received` with its audit event; the
     caller commits, after adding its processing job (or processing it itself, the demo reset)."""
@@ -216,7 +224,17 @@ def add_received(
         sha256=sha256,
         size_bytes=len(content),
         storage_path=storage.save(sha256, source_type.value, content),
+        mail_id=mail_id,
     )
+    details: dict[str, Any] = {
+        "filename": filename,
+        "sha256": sha256,
+        "size_bytes": len(content),
+        "source_type": source_type.value,
+        "source": "upload" if mail_id is None else "mail",
+    }
+    if mail_id is not None:
+        details["mail_id"] = str(mail_id)
     session.add(invoice)
     session.add(
         AuditEvent(
@@ -225,24 +243,92 @@ def add_received(
             action=RECEIVED_ACTION,
             entity_type="invoice",
             entity_id=str(invoice.id),
-            details={
-                "filename": filename,
-                "sha256": sha256,
-                "size_bytes": len(content),
-                "source_type": source_type.value,
-            },
+            details=details,
         )
     )
     return invoice
 
 
-def _duplicate(invoice_id: uuid.UUID) -> HTTPException:
-    detail = DuplicateDetail(message="This file was already uploaded.", invoice_id=invoice_id)
-    return HTTPException(status.HTTP_409_CONFLICT, detail.model_dump(mode="json"))
+RefusalReason = Literal["too_large", "unsupported", "needs_xml"]
+
+
+class FileRefused(Exception):
+    """The file cannot become an invoice: too large, not an XML/PDF invoice, or (demo mode) a
+    PDF without e-invoice XML. Nothing was written."""
+
+    def __init__(self, reason: RefusalReason, message: str) -> None:
+        super().__init__(message)
+        self.reason = reason
+
+
+@dataclass(frozen=True)
+class Received:
+    # The new invoice; None when the same file is already one.
+    invoice: Invoice | None
+    duplicate_of: uuid.UUID | None = None
 
 
 def _find_by_sha256(session: Session, sha256: str) -> uuid.UUID | None:
     return session.scalar(select(Invoice.id).where(Invoice.sha256 == sha256))
+
+
+def _has_embedded_xml(content: bytes) -> bool:
+    """On the demo a PDF must carry e-invoice XML (ZUGFeRD / Factur-X); a plain PDF would need
+    LLM extraction, which the demo does not run on visitors' files (ADR-014). A file that is not
+    readable as a PDF passes: processing ends it in `failed` with the reason."""
+    try:
+        invoice_xml(content, SourceType.PDF)
+    except NoEmbeddedXml:
+        return False
+    except ParseError:
+        return True
+    return True
+
+
+def receive_file(
+    session: Session,
+    storage: FileStorage,
+    settings: Settings,
+    filename: str,
+    content: bytes,
+    *,
+    actor: str,
+    user_id: uuid.UUID | None = None,
+    mail_id: uuid.UUID | None = None,
+) -> Received:
+    """The one way a file becomes an invoice, for uploads and mail attachments (ADR-031): the
+    same size limit, type check, demo rule and SHA-256 duplicate check, then the invoice and its
+    processing job in the caller's transaction. Flushes, so a parallel insert of the same file
+    raises IntegrityError here or at the caller's commit. Raises FileRefused."""
+    if len(content) > settings.max_upload_bytes:
+        raise FileRefused("too_large", too_large_message(settings.max_upload_bytes))
+    filename = safe_filename(filename)
+    source_type = source_type_for(filename, content)
+    if source_type is None:
+        raise FileRefused("unsupported", UNSUPPORTED_MESSAGE)
+    if settings.demo_mode and source_type is SourceType.PDF and not _has_embedded_xml(content):
+        raise FileRefused("needs_xml", NO_EMBEDDED_XML_MESSAGE)
+    existing = _find_by_sha256(session, hashlib.sha256(content).hexdigest())
+    if existing is not None:
+        return Received(None, existing)
+    invoice = add_received(
+        session,
+        storage,
+        filename,
+        source_type,
+        content,
+        actor=actor,
+        user_id=user_id,
+        mail_id=mail_id,
+    )
+    enqueue(session, JobKind.PROCESS, settings.job_max_attempts, invoice_id=invoice.id)
+    session.flush()
+    return Received(invoice)
+
+
+def _duplicate(invoice_id: uuid.UUID) -> HTTPException:
+    detail = DuplicateDetail(message="This file was already uploaded.", invoice_id=invoice_id)
+    return HTTPException(status.HTTP_409_CONFLICT, detail.model_dump(mode="json"))
 
 
 def _check_upload_rate(session: Session, user_id: uuid.UUID, max_per_hour: int | None) -> None:
@@ -267,18 +353,11 @@ def _check_upload_rate(session: Session, user_id: uuid.UUID, max_per_hour: int |
         )
 
 
-def _require_embedded_xml(content: bytes) -> None:
-    """Demo mode: a PDF must carry e-invoice XML (ZUGFeRD / Factur-X); a plain PDF would need
-    LLM extraction, which the demo does not run on visitors' files (ADR-014)."""
-    try:
-        invoice_xml(content, SourceType.PDF)
-    except NoEmbeddedXml:
-        raise HTTPException(
-            status.HTTP_422_UNPROCESSABLE_CONTENT, NO_EMBEDDED_XML_MESSAGE
-        ) from None
-    except ParseError:
-        # Not readable as a PDF: processing ends it in `failed` with the reason.
-        return
+REFUSAL_STATUS: dict[RefusalReason, int] = {
+    "too_large": status.HTTP_413_CONTENT_TOO_LARGE,
+    "unsupported": status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+    "needs_xml": status.HTTP_422_UNPROCESSABLE_CONTENT,
+}
 
 
 @router.post(
@@ -313,35 +392,30 @@ def upload_invoice(
     settings = request.app.state.settings
     _check_upload_rate(session, user.id, settings.upload_max_per_hour)
     content = _read_limited(file.file, settings.max_upload_bytes)
-    filename = safe_filename(file.filename or "")
-    source_type = source_type_for(filename, content)
-    if source_type is None:
-        raise HTTPException(
-            status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
-            "Upload an XML or PDF invoice; the file extension must match its content.",
-        )
-    if settings.demo_mode and source_type is SourceType.PDF:
-        _require_embedded_xml(content)
-
-    sha256 = hashlib.sha256(content).hexdigest()
-    if (existing_id := _find_by_sha256(session, sha256)) is not None:
-        raise _duplicate(existing_id)
-
     storage: FileStorage = request.app.state.storage
     try:
-        invoice = add_received(
-            session, storage, filename, source_type, content, actor=user.email, user_id=user.id
+        received = receive_file(
+            session,
+            storage,
+            settings,
+            file.filename or "",
+            content,
+            actor=user.email,
+            user_id=user.id,
         )
-        # Flushes the invoice: a parallel upload of the same file fails here or at the commit.
-        enqueue(session, JobKind.PROCESS, settings.job_max_attempts, invoice_id=invoice.id)
         session.commit()
+    except FileRefused as refused:
+        raise HTTPException(REFUSAL_STATUS[refused.reason], str(refused)) from None
     except IntegrityError:
         # A parallel upload of the same file won the race to the unique sha256 index.
         session.rollback()
+        sha256 = hashlib.sha256(content).hexdigest()
         if (existing_id := _find_by_sha256(session, sha256)) is None:
             raise
         raise _duplicate(existing_id) from None
-
+    if received.invoice is None:
+        raise _duplicate(cast(uuid.UUID, received.duplicate_of))
+    invoice = received.invoice
     session.refresh(invoice)
     response.headers["Location"] = str(request.url_for("get_invoice", invoice_id=invoice.id))
     return InvoiceOut.model_validate(invoice)

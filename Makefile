@@ -16,6 +16,11 @@ MCP_SERVERS = apps/mcp-erp apps/mcp-registry apps/mcp-history
 export INVOICEGUARD_TEST_DATABASE_URL
 export INVOICEGUARD_TEST_VALIDATOR_URL
 export INVOICEGUARD_TEST_VISUALIZATION_URL
+# The IMAP tests (ADR-031) use the Compose test mail server (GreenMail) that `make dev` starts.
+INVOICEGUARD_TEST_IMAP_HOST ?= 127.0.0.1
+INVOICEGUARD_TEST_IMAP_PORT ?= 3143
+export INVOICEGUARD_TEST_IMAP_HOST
+export INVOICEGUARD_TEST_IMAP_PORT
 export INVOICEGUARD_EVAL_DATABASE_URL
 export INVOICEGUARD_EVAL_VALIDATOR_URL
 # The login users for `make seed-user` (a reviewer and, optionally, an approver for the four-eyes

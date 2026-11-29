@@ -138,6 +138,12 @@ JOBS_FINISHED = Counter(
     ["kind", "outcome"],
     registry=None,
 )
+MAILS_RECEIVED = Counter(
+    "invoiceguard_mails_received",
+    "Mails stored by the inbox (ADR-031), by source (imap, sample) and status.",
+    ["source", "status"],
+    registry=None,
+)
 _METRICS: tuple[Collector, ...] = (
     HTTP_REQUESTS,
     HTTP_DURATION,
@@ -153,6 +159,7 @@ _METRICS: tuple[Collector, ...] = (
     VALIDATOR_REQUESTS,
     VALIDATOR_DURATION,
     JOBS_FINISHED,
+    MAILS_RECEIVED,
 )
 
 

@@ -18,6 +18,7 @@ from invoiceguard_api.booking.routes import router as bookings_router
 from invoiceguard_api.checkpoints import engine_of
 from invoiceguard_api.exports import router as exports_router
 from invoiceguard_api.health import router as health_router
+from invoiceguard_api.inbox.routes import router as mails_router
 from invoiceguard_api.investigations import router as investigations_router
 from invoiceguard_api.invoices import router as invoices_router
 from invoiceguard_api.job_routes import router as jobs_router
@@ -94,4 +95,5 @@ def create_app(
     app.include_router(exports_router)
     app.include_router(security_events_router)
     app.include_router(jobs_router)
+    app.include_router(mails_router)
     return app

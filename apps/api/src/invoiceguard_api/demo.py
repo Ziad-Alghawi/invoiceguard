@@ -30,7 +30,7 @@ from invoiceguard_api.extraction import PdfExtractor
 from invoiceguard_api.filetype import source_type_for
 from invoiceguard_api.invoices import add_received
 from invoiceguard_api.logging import configure_logging
-from invoiceguard_api.models import AuditEvent, DatevExport, Invoice
+from invoiceguard_api.models import AuditEvent, DatevExport, Invoice, MailMessage
 from invoiceguard_api.processing import delete_threads, process_invoice
 from invoiceguard_api.rulebook import chunks as rulebook_chunks
 from invoiceguard_api.rulebook import index as rulebook_index
@@ -58,21 +58,28 @@ def _clear(
     embedding_model: str,
     rulebook_dir: Path | None,
 ) -> tuple[int, int]:
-    """Delete invoices (fields, checks and bookings cascade) and exports, then their files and
-    threads; restore the master data and the booking history."""
+    """Delete invoices (fields, checks, bookings and jobs cascade), exports and mails (their
+    attachments cascade), then their files and threads; restore the master data and the booking
+    history."""
     rows = session.execute(select(Invoice.id, Invoice.storage_path)).all()
+    mail_paths = list(session.scalars(select(MailMessage.storage_path)))
     paths = [row.storage_path for row in rows]
     exports = session.scalar(select(func.count(DatevExport.id))) or 0
     # Invoices first: they point at the export that contains them.
     session.execute(delete(Invoice))
     session.execute(delete(DatevExport))
+    session.execute(delete(MailMessage))
     session.add(
         AuditEvent(
             actor=DEMO_ACTOR,
             action="demo.reset",
             entity_type="demo",
             entity_id="demo",
-            details={"deleted_invoices": len(paths), "deleted_exports": exports},
+            details={
+                "deleted_invoices": len(paths),
+                "deleted_exports": exports,
+                "deleted_mails": len(mail_paths),
+            },
         )
     )
     seed_demo_data(session)
@@ -81,7 +88,7 @@ def _clear(
     if rulebook_dir is not None:
         # No key on the demo: the packaged vectors only.
         rulebook_index.sync(session, rulebook_chunks.load(rulebook_dir), embedding_model, None)
-    for path in paths:
+    for path in [*paths, *(path for path in mail_paths if path is not None)]:
         storage.delete(path)
     delete_threads(session_factory, [row.id for row in rows])
     return len(paths), exports

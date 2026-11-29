@@ -30,6 +30,8 @@ TABLES = {
     "rulebook_chunks",
     "login_failures",
     "jobs",
+    "mail_messages",
+    "mail_attachments",
 }
 
 

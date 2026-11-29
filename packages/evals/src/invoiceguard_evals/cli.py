@@ -40,6 +40,7 @@ from invoiceguard_evals import (
     evaluate,
     gate,
     location_eval,
+    mails,
     model_comparison,
     report,
     rulebook_eval,
@@ -426,6 +427,7 @@ def main(argv: Sequence[str] | None = None) -> None:
         print(f"wrote {datasets.write_generated()} files to {datasets.GENERATED_DIR}")
         print(f"wrote {datasets.write_demo()} files to {datasets.DEMO_DIR}")
         print(f"wrote {bookings.write_history()} booking lines to {bookings.HISTORY_PATH}")
+        print(f"wrote {mails.write_samples()} sample mails to {mails.SAMPLES_DIR}")
     elif args.command == "vectors":
         client = RecordingClient(
             RECORDINGS_DIR, _live_client() if args.live else None, args.max_spend_usd

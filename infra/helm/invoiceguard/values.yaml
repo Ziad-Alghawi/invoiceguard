@@ -53,6 +53,8 @@ api:
   env:
     INVOICEGUARD_LLM_DAILY_BUDGET_USD: "0.50"
     INVOICEGUARD_UPLOAD_MAX_PER_HOUR: "30"
+    # No mail server on the demo (ADR-031): "send sample mail" goes through the inbox code.
+    INVOICEGUARD_MAIL_SAMPLES: "true"
   resources:
     requests:
       cpu: 100m
