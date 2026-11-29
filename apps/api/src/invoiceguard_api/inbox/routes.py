@@ -28,6 +28,8 @@ from invoiceguard_api.models import (
     MailMessage,
     MailSource,
     MailStatus,
+    MailType,
+    MailTypeSource,
 )
 from invoiceguard_api.storage import FileStorage
 
@@ -62,6 +64,11 @@ class MailOut(BaseModel):
     from_address: str | None
     from_name: str | None
     subject: str | None
+    # Null until sorted (no model key, the daily budget, or the model call is still queued).
+    mail_type: MailType | None
+    # `rule` or `model`, and the rule's name.
+    type_source: MailTypeSource | None
+    type_rule: str | None
     attachments: list[AttachmentOut]
 
 
@@ -179,7 +186,10 @@ def send_sample(name: str, session: DbSession, user: CurrentUser, request: Reque
     _check_sample_rate(session, user.id, settings.upload_max_per_hour)
     storage: FileStorage = request.app.state.storage
     raw = fresh_copy((SAMPLES / name).read_bytes(), datetime.now(UTC))
-    ingested = ingest_mail(session, storage, settings, raw, MailSource.SAMPLE)
+    sort_with_model = request.app.state.services.mail_sorter is not None
+    ingested = ingest_mail(
+        session, storage, settings, raw, MailSource.SAMPLE, sort_with_model=sort_with_model
+    )
     session.add(
         AuditEvent(
             actor=user.email,

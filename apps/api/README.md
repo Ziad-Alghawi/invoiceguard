@@ -43,7 +43,7 @@ Everything except `/health`, `/ready` and `/auth/login` needs a login (`401` wit
 | `GET /jobs` | Approvers only: jobs of the queue (ADR-030), newest first, `status` default `failed` (repeat to filter), with `kind`, `invoice_id`, `attempts`, `max_attempts`, `last_error`; `limit`, `offset`, `X-Total-Count`. |
 | `POST /jobs/{id}/retry` | Approvers only: queue a `failed` job again with fresh attempts (audit `job.retried`); `409` when it is not failed or one of its kind is open for the invoice. |
 | `GET /mails` | Received mails (ADR-031), newest first, with source, status, sender, subject and `attachments` (file name, type, size, `outcome`: `invoice`, `duplicate`, `not_invoice`, `too_large`, `refused`, and the `invoice_id`); `limit`, `offset`, `X-Total-Count`. |
-| `GET /mails/{id}` | One mail with its plain text (`body_text`), Reply-To, Message-ID and `injection_findings`. |
+| `GET /mails/{id}` | One mail with its type (`mail_type`: `invoice`, `reminder`, `order_confirmation`, `question`, `other`, or null until sorted; `type_source` `rule` or `model`), its plain text (`body_text`), Reply-To, Message-ID and `injection_findings`. |
 | `GET /mails/samples`, `POST /mails/samples/{name}` | With `INVOICEGUARD_MAIL_SAMPLES=true` (the demo): the packaged sample mails, and "send sample mail", which injects one (with a new Message-ID and Date) through the inbox code; `404` when off, `429` over `INVOICEGUARD_UPLOAD_MAX_PER_HOUR`. |
 | `GET /security-events` | Approvers only (others `403`, which is logged too): the security log, newest first, with `type` (repeat to filter), `severity`, `invoice_id`, `user_id`, `user_email` and `details`; `limit` 1-200, `offset`, `X-Total-Count`. |
 

@@ -492,6 +492,8 @@ class ModelCall(Base):
     invoice_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("invoices.id", ondelete="SET NULL")
     )
+    # The mail a sorting call was for (ADR-031); no foreign key, the cost stays when mails go.
+    mail_id: Mapped[uuid.UUID | None]
     # Which LLM step made the call (ADR-002), for example "extraction".
     purpose: Mapped[str] = mapped_column(String(50))
     # The LiteLLM model string, for example gemini/gemini-3.8-flash.
@@ -706,6 +708,8 @@ class JobKind(enum.StrEnum):
     # "Run again": read and check an invoice in review once more (a skipped KoSIT check, a
     # failed extraction).
     RERUN = "rerun"
+    # The model call that sorts a mail the rules cannot place (ADR-031).
+    SORT_MAIL = "sort_mail"
 
 
 class JobStatus(enum.StrEnum):
@@ -740,6 +744,10 @@ class Job(Base):
     invoice_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("invoices.id", ondelete="CASCADE")
     )
+    # A sorting job's mail; jobs go with it.
+    mail_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("mail_messages.id", ondelete="CASCADE")
+    )
     # Plain JSON values the handler needs besides the invoice, for example an agent run's id.
     payload: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
     attempts: Mapped[int] = mapped_column(Integer, default=0)
@@ -773,6 +781,13 @@ class Job(Base):
             unique=True,
             postgresql_where=text(OPEN_JOB),
         ),
+        Index(
+            "uq_jobs_kind_mail_id_open",
+            "kind",
+            "mail_id",
+            unique=True,
+            postgresql_where=text(OPEN_JOB),
+        ),
     )
 
 
@@ -792,6 +807,24 @@ class MailStatus(enum.StrEnum):
     TOO_LARGE = "too_large"
     # Not readable as a mail at all.
     UNREADABLE = "unreadable"
+
+
+class MailType(enum.StrEnum):
+    """What a mail is (P2 sorting): a closed list. A label for people; it never changes an
+    invoice's status."""
+
+    INVOICE = "invoice"
+    REMINDER = "reminder"
+    ORDER_CONFIRMATION = "order_confirmation"
+    QUESTION = "question"
+    OTHER = "other"
+
+
+class MailTypeSource(enum.StrEnum):
+    # A rule in code (inbox/sorting.py) placed it.
+    RULE = "rule"
+    # The one model call for mails the rules cannot place.
+    MODEL = "model"
 
 
 class AttachmentOutcome(enum.StrEnum):
@@ -843,6 +876,13 @@ class MailMessage(Base):
     body_text: Mapped[str | None] = mapped_column(Text)
     # The prompt-injection scan of subject and text (R2-4): the findings, empty when none.
     injection_findings: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list)
+    # Null until sorted: the model has not run yet, or cannot (no key, budget, a failed job).
+    mail_type: Mapped[MailType | None] = mapped_column(_str_enum(MailType, "mail_type"))
+    type_source: Mapped[MailTypeSource | None] = mapped_column(
+        _str_enum(MailTypeSource, "mail_type_source")
+    )
+    # The rule that placed it ("invoice_attachment", "bulk_mail"); null for the model.
+    type_rule: Mapped[str | None] = mapped_column(String(50))
     created_at: Mapped[datetime] = _created_at()
 
     attachments: Mapped[list["MailAttachment"]] = relationship(

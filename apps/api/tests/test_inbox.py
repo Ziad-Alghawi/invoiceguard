@@ -158,7 +158,13 @@ def test_bytes_without_headers_are_unreadable() -> None:
 def ingest(services: AppServices, raw: bytes, **kwargs: int | None) -> uuid.UUID:
     with services.session_factory() as session:
         ingested = ingest_mail(
-            session, services.storage, services.settings, raw, MailSource.IMAP, **kwargs
+            session,
+            services.storage,
+            services.settings,
+            raw,
+            MailSource.IMAP,
+            sort_with_model=False,
+            **kwargs,
         )
         session.commit()
     return ingested.mail_id
@@ -349,13 +355,17 @@ def test_poll_stores_unseen_mails_and_marks_them_seen(
     deliver(mailbox, mail(attachments=(("r.xml", UBL, "application/xml"),)))
     deliver(mailbox, mail(subject="Zahlungserinnerung"))
 
-    result = poll_mailbox(app_services.session_factory, app_services.storage, imap_settings)
+    result = poll_mailbox(
+        app_services.session_factory, app_services.storage, imap_settings, sort_with_model=False
+    )
 
     assert result is not None and (result.seen, result.stored) == (2, 2)
     assert unseen(mailbox) == []
     subjects = set(db_session.scalars(select(MailMessage.subject)))
     assert subjects == {"Rechnung 2026-IT-0815", "Zahlungserinnerung"}
-    again = poll_mailbox(app_services.session_factory, app_services.storage, imap_settings)
+    again = poll_mailbox(
+        app_services.session_factory, app_services.storage, imap_settings, sort_with_model=False
+    )
     assert again is not None and (again.seen, again.stored) == (0, 0)
 
 
@@ -369,11 +379,15 @@ def test_a_mail_seen_again_after_a_crash_is_not_stored_twice(
     """Stored and committed, but the worker stopped before `\\Seen`: the next poll finds the
     mail again, and its SHA-256 shows it is already stored."""
     deliver(mailbox, mail(attachments=(("r.xml", UBL, "application/xml"),)))
-    poll_mailbox(app_services.session_factory, app_services.storage, imap_settings)
+    poll_mailbox(
+        app_services.session_factory, app_services.storage, imap_settings, sort_with_model=False
+    )
     (uid,) = mailbox.uid("SEARCH", "ALL")[1][0].split()
     mailbox.uid("STORE", uid.decode(), "-FLAGS", "(\\Seen)")
 
-    result = poll_mailbox(app_services.session_factory, app_services.storage, imap_settings)
+    result = poll_mailbox(
+        app_services.session_factory, app_services.storage, imap_settings, sort_with_model=False
+    )
 
     assert result is not None and (result.seen, result.stored) == (1, 0)
     assert db_session.scalar(select(func.count(MailMessage.id))) == 1
@@ -390,7 +404,7 @@ def test_a_mail_over_the_size_limit_is_not_downloaded(
     deliver(mailbox, mail(attachments=(("r.xml", UBL, "application/xml"),)))
     small = imap_settings.model_copy(update={"mail_max_bytes": 1024})
 
-    poll_mailbox(app_services.session_factory, app_services.storage, small)
+    poll_mailbox(app_services.session_factory, app_services.storage, small, sort_with_model=False)
 
     stored = db_session.scalars(select(MailMessage)).one()
     assert stored.status is MailStatus.TOO_LARGE
@@ -433,7 +447,13 @@ def test_one_worker_polls_at_a_time(
             text("SELECT pg_advisory_xact_lock(hashtextextended('invoiceguard:mailbox', 0))")
         )
         assert (
-            poll_mailbox(app_services.session_factory, app_services.storage, imap_settings) is None
+            poll_mailbox(
+                app_services.session_factory,
+                app_services.storage,
+                imap_settings,
+                sort_with_model=False,
+            )
+            is None
         )
         other.commit()
     assert len(unseen(mailbox)) == 1

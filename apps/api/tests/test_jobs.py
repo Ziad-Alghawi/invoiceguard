@@ -168,7 +168,7 @@ def test_a_job_whose_worker_stopped_is_taken_back(
     assert (row.status, row.attempts) == (JobStatus.QUEUED, 1)
     assert row.last_error == jobs.INTERRUPTED_ERROR
     # The stopped worker can no longer finish it: the outcome is not its to write.
-    stale = ClaimedJob(retried, JobKind.EMBED, None, {}, 1, 3)
+    stale = ClaimedJob(retried, JobKind.EMBED, None, None, {}, 1, 3)
     jobs.complete(app_services.session_factory, stale, "stopped-worker")
     assert job_row(db_session, retried).status is JobStatus.QUEUED
 

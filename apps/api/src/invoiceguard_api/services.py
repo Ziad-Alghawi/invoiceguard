@@ -17,6 +17,7 @@ from invoiceguard_api.agent.tools import AgentTools, McpTools
 from invoiceguard_api.checks import KositValidator
 from invoiceguard_api.db import make_engine, make_session_factory
 from invoiceguard_api.extraction import PdfExtractor
+from invoiceguard_api.inbox.sorting import MailSorter
 from invoiceguard_api.jobs import QueueSettings, enqueue
 from invoiceguard_api.llm import Embedder, LLMClient
 from invoiceguard_api.metrics_rows import count_committed_rows
@@ -113,6 +114,8 @@ class AppServices:
     extractor: PdfExtractor | None
     embedder: Embedder | None
     agent: ExceptionAgent | None
+    # Sorts the mails the rules cannot place (ADR-031); None without a model key.
+    mail_sorter: MailSorter | None
 
     @property
     def processing(self) -> Services:
@@ -152,6 +155,13 @@ def build_services(
         extractor=make_extractor(settings, llm_client),
         embedder=embedder,
         agent=make_agent(settings, llm_client, agent_tools, embedder),
+        mail_sorter=None
+        if llm_client is None
+        else MailSorter(
+            llm_client,
+            settings.mail_sorting_model or settings.extraction_model,
+            settings.mail_sorting_reasoning_effort,
+        ),
     )
 
 

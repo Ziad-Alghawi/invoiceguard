@@ -110,6 +110,10 @@ class Settings(BaseSettings):
     mail_max_bytes: int = Field(default=25 * MIB, gt=0)
     # Attachments read per mail; the rest are `refused`.
     mail_max_attachments: int = Field(default=20, ge=1, le=100)
+    # Mail sorting (P2): the one model call for mails the rules cannot place. Unset model: the
+    # extraction model.
+    mail_sorting_model: str | None = None
+    mail_sorting_reasoning_effort: ReasoningEffort = "low"
     # "Send sample mail" (ADR-031): packaged sample mails go through the same inbox code. On
     # the demo, which runs no mail server.
     mail_samples: bool = False

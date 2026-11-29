@@ -42,6 +42,14 @@ goes through one function, `ingest_mail`, that also serves "send sample mail" on
   prompt-injection scan as invoices (R2-4), and a finding is an `injection_suspected` security
   event with the mail's id. Mail text reaches a model only for sorting (P2-3), between labelled
   markers in the user message, never in a system prompt.
+- **Sorting:** rules first, in code: a PDF or XML attachment makes a mail an `invoice`, and a
+  list or bulk mail (List-Unsubscribe, `Precedence: bulk`) is `other`. A mail the rules cannot
+  place gets a `sort_mail` job (ADR-030) with one structured call. The call returns a type from
+  a closed list (`invoice`, `reminder`, `order_confirmation`, `question`, `other`) and is logged
+  in `model_calls` with the mail's id. It reads at most 4,000 characters of the text and waits
+  for midnight over the daily budget. Without a key the mail stays unsorted. The type is a label
+  for people: it never creates an invoice and never changes an invoice's status. CI replays
+  recorded replies, as for the extraction.
 - **Dev and CI** run **GreenMail** (`greenmail/standalone:2.1.8`, pinned by digest) with SMTP and
   IMAP, authentication off, a 64 MiB heap. It uses about 90 MiB, measured with `docker stats`. The
   pytest IMAP tests append mails over IMAP and poll them. Each test logs in as a new mailbox.

@@ -37,6 +37,7 @@ from invoiceguard_api.agent.service import (
 )
 from invoiceguard_api.booking.embedding import embed_invoice_lines
 from invoiceguard_api.inbox.imap import poll_mailbox
+from invoiceguard_api.inbox.sorting import sort_stored_mail
 from invoiceguard_api.jobs import ClaimedJob
 from invoiceguard_api.logging import configure_logging
 from invoiceguard_api.metrics import JOBS_FINISHED, make_registry
@@ -158,12 +159,29 @@ def _rerun(services: AppServices, job: ClaimedJob) -> None:
     add_follow_ups(services, invoice_id)
 
 
+def _sort_mail(services: AppServices, job: ClaimedJob) -> None:
+    if job.mail_id is None:
+        raise ValueError(f"Job {job.id} ({job.kind}) has no mail")
+    if services.mail_sorter is None:
+        logger.info("Mail %s not sorted: no model key in this worker", job.mail_id)
+        return
+    outcome = sort_stored_mail(
+        services.session_factory,
+        services.mail_sorter,
+        services.settings.llm_daily_budget_usd,
+        job.mail_id,
+    )
+    if outcome == "deferred":
+        raise Deferred(next_utc_midnight())
+
+
 HANDLERS: dict[JobKind, Handler] = {
     JobKind.PROCESS: _process,
     JobKind.EXTRACT: _extract,
     JobKind.EMBED: _embed,
     JobKind.INVESTIGATE: _investigate,
     JobKind.RERUN: _rerun,
+    JobKind.SORT_MAIL: _sort_mail,
 }
 
 
@@ -221,7 +239,12 @@ class Worker:
             return
         self.next_poll = time.monotonic() + settings.imap_poll_seconds
         try:
-            poll_mailbox(self.services.session_factory, self.services.storage, settings)
+            poll_mailbox(
+                self.services.session_factory,
+                self.services.storage,
+                settings,
+                sort_with_model=self.services.mail_sorter is not None,
+            )
         except Exception:
             logger.exception(
                 "Polling the mailbox failed; trying again in %ss", settings.imap_poll_seconds

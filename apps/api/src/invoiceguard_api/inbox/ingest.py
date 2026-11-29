@@ -5,7 +5,8 @@ text, and one row per attachment. A PDF or XML attachment becomes an invoice thr
 `receive_file`, the upload path: the same size limit, type check, demo rule and SHA-256
 duplicate check, and its processing job in the same transaction. One invoice per attachment,
 linked to its mail. The subject and text get the prompt-injection scan; findings are a security
-event. Everything commits at once, so a mail is stored with all its invoices or not at all.
+event. The sorting rules run here; a mail they cannot place gets a sorting job. Everything commits
+at once, so a mail is stored with all its invoices and jobs or not at all.
 """
 
 import hashlib
@@ -17,14 +18,18 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from invoiceguard_api.inbox.parse import ParsedMail, UnreadableMail, parse_mail
+from invoiceguard_api.inbox.sorting import rule_type
 from invoiceguard_api.injection import scan_text
 from invoiceguard_api.invoices import FileRefused, receive_file
+from invoiceguard_api.jobs import enqueue
 from invoiceguard_api.models import (
     AttachmentOutcome,
+    JobKind,
     MailAttachment,
     MailMessage,
     MailSource,
     MailStatus,
+    MailTypeSource,
     SecuritySeverity,
 )
 from invoiceguard_api.security import INJECTION, security_event
@@ -107,12 +112,16 @@ def ingest_mail(
     raw: bytes,
     source: MailSource,
     *,
+    sort_with_model: bool,
     declared_size: int | None = None,
 ) -> Ingested:
-    """Store one mail and turn its invoice attachments into invoices; the caller commits.
+    """Store one mail, turn its invoice attachments into invoices and sort it; the caller
+    commits.
 
-    `declared_size` is the size the mailbox reports when only the headers were downloaded
-    (`raw` is then the header block): such a mail is stored as `too_large`.
+    The rules sort it at once; a mail they cannot place gets a sorting job when
+    `sort_with_model` (a model is configured), else it stays unsorted. `declared_size` is the
+    size the mailbox reports when only the headers were downloaded (`raw` is then the header
+    block): such a mail is stored as `too_large`.
     """
     sha256 = hashlib.sha256(raw).hexdigest()
     if (existing := _find(session, sha256)) is not None:
@@ -153,4 +162,12 @@ def ingest_mail(
         )
     session.flush()
     session.add_all(_attachment_rows(session, storage, settings, mail, parsed))
+    if (by_rule := rule_type(parsed)) is not None:
+        mail.mail_type, mail.type_source, mail.type_rule = (
+            by_rule.type,
+            MailTypeSource.RULE,
+            by_rule.rule,
+        )
+    elif sort_with_model and not too_large:
+        enqueue(session, JobKind.SORT_MAIL, settings.job_max_attempts, mail_id=mail.id)
     return Ingested(mail.id, new=True)

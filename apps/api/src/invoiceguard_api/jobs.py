@@ -46,6 +46,7 @@ class ClaimedJob:
     id: int
     kind: JobKind
     invoice_id: uuid.UUID | None
+    mail_id: uuid.UUID | None
     payload: dict[str, Any]
     # This attempt's number, from 1.
     attempt: int
@@ -58,21 +59,24 @@ def enqueue(
     max_attempts: int,
     *,
     invoice_id: uuid.UUID | None = None,
+    mail_id: uuid.UUID | None = None,
     payload: dict[str, Any] | None = None,
 ) -> bool:
-    """Add a job in the caller's transaction (the caller commits); False when the same kind is
-    already open for the invoice."""
+    """Add a job for an invoice or a mail in the caller's transaction (the caller commits);
+    False when the same kind is already open for it."""
+    target = "invoice_id" if mail_id is None else "mail_id"
     statement = (
         insert(Job)
         .values(
             kind=kind,
             status=JobStatus.QUEUED,
             invoice_id=invoice_id,
+            mail_id=mail_id,
             payload=payload or {},
             attempts=0,
             max_attempts=max_attempts,
         )
-        .on_conflict_do_nothing(index_elements=["kind", "invoice_id"], index_where=text(OPEN_JOB))
+        .on_conflict_do_nothing(index_elements=["kind", target], index_where=text(OPEN_JOB))
         .returning(Job.id)
     )
     return session.execute(statement).scalar_one_or_none() is not None
@@ -115,13 +119,21 @@ def claim(
                 locked_until=func.now() + timedelta(seconds=lease_seconds),
             )
             .returning(
-                Job.id, Job.kind, Job.invoice_id, Job.payload, Job.attempts, Job.max_attempts
+                Job.id,
+                Job.kind,
+                Job.invoice_id,
+                Job.mail_id,
+                Job.payload,
+                Job.attempts,
+                Job.max_attempts,
             )
         ).one_or_none()
         session.commit()
     if row is None:
         return None
-    return ClaimedJob(row.id, row.kind, row.invoice_id, row.payload, row.attempts, row.max_attempts)
+    return ClaimedJob(
+        row.id, row.kind, row.invoice_id, row.mail_id, row.payload, row.attempts, row.max_attempts
+    )
 
 
 def _mine(job: ClaimedJob, worker_id: str) -> Any:

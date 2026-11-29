@@ -103,6 +103,7 @@ def _store_one(
     settings: Settings,
     client: imaplib.IMAP4,
     uid: bytes,
+    sort_with_model: bool,
 ) -> bool:
     size = _size(client, uid)
     if size > settings.mail_max_bytes:
@@ -112,7 +113,13 @@ def _store_one(
         raw, declared = _fetch(client, uid, "(BODY.PEEK[])"), None
     with session_factory() as session:
         ingested = ingest_mail(
-            session, storage, settings, raw, MailSource.IMAP, declared_size=declared
+            session,
+            storage,
+            settings,
+            raw,
+            MailSource.IMAP,
+            sort_with_model=sort_with_model,
+            declared_size=declared,
         )
         session.commit()
     _check(client.uid("STORE", uid.decode(), "+FLAGS", "(\\Seen)"), "store")
@@ -120,9 +127,14 @@ def _store_one(
 
 
 def poll_mailbox(
-    session_factory: sessionmaker[Session], storage: FileStorage, settings: Settings
+    session_factory: sessionmaker[Session],
+    storage: FileStorage,
+    settings: Settings,
+    *,
+    sort_with_model: bool,
 ) -> PollResult | None:
-    """Store the unseen mails; None when another worker is polling right now."""
+    """Store the unseen mails; None when another worker is polling right now. With
+    `sort_with_model`, mails the rules cannot place get a sorting job."""
     with session_factory() as lock_session:
         got_lock = lock_session.scalar(
             text("SELECT pg_try_advisory_xact_lock(hashtextextended(:key, 0))"),
@@ -134,7 +146,9 @@ def poll_mailbox(
         with connect(settings) as client:
             uids = _unseen(client, settings.imap_batch_size)
             for uid in uids:
-                stored += _store_one(session_factory, storage, settings, client, uid)
+                stored += _store_one(
+                    session_factory, storage, settings, client, uid, sort_with_model
+                )
         lock_session.commit()
     if uids:
         logger.info("Inbox: %d unseen mail(s), %d stored", len(uids), stored)
