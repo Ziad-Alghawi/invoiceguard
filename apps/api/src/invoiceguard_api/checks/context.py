@@ -14,6 +14,7 @@ from invoiceguard_api.checks.model import (
     Order,
     OrderLine,
     OtherInvoice,
+    PrintedValues,
     Validation,
     VatIdCheck,
     VerifiedIban,
@@ -27,7 +28,7 @@ from invoiceguard_api.parsing import ParsedInvoice
 
 SELLER_VAT_ID = "BT-31"
 SELLER_NAME = "BT-27"
-DUPLICATE_TERMS = ("BT-1", "BT-2", "BT-112")
+DUPLICATE_TERMS = ("BT-1", "BT-2", "BT-3", "BT-112")
 
 
 def _supplier(session: Session, vat_id: str | None) -> KnownSupplier | None:
@@ -100,7 +101,7 @@ def _other_invoices(
 ) -> tuple[OtherInvoice, ...]:
     """Stored invoices of the same seller: by VAT ID, or by exact name when there is none.
 
-    BT-1, BT-2 and BT-112 are required terms, so every stored invoice has a row for each.
+    BT-1, BT-2, BT-3 and BT-112 are required terms, so every stored invoice has a row for each.
     """
     if parsed.seller_vat_id is not None:
         seller_matches = (InvoiceField.code == SELLER_VAT_ID) & (
@@ -140,6 +141,7 @@ def _other_invoices(
             issue_date=date.fromisoformat(values["BT-2"]),
             gross_total=Decimal(values["BT-112"]),
             status=statuses[other_id],
+            type_code=values["BT-3"],
         )
         for other_id, values in terms.items()
     )
@@ -154,6 +156,7 @@ def load_context(
     confidence_threshold: Decimal = Decimal(1),
     injection: InjectionScan | None = None,
     vat_id_check: VatIdCheck | None = None,
+    printed: PrintedValues | None = None,
 ) -> CheckContext:
     """The context for one invoice; `extraction` only for fields extracted by an LLM."""
     return CheckContext(
@@ -167,4 +170,5 @@ def load_context(
         confidence_threshold=confidence_threshold,
         sender=_sender(session, invoice_id),
         vat_id_check=vat_id_check,
+        printed=printed,
     )

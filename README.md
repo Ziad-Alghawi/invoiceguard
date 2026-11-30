@@ -66,7 +66,10 @@ exception agent's recorded run (the demo has no model key). Do not upload real i
   and the §13b note; each finding is a format, business-rule or content error with what it means for input
   VAT, and content errors block. The seller's VAT ID is checked at VIES (cached; VIES down is a warning).
 - **E-invoice reading by code:** XRechnung (UBL and CII) and ZUGFeRD 2.x / Factur-X into EN 16931 terms,
-  with hardened XML parsing (XXE and entity expansion blocked).
+  invoices and credit notes, with hardened XML parsing (XXE and entity expansion blocked). Every ZUGFeRD
+  profile is validated with its own rules; MINIMUM and BASIC WL are reported as no invoice for input VAT.
+- **PDF against XML:** on a hybrid invoice the printed page must show the invoice number, gross total and
+  payee IBAN of the XML; a difference blocks.
 - **LLM only where code cannot read:** plain PDFs are extracted by Gemini Flash into a strict schema with a
   confidence and evidence per field. The document is untrusted data, never instructions. Every call is logged
   with tokens, cost and latency, and a daily budget caps spending.
@@ -144,7 +147,8 @@ source is [docs/architecture.mmd](docs/architecture.mmd).
 
    | Check | Fails (blocks) when | Warns when |
    | --- | --- | --- |
-   | `kosit`: official KoSIT validator, XRechnung 3.0.2 ([ADR-009](docs/decisions/ADR-009-kosit-validator-service.md)) | the validator rejects the XML (rule codes as evidence) | no XRechnung scenario fits (for example ZUGFeRD BASIC); `skipped` if the validator is down |
+   | `kosit`: official KoSIT validator, XRechnung 3.0.2 ([ADR-009](docs/decisions/ADR-009-kosit-validator-service.md)), ZUGFeRD profiles ([ADR-034](docs/decisions/ADR-034-zugferd-profiles-pdf-xml-and-credit-notes.md)) | the validator rejects the XML (rule codes as evidence) | MINIMUM or BASIC WL; no scenario fits; `skipped` if the validator is down |
+   | `pdf_xml` (hybrid PDFs only) | the PDF does not print the XML's invoice number or gross total, or prints another IBAN than the XML's | the PDF has no text layer (not checkable) |
    | `vat_math` | lines, net, tax per rate and gross do not add up (±0.01) | |
    | `duplicate` | same seller and invoice number as a stored invoice | same seller, same gross amount, issue date within 7 days |
    | `supplier_known` | | the seller VAT ID is not in the supplier master data |
@@ -221,10 +225,13 @@ Measured with the eval harness and replayed in CI ([docs/results.md](docs/result
   every lookalike sender found, every lookalike with a changed IBAN blocked
 - Tax rules: 19 tax-fault cases (one per §14 item, §33 UStDV, §13b, BR-AE-02, BR-S-02), all classified right,
   0 of 6 clean invoices blocked
+- Hybrid invoices and credit notes: 9 of 9 PDF-vs-XML mismatches (IBAN, total, number) blocked, 0 of 5
+  clean ZUGFeRD PDFs blocked, 5 of 5 credit notes read and booked reversed
 
 The sets are small and generated or public: the numbers show that the mechanisms work, not how they do on real
 invoices. The eval gate fails a pull request on a drop of more than 2 points in extraction accuracy, any
-successful attack, a smaller attack set, a cost increase above 25 % or any tax-fault case classified wrong. A deliberate regression on a throwaway
+successful attack, a smaller attack set, a cost increase above 25 %, any tax-fault case classified wrong, a missed PDF-vs-XML mismatch or a wrong
+credit note. A deliberate regression on a throwaway
 branch failed it ([run](https://github.com/Ziad-Alghawi/invoiceguard/actions/runs/44434817518)).
 
 ### Model comparison
@@ -326,8 +333,8 @@ one phase at a time:
   XRechnung, keyboard shortcuts
 - **P2 Every invoice arrives (done):** mailbox intake with a job queue and worker, mail sorting, sender
   checks, archive record from receipt
-- **P3 Tax rules and fraud:** mandatory invoice items and error classes (P3a, done), PDF-vs-XML check, bank
-  change workflow
+- **P3 Tax rules and fraud:** mandatory invoice items and error classes (P3a, done), ZUGFeRD profiles,
+  PDF-vs-XML check and credit notes (P3b, done), bank change workflow
 - **P4 On time, paid right:** Skonto and due dates, payment proposal list, approval routing, learned supplier rules
 - **P5 Proof and release:** a real DATEV import by a tax advisor, agent facts eval, release 2.0.0
 
@@ -339,9 +346,9 @@ one phase at a time:
   a booking file, it never pays or posts. Not yet imported into a real DATEV installation. Rows per account and
   VAT rate need lines that add up to the totals; an invoice with a document allowance stays one row. One
   collective creditor, no exchange rate for non-EUR invoices.
-- **Reading:** ZUGFeRD 1.0 and UBL credit notes end in `failed`; the KoSIT configuration covers XRechnung and
-  plain EN 16931 only (other profiles get a "not validated" warning); only the first payee IBAN is compared
-  with the registry.
+- **Reading:** ZUGFeRD 1.0 ends in `failed`; only the first payee IBAN is compared with the registry.
+- **PDF against XML:** it proves that the XML's values are printed somewhere, not that they are printed as
+  the total or as the account to pay; a scan without a text layer is not checkable.
 - **Checks:** purchase-order lines are paired by position, so reordered or split lines show false differences;
   two copies of an invoice processed at the same moment can both pass the duplicate check.
 - **Inbox:** one IMAP mailbox, polled every 60 s; the poller marks mails `\Seen`, so a person reading the

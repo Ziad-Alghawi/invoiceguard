@@ -6,6 +6,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
+from invoiceguard_api.parsing.profile import Profile
+
 # "pdf": extracted from a plain PDF by an LLM (ADR-010), not read from XML.
 Syntax = Literal["cii", "ubl", "pdf"]
 
@@ -15,7 +17,7 @@ class ParseError(Exception):
 
 
 class UnsupportedFormat(ParseError):
-    """Well-formed XML, but not a syntax we read (ZUGFeRD 1.0, UBL credit note, anything else)."""
+    """Well-formed XML, but not a syntax we read (ZUGFeRD 1.0, anything else)."""
 
 
 class InvalidInvoice(ParseError):
@@ -24,6 +26,10 @@ class InvalidInvoice(ParseError):
 
 class NoEmbeddedXml(Exception):
     """A PDF without an e-invoice attachment; it needs LLM extraction instead (ADR-010)."""
+
+
+# UNTDID 1001 (BT-3): a credit note (Gutschrift).
+CREDIT_NOTE_TYPE = "381"
 
 
 class ParsedLine(BaseModel):
@@ -129,3 +135,5 @@ class ParsedInvoice(BaseModel):
     warnings: tuple[str, ...] = ()
     # Read from XML only; None for an invoice extracted from a PDF (ADR-033).
     tax: TaxDetails | None = None
+    # From the guideline ID (BT-24, ADR-034); not an invoice field, like `tax`.
+    profile: Profile | None = None

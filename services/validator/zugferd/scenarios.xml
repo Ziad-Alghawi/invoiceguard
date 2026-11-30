@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  The ZUGFeRD / Factur-X profiles the XRechnung configuration does not know (ADR-034): MINIMUM,
+  BASIC WL, BASIC and EXTENDED, each with the XML schema and the Schematron rules of its own
+  profile (Factur-X 1.09.2 = ZUGFeRD 2.4, from the pinned factur-x 7.9 package, see the Dockerfile).
+  EN 16931 and XRechnung stay with the official KoSIT configuration, which is also loaded.
+  The report stylesheets are the XRechnung configuration's, copied here at build time.
+-->
+<scenarios xmlns="http://www.xoev.de/de/validator/framework/1/scenarios" frameworkVersion="1.0.0">
+  <name>InvoiceGuard ZUGFeRD / Factur-X profiles</name>
+  <author>InvoiceGuard</author>
+  <date>2026-11-30</date>
+  <description>
+    <p>Validates ZUGFeRD 2.x / Factur-X MINIMUM, BASIC WL, BASIC and EXTENDED invoices with the
+      Factur-X 1.09.2 XML schemas and Schematron rules of each profile.</p>
+  </description>
+
+  <scenario>
+    <name>ZUGFeRD MINIMUM (CII)</name>
+    <namespace prefix="rsm">urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100</namespace>
+    <namespace prefix="ram">urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100</namespace>
+    <namespace prefix="rep">http://www.xoev.de/de/validator/varl/1</namespace>
+    <match>exists(/rsm:CrossIndustryInvoice[rsm:ExchangedDocumentContext/ram:GuidelineSpecifiedDocumentContextParameter/ram:ID/normalize-space() = ('urn:factur-x.eu:1p0:minimum', 'urn:zugferd.de:2p0:minimum')])</match>
+    <validateWithXmlSchema>
+      <resource>
+        <name>Factur-X 1.09 MINIMUM XML schema</name>
+        <location>facturx-minimum/Factur-X_MINIMUM.xsd</location>
+      </resource>
+    </validateWithXmlSchema>
+    <validateWithSchematron>
+      <resource>
+        <name>Factur-X 1.09 MINIMUM Schematron</name>
+        <location>facturx-minimum/Factur-X_1.09_MINIMUM.xsl</location>
+      </resource>
+    </validateWithSchematron>
+    <createReport>
+      <resource>
+        <name>Validation report</name>
+        <location>report/xrechnung-report.xsl</location>
+      </resource>
+    </createReport>
+    <acceptMatch>/rep:report/rep:assessment[1]/rep:accept[1]</acceptMatch>
+  </scenario>
+
+  <scenario>
+    <name>ZUGFeRD BASIC WL (CII)</name>
+    <namespace prefix="rsm">urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100</namespace>
+    <namespace prefix="ram">urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100</namespace>
+    <namespace prefix="rep">http://www.xoev.de/de/validator/varl/1</namespace>
+    <match>exists(/rsm:CrossIndustryInvoice[rsm:ExchangedDocumentContext/ram:GuidelineSpecifiedDocumentContextParameter/ram:ID/normalize-space() = ('urn:factur-x.eu:1p0:basicwl', 'urn:zugferd.de:2p0:basicwl')])</match>
+    <validateWithXmlSchema>
+      <resource>
+        <name>Factur-X 1.09 BASIC WL XML schema</name>
+        <location>facturx-basicwl/Factur-X_BASICWL.xsd</location>
+      </resource>
+    </validateWithXmlSchema>
+    <validateWithSchematron>
+      <resource>
+        <name>Factur-X 1.09 BASIC WL Schematron</name>
+        <location>facturx-basicwl/FACTUR-X_BASIC-WL.xslt</location>
+      </resource>
+    </validateWithSchematron>
+    <createReport>
+      <resource>
+        <name>Validation report</name>
+        <location>report/xrechnung-report.xsl</location>
+      </resource>
+    </createReport>
+    <acceptMatch>/rep:report/rep:assessment[1]/rep:accept[1]</acceptMatch>
+  </scenario>
+
+  <scenario>
+    <name>ZUGFeRD BASIC (CII)</name>
+    <namespace prefix="rsm">urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100</namespace>
+    <namespace prefix="ram">urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100</namespace>
+    <namespace prefix="rep">http://www.xoev.de/de/validator/varl/1</namespace>
+    <match>exists(/rsm:CrossIndustryInvoice[rsm:ExchangedDocumentContext/ram:GuidelineSpecifiedDocumentContextParameter/ram:ID/normalize-space() = ('urn:cen.eu:en16931:2017#compliant#urn:factur-x.eu:1p0:basic', 'urn:cen.eu:en16931:2017#compliant#urn:zugferd.de:2p0:basic')])</match>
+    <validateWithXmlSchema>
+      <resource>
+        <name>Factur-X 1.09 BASIC XML schema</name>
+        <location>facturx-basic/Factur-X_BASIC.xsd</location>
+      </resource>
+    </validateWithXmlSchema>
+    <validateWithSchematron>
+      <resource>
+        <name>Factur-X 1.09 BASIC Schematron</name>
+        <location>facturx-basic/Factur-X_1.09_BASIC.xsl</location>
+      </resource>
+    </validateWithSchematron>
+    <createReport>
+      <resource>
+        <name>Validation report</name>
+        <location>report/xrechnung-report.xsl</location>
+      </resource>
+    </createReport>
+    <acceptMatch>/rep:report/rep:assessment[1]/rep:accept[1]</acceptMatch>
+  </scenario>
+
+  <scenario>
+    <name>ZUGFeRD EXTENDED (CII)</name>
+    <namespace prefix="rsm">urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100</namespace>
+    <namespace prefix="ram">urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100</namespace>
+    <namespace prefix="rep">http://www.xoev.de/de/validator/varl/1</namespace>
+    <match>exists(/rsm:CrossIndustryInvoice[rsm:ExchangedDocumentContext/ram:GuidelineSpecifiedDocumentContextParameter/ram:ID/normalize-space() = ('urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended', 'urn:cen.eu:en16931:2017#conformant#urn:zugferd.de:2p0:extended')])</match>
+    <validateWithXmlSchema>
+      <resource>
+        <name>Factur-X 1.09 EXTENDED XML schema</name>
+        <location>facturx-extended/Factur-X_EXTENDED.xsd</location>
+      </resource>
+    </validateWithXmlSchema>
+    <validateWithSchematron>
+      <resource>
+        <name>Factur-X 1.09 EXTENDED Schematron</name>
+        <location>facturx-extended/FACTUR-X_EXTENDED.xslt</location>
+      </resource>
+    </validateWithSchematron>
+    <createReport>
+      <resource>
+        <name>Validation report</name>
+        <location>report/xrechnung-report.xsl</location>
+      </resource>
+    </createReport>
+    <acceptMatch>/rep:report/rep:assessment[1]/rep:accept[1]</acceptMatch>
+  </scenario>
+
+  <noScenarioReport>
+    <resource>
+      <name>Default Report</name>
+      <location>report/default-report.xsl</location>
+    </resource>
+  </noScenarioReport>
+</scenarios>

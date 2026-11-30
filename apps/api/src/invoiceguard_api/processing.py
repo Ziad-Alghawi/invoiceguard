@@ -63,7 +63,8 @@ from invoiceguard_api.checks import (
     run_checks,
     summarise,
 )
-from invoiceguard_api.checks.model import Validation
+from invoiceguard_api.checks.model import PrintedValues, Validation
+from invoiceguard_api.checks.pdf_xml import read_printed
 from invoiceguard_api.checks.sender import DOMAIN_CHECK_TYPE
 from invoiceguard_api.extraction import Extraction, PdfExtractor
 from invoiceguard_api.extraction.model import FieldConfidence
@@ -199,6 +200,8 @@ class Reading:
     # The prompt-injection scan of the document text (R2-4); None for a reading from a
     # checkpoint written before the scan existed.
     injection: InjectionScan | None = None
+    # What the PDF of a hybrid invoice prints of its XML (ADR-034).
+    printed: PrintedValues | None = None
 
 
 READING = TypeAdapter(Reading)
@@ -389,6 +392,7 @@ def _check_and_finish(
         reading.confidence_threshold,
         reading.injection,
         vat_id_check,
+        reading.printed,
     )
     results = run_checks(context)
     replace_results(session, invoice.id, results)
@@ -453,7 +457,12 @@ def _read_xml(
     pdf = content if invoice.source_type is SourceType.PDF else None
     # The claim is committed and nothing is written yet, so the call (up to the validator
     # timeout) holds no row locks.
-    return Reading(parsed, validator.validate(xml), injection=scan_injection(xml=xml, pdf=pdf))
+    return Reading(
+        parsed,
+        validator.validate(xml),
+        injection=scan_injection(xml=xml, pdf=pdf),
+        printed=None if pdf is None else read_printed(parsed, pdf),
+    )
 
 
 def _extract(

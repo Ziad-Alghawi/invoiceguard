@@ -18,6 +18,7 @@ from invoiceguard_api.checks import (
     injection,
     kosit,
     low_confidence,
+    pdf_xml,
     po_match,
     sender,
     supplier,
@@ -51,6 +52,7 @@ _CHECKS: tuple[Callable[[CheckContext], CheckResult | list[CheckResult]], ...] =
     injection.check,
     tax.check,
     vies.check,
+    pdf_xml.check,
 )
 
 

@@ -32,6 +32,7 @@ def test_reads_xrechnung_cii(samples: dict[str, bytes]) -> None:
 
     # The tax details have their own tests (test_tax_rules.py).
     assert invoice.model_copy(update={"tax": None}) == ParsedInvoice(
+        profile="xrechnung",
         syntax="cii",
         invoice_number="RE-2026-10417",
         issue_date=date(2026, 11, 3),
@@ -143,10 +144,6 @@ def test_zugferd1_is_unsupported(
     [
         (b'<Order xmlns="urn:example:order"/>', r"root element \{urn:example:order\}Order"),
         (b"<Rechnung/>", "root element Rechnung"),
-        (
-            b'<CreditNote xmlns="urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2"/>',
-            "UBL credit notes are not supported",
-        ),
     ],
 )
 def test_unknown_xml_is_unsupported(xml: bytes, reason: str) -> None:

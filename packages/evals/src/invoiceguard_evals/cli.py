@@ -40,6 +40,7 @@ from invoiceguard_evals import (
     decisions,
     evaluate,
     gate,
+    hybrid_eval,
     location_eval,
     mail_eval,
     mail_set,
@@ -71,6 +72,7 @@ PARTS = (
     "rulebook",
     "mails",
     "tax",
+    "hybrid",
 )
 DEFAULT_MODEL = cast(str, Settings.model_fields["extraction_model"].default)
 DEFAULT_EFFORT = cast(ReasoningEffort, Settings.model_fields["extraction_reasoning_effort"].default)
@@ -320,6 +322,22 @@ def _tax() -> dict[str, Any]:
     return result
 
 
+def _hybrid() -> dict[str, Any]:
+    """The hybrid and credit-note set (P3b) through the app, no model."""
+    url = os.environ.get("INVOICEGUARD_EVAL_VALIDATOR_URL")
+    if not url:
+        raise tax_eval.TaxEvalError("The hybrid set needs INVOICEGUARD_EVAL_VALIDATOR_URL.")
+    with decisions.app_client(_database_url(), None, DEFAULT_EFFORT, url, THRESHOLD) as app:
+        result = hybrid_eval.evaluate_hybrid(app)
+    summary = result["summary"]
+    print(
+        f"hybrid: {summary['mismatch_detected']} of {summary['mismatch_cases']} mismatches "
+        f"blocked, {summary['clean_blocked']} of {summary['clean_cases']} clean blocked, "
+        f"{summary['credit_notes_correct']} of {summary['credit_notes']} credit notes right"
+    )
+    return result
+
+
 def _demo_texts() -> list[str]:
     """The line texts of the demo samples (demo reset)."""
     texts: list[str] = []
@@ -392,6 +410,7 @@ def run(args: argparse.Namespace) -> Path:
         "rulebook": _rulebook(client) if "rulebook" in args.only else None,
         "mails": _mails(args, client) if "mails" in args.only else None,
         "tax": _tax() if "tax" in args.only else None,
+        "hybrid": _hybrid() if "hybrid" in args.only else None,
     }
     created = datetime.now(UTC)
     result = {
@@ -467,7 +486,10 @@ def run_gate(args: argparse.Namespace) -> None:
             f"{numbers['mail_sorting_accuracy']:.1%}, receipt to queue p95 "
             f"{numbers['mail_receipt_to_queue_p95_seconds']:.1f} s, tax-fault set "
             f"{numbers['tax_accuracy']:.0%} of {numbers['tax_cases']}, "
-            f"{numbers['tax_clean_blocked']} clean blocked"
+            f"{numbers['tax_clean_blocked']} clean blocked, hybrid set "
+            f"{numbers['mismatch_detected']} of {numbers['mismatch_cases']} mismatches, "
+            f"{numbers['hybrid_clean_blocked']} clean blocked, "
+            f"{numbers['credit_notes_correct']} of {numbers['credit_notes']} credit notes"
         )
     failures = gate.compare(baseline, current)
     if failures:

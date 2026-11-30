@@ -80,7 +80,12 @@ describe("TaxFindings", () => {
   it("ignores malformed evidence", () => {
     expect(
       taxEvidence({ findings: [{ item: "x" }, "y"], not_readable: [1] }),
-    ).toEqual({ smallAmount: false, findings: [], notReadable: [] });
+    ).toEqual({
+      smallAmount: false,
+      profile: null,
+      findings: [],
+      notReadable: [],
+    });
   });
 
   it("has a label for every item and class in both languages", () => {

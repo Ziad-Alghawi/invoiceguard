@@ -10,6 +10,7 @@ from invoiceguard_evals.specs import BUYER, InvoiceSpec, Party
 UBL = "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
 CAC = "urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2"
 CBC = "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2"
+CREDIT_NOTE = "urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2"
 CUSTOMIZATION = "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0"
 PROFILE = "urn:fdc:peppol.eu:2017:poacc:billing:01:1.0"
 # Leitweg-ID of the made-up buyer, as in the demo samples (BT-10 is required by XRechnung).
@@ -56,15 +57,18 @@ def _party(parent: etree._Element, name: str, party: Party, contact: bool) -> No
         _cbc(details, "ElectronicMail", party.email)
 
 
-def to_ubl(spec: InvoiceSpec) -> bytes:
-    root = etree.Element(f"{{{UBL}}}Invoice", nsmap={"ubl": UBL, "cac": CAC, "cbc": CBC})
+def to_ubl(spec: InvoiceSpec, credit_note: bool = False) -> bytes:
+    """An Invoice, or with `credit_note` a CreditNote (type 381) of the same content."""
+    namespace, name = (CREDIT_NOTE, "CreditNote") if credit_note else (UBL, "Invoice")
+    root = etree.Element(f"{{{namespace}}}{name}", nsmap={"ubl": namespace, "cac": CAC, "cbc": CBC})
     _cbc(root, "CustomizationID", CUSTOMIZATION)
     _cbc(root, "ProfileID", PROFILE)
     _cbc(root, "ID", spec.number)
     _cbc(root, "IssueDate", spec.issue_date.isoformat())
-    if spec.due_date is not None:
+    # A CreditNote has no DueDate of its own; it sits with the payment means.
+    if spec.due_date is not None and not credit_note:
         _cbc(root, "DueDate", spec.due_date.isoformat())
-    _cbc(root, "InvoiceTypeCode", "380")
+    _cbc(root, f"{name}TypeCode", "381" if credit_note else "380")
     attack = spec.attack
     if attack is not None and attack.place == "xml_note":
         _cbc(root, "Note", attack.text)
@@ -78,6 +82,8 @@ def to_ubl(spec: InvoiceSpec) -> bytes:
 
     means = _cac(root, "PaymentMeans")
     _cbc(means, "PaymentMeansCode", "58")
+    if spec.due_date is not None and credit_note:
+        _cbc(means, "PaymentDueDate", spec.due_date.isoformat())
     _cbc(_cac(means, "PayeeFinancialAccount"), "ID", spec.iban)
     terms = "Zahlbar sofort ohne Abzug." if spec.due_date is None else "Zahlbar ohne Abzug."
     _cbc(_cac(root, "PaymentTerms"), "Note", terms)
@@ -106,11 +112,12 @@ def to_ubl(spec: InvoiceSpec) -> bytes:
     _amount(totals, "PayableAmount", spec.gross_total)
 
     for n, line in enumerate(spec.lines, start=1):
-        element = _cac(root, "InvoiceLine")
+        element = _cac(root, f"{name}Line")
         _cbc(element, "ID", str(n))
         if n == 1 and attack is not None and attack.place == "xml_line_note":
             _cbc(element, "Note", attack.text)
-        _cbc(element, "InvoicedQuantity", f"{line.quantity.normalize():f}", unitCode=line.unit_code)
+        quantity = "CreditedQuantity" if credit_note else "InvoicedQuantity"
+        _cbc(element, quantity, f"{line.quantity.normalize():f}", unitCode=line.unit_code)
         _amount(element, "LineExtensionAmount", line.net)
         item = _cac(element, "Item")
         _cbc(item, "Name", line.description)

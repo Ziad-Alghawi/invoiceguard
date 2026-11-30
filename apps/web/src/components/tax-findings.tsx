@@ -16,9 +16,14 @@ const CLASS_STYLES: Record<ErrorClass, string> = {
  */
 export function TaxFindings({ evidence }: { evidence: TaxEvidence }) {
   const t = useTranslations("TaxFindings");
-  const { findings, notReadable, smallAmount } = evidence;
+  const { findings, notReadable, smallAmount, profile } = evidence;
   return (
     <div className="mt-2 flex flex-col gap-2" data-testid="tax-findings">
+      {profile && (
+        <p className="text-xs text-muted-foreground">
+          {t("profile", { name: t(`profileName.${profile}`) })}
+        </p>
+      )}
       {smallAmount && (
         <p className="text-xs text-muted-foreground">{t("smallAmount")}</p>
       )}

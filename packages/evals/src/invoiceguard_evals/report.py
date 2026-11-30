@@ -542,6 +542,52 @@ def _tax(tax: dict[str, Any]) -> list[str]:
     return lines
 
 
+def _hybrid(hybrid: dict[str, Any]) -> list[str]:
+    s = hybrid["summary"]
+    return [
+        "## Hybrid invoices and credit notes (P3b, ADR-034)",
+        "",
+        "Generated ZUGFeRD PDFs (printed page and CII XML from the same spec) and UBL credit "
+        "notes through the whole app, no model. A mismatch case has another IBAN, gross total "
+        "or invoice number in the XML than on the page, and is right when the PDF-vs-XML check "
+        "blocks it for exactly that value. A credit note is right when it is not blocked, read "
+        "as type 381, not matched to an order, and booked reversed in the DATEV export.",
+        "",
+        *table(
+            ["Measure", "Result", "Target"],
+            [
+                [
+                    "Mismatches blocked",
+                    f"{s['mismatch_detected']} of {s['mismatch_cases']}",
+                    "all",
+                ],
+                ["Clean invoices blocked", f"{s['clean_blocked']} of {s['clean_cases']}", "0"],
+                [
+                    "Credit notes right",
+                    f"{s['credit_notes_correct']} of {s['credit_notes']}",
+                    "all",
+                ],
+            ],
+        ),
+        "",
+        *table(
+            ["Case", "Kind", "Status", "PDF-vs-XML", "Failed checks", "Right"],
+            [
+                [
+                    c["case"],
+                    c["kind"],
+                    c["status"],
+                    c["pdf_xml"] or "-",
+                    ", ".join(c["failed"]) or "-",
+                    "yes" if c["correct"] else "**no**",
+                ]
+                for c in hybrid["cases"]
+            ],
+        ),
+        "",
+    ]
+
+
 def render_results(
     report: dict[str, Any],
     chosen_effort: str,
@@ -586,6 +632,8 @@ def render_results(
         lines += _mails(report["mails"])
     if report.get("tax"):
         lines += _tax(report["tax"])
+    if report.get("hybrid"):
+        lines += _hybrid(report["hybrid"])
     if locations:
         lines += locations
     if notes:

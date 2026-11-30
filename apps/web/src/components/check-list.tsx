@@ -1,9 +1,11 @@
 import { useTranslations } from "next-intl";
 
+import { PdfXmlFindings } from "@/components/pdf-xml-findings";
 import { CheckStatusBadge } from "@/components/status-badge";
 import { TaxFindings } from "@/components/tax-findings";
 import { isCheckType } from "@/lib/codes";
 import type { InvoiceCheck } from "@/lib/invoices";
+import { PDF_XML_CHECK_TYPE, pdfXmlEvidence } from "@/lib/pdf-xml";
 import { TAX_CHECK_TYPE, taxEvidence } from "@/lib/tax";
 
 /** A check type's label in the UI language; an unknown type as the API sent it. */
@@ -35,6 +37,9 @@ export function CheckList({ checks }: { checks: InvoiceCheck[] }) {
           </p>
           {check.type === TAX_CHECK_TYPE && (
             <TaxFindings evidence={taxEvidence(check.evidence)} />
+          )}
+          {check.type === PDF_XML_CHECK_TYPE && (
+            <PdfXmlFindings evidence={pdfXmlEvidence(check.evidence)} />
           )}
           {Object.keys(check.evidence).length > 0 && (
             <details className="mt-1">

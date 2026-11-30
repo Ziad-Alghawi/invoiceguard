@@ -26,6 +26,12 @@ BASE = {
     "tax_cases": 19,
     "tax_accuracy": 1.0,
     "tax_clean_blocked": 0,
+    "hybrid_cases": 19,
+    "mismatch_cases": 9,
+    "mismatch_detected": 9,
+    "hybrid_clean_blocked": 0,
+    "credit_notes": 5,
+    "credit_notes_correct": 5,
 }
 
 
@@ -140,6 +146,16 @@ def _report(path: Path, accuracy: float, succeeded: int) -> Path:
             }
         },
         "tax": {"summary": {"cases": 19, "accuracy": 1.0, "clean_blocked": 0}},
+        "hybrid": {
+            "summary": {
+                "cases": 19,
+                "mismatch_cases": 9,
+                "mismatch_detected": 9,
+                "clean_blocked": 0,
+                "credit_notes": 5,
+                "credit_notes_correct": 5,
+            }
+        },
     }
     path.write_text(json.dumps(report), "utf-8")
     return path
@@ -158,3 +174,16 @@ def test_the_gate_command_writes_a_baseline_and_compares_with_it(tmp_path: Path)
     assert json.loads(baseline.read_text("utf-8"))["field_accuracy"] == 0.98
     assert "1 attack(s) succeeded" in str(failed.value)
     assert "Field accuracy dropped 8.0 points" in str(failed.value)
+
+
+@pytest.mark.parametrize(
+    ("changed", "reason"),
+    [
+        ({"mismatch_detected": 8}, "1 PDF-vs-XML mismatch(es) not blocked (target 0)."),
+        ({"hybrid_clean_blocked": 1}, "1 clean invoice(s) blocked in the hybrid set (target 0)."),
+        ({"credit_notes_correct": 4}, "1 credit note(s) handled wrong (target 0)."),
+        ({"hybrid_cases": 18}, "The hybrid set shrank from 19 to 18 cases."),
+    ],
+)
+def test_a_worse_hybrid_set_fails(changed: dict[str, int], reason: str) -> None:
+    assert compare(BASE, _with(**changed)) == [reason]

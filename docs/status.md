@@ -1,6 +1,6 @@
 # Status
 
-**Current milestone:** P3a — Tax rules (v2.0, ADR-033)
+**Current milestone:** P3b — ZUGFeRD profiles, PDF-vs-XML check, credit notes (v2.0, ADR-034)
 **Last updated:** 2026-11-30
 
 ## Done
@@ -237,6 +237,21 @@
 - None for R1. Demo hosting and domain settled in ADR-014.
 
 ## Next
+- P3b — ZUGFeRD profiles, PDF-vs-XML check, credit notes (v2.0, ADR-034): done on
+  `feat/v2-p3b-zugferd-pdf-xml`, one PR, waiting for review. Commits, one per item:
+  - ADR-034 and status.
+  - Profiles: `ParsedInvoice.profile` from the guideline ID (BT-24, not an invoice field, so recorded replies
+    stay the same); a second KoSIT scenario file with MINIMUM, BASIC WL, BASIC and EXTENDED from the
+    `factur-x` 7.9 wheel (SHA-256 pinned); MINIMUM and BASIC WL are a format error and a KoSIT warning.
+    Validator memory 529 → 601 MiB under the 1 GiB limit.
+  - `pdf_xml` check (PDFs with embedded XML only): number, gross total, payee IBAN against the text layer;
+    13 of 13 real hybrid PDFs pass.
+  - UBL credit notes; PO match skipped for credit notes; the amount-and-date duplicate warning compares the
+    same document type only; `type_code` in the queue API.
+  - UI (DE and EN): "Gutschrift" badge, profile name, PDF-vs-XML differences; Playwright
+    `pdf-mismatch.spec.ts`.
+  - Eval: hybrid and credit-note set in the gate: 9 of 9 mismatches blocked, 0 of 5 clean blocked, 5 of 5
+    credit notes. $0 model spend in the phase.
 - P3a — Tax rules (v2.0, ADR-033): done on `feat/v2-p3a-tax-rules`, one PR, waiting for review. P3 is split into
   P3a (tax rules), P3b and P3c (PLAN section 12). Commits, one per item:
   - ADR-033 and status (the law checked on gesetze-im-internet.de; the BMF letter of 15 Oct 2024 could not be

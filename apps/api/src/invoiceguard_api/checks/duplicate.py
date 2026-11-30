@@ -3,7 +3,8 @@ same invoice sent again as a different file.
 
 - Same seller and same invoice number (ignoring case, spaces and separators) → failed.
 - Same seller, a different number, but the same gross total within one cent and an issue date
-  at most a week apart → warning: possibly the same invoice renumbered.
+  at most a week apart → warning: possibly the same invoice renumbered. Only between documents of
+  the same type, so a full credit note is no duplicate of its invoice (ADR-034).
 
 `context.py` loads the other invoices of the same seller (by VAT ID, or by name without one).
 """
@@ -55,7 +56,8 @@ def check(context: CheckContext) -> CheckResult:
     similar = [
         other
         for other in context.other_invoices
-        if abs(other.gross_total - invoice.gross_total) <= TOLERANCE
+        if other.type_code == invoice.type_code
+        and abs(other.gross_total - invoice.gross_total) <= TOLERANCE
         and abs(other.issue_date - invoice.issue_date) <= SIMILAR_DATE_WINDOW
     ]
     if similar:

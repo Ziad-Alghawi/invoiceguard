@@ -1,6 +1,7 @@
 # syntax=docker/dockerfile:1.7
 # KoSIT validator (official, Java) with the XRechnung configuration, in its built-in HTTP daemon mode,
-# and the KoSIT XRechnung visualization in the same JVM on a second port (src/, ADR-029).
+# and the KoSIT XRechnung visualization in the same JVM on a second port (src/, ADR-029). A second
+# scenario file (zugferd/) validates the other ZUGFeRD / Factur-X profiles (ADR-034).
 # See ADR-009. Versions and SHA-256 hashes are pinned; a mismatch fails the build.
 
 # --- download: fetch the release artifacts and verify them ------------------------------------
@@ -21,12 +22,25 @@ ADD --checksum=sha256:ecf3913029218822ee4c90a86a3e23689768bf3568a061cf9bc742115e
     https://github.com/itplr-kosit/xrechnung-visualization/releases/download/v2026-10-13/xrechnung-3.0.2-visualization-2026-10-13.zip \
     /tmp/visualization.zip
 
+# Factur-X 1.09.2 (ZUGFeRD 2.4) schemas and Schematron, from the factur-x version apps/api pins.
+# https://pypi.org/project/factur-x/7.9/
+ADD --checksum=sha256:a91b66e48b51de0b2075d52091e794ed254585553daa5bfbd37041a166e296ae \
+    https://files.pythonhosted.org/packages/5e/a7/c91990338e6cbc2461f1353a369e69f9d5469e466ceb02f1d8d962605f13/factur_x-7.9-py3-none-any.whl \
+    /tmp/factur-x.zip
+
 # Only the stylesheets of the visualization are kept (no test instances, no PDF fonts).
 RUN mkdir /opt/kosit/configuration /opt/kosit/visualization \
     && unzip -q /tmp/configuration.zip -d /opt/kosit/configuration \
     && test -f /opt/kosit/configuration/scenarios.xml \
     && unzip -q /tmp/visualization.zip 'xsl/*' -d /opt/kosit/visualization \
     && test -f /opt/kosit/visualization/xsl/xrechnung-html.xsl \
+    && mkdir -p /opt/kosit/zugferd/report /tmp/factur-x \
+    && unzip -q /tmp/factur-x.zip 'facturx/xsd_and_schematron/facturx-*' -d /tmp/factur-x \
+    && for profile in minimum basicwl basic extended; do \
+        mv "/tmp/factur-x/facturx/xsd_and_schematron/facturx-$profile" /opt/kosit/zugferd/ || exit 1; \
+    done \
+    && cp /opt/kosit/configuration/resources/xrechnung-report.xsl \
+        /opt/kosit/configuration/resources/default-report.xsl /opt/kosit/zugferd/report/ \
     && chmod -R a+rX,go-w /opt/kosit
 # ADD stores remote files with mode 600; the chmod above lets the non-root runtime user read them.
 
@@ -44,6 +58,7 @@ FROM eclipse-temurin:21-jre-noble@sha256:977602aad3cf25b74bbb4c8e7532060eef80e1f
 # Fixed IDs, so Kubernetes can check runAsNonRoot and the chart sets the same user (R4-3).
 RUN groupadd --system --gid 999 kosit && useradd --system --uid 999 --gid kosit --no-create-home --shell /usr/sbin/nologin kosit
 COPY --from=download --chown=root:root /opt/kosit /opt/kosit
+COPY --chown=root:root --chmod=644 zugferd/scenarios.xml /opt/kosit/zugferd/scenarios.xml
 COPY --from=build --chown=root:root /build/invoiceguard-validator.jar /opt/kosit/invoiceguard-validator.jar
 
 USER 999:999
@@ -54,8 +69,10 @@ EXPOSE 8080 8082
 # The launcher starts the visualization, then hands these arguments to the official daemon.
 ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", \
     "-cp", "/opt/kosit/validator.jar:/opt/kosit/invoiceguard-validator.jar", "invoiceguard.validator.Main", \
-    "--scenarios", "/opt/kosit/configuration/scenarios.xml", \
-    "--repository", "/opt/kosit/configuration", \
+    "--scenarios", "xrechnung=/opt/kosit/configuration/scenarios.xml", \
+    "--repository", "xrechnung=/opt/kosit/configuration", \
+    "--scenarios", "zugferd=/opt/kosit/zugferd/scenarios.xml", \
+    "--repository", "zugferd=/opt/kosit/zugferd", \
     "--daemon", "--host", "0.0.0.0", "--port", "8080"]
 
 HEALTHCHECK --interval=5s --timeout=3s --start-period=30s --retries=10 \

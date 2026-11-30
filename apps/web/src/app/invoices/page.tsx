@@ -4,6 +4,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 
 import { exportDatev } from "@/app/actions";
+import { CreditNoteBadge } from "@/components/credit-note-badge";
 import { ExportButton } from "@/components/export-button";
 import { QueueShortcuts } from "@/components/queue-shortcuts";
 import { StatusBadge } from "@/components/status-badge";
@@ -149,7 +150,8 @@ async function Queue({ searchParams }: { searchParams: SearchParams }) {
                       className="rounded-sm font-medium underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                     >
                       {invoice.original_filename}
-                    </Link>
+                    </Link>{" "}
+                    <CreditNoteBadge typeCode={invoice.type_code} />
                     {invoice.status_reason && (
                       <p className="text-xs text-muted-foreground">
                         <StatusReason reason={invoiceReason(invoice)} />

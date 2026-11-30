@@ -39,7 +39,14 @@ export type QueueItem = Invoice & {
   currency: string | null;
   /** ISO date (BT-9). */
   due_date: string | null;
+  /** BT-3 (UNTDID 1001). */
+  type_code: string | null;
 };
+
+/** UNTDID 1001 code 381 (ADR-034). */
+export function isCreditNote(typeCode: string | null | undefined): boolean {
+  return typeCode === "381";
+}
 
 /** The queue's orders (the API's `sort`): received newest first, or by due date. */
 export const QUEUE_SORTS = ["received", "due_date", "-due_date"] as const;
