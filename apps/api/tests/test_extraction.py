@@ -36,9 +36,9 @@ def test_reply_becomes_the_same_invoice_the_xml_reader_produces(
     from_xml = read_invoice_xml(samples["ubl_xrechnung"])
     invoice = result.extraction.invoice
     assert invoice.syntax == "pdf"
-    # So the checks run unchanged on extracted invoices; the tax details are XML only (ADR-033).
-    assert invoice.tax is None
-    exclude = {"syntax", "tax"}
+    # So the checks run unchanged on extracted invoices; tax details and profile are XML only.
+    assert invoice.tax is None and invoice.profile is None
+    exclude = {"syntax", "tax", "profile"}
     assert invoice.model_dump(exclude=exclude) == from_xml.model_dump(exclude=exclude)
 
 
