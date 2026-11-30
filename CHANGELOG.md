@@ -8,6 +8,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- v2.0 phase P3c-2, fraud checks and Gate 3:
+  - `payee_name` check (XML): the account holder (BT-85) and payee (BT-59) against the supplier's name,
+    ignoring case, umlaut spelling and legal form. A difference warns on a verified IBAN and blocks together
+    with a new, invalid or missing IBAN (ADR-035).
+  - Eval: fraud set of 33 cases in the eval gate and `docs/results.md` (25 of 25 detected, 0 of 8 clean
+    blocked), and 16 scan-like PDFs through the upload path (all fields right). New eval dependency
+    `pypdfium2`, to rasterise generated PDFs.
+  - Changed: the rulebook says a changed IBAN goes through a bank change request and cannot be overridden;
+    its vectors and the affected agent recordings are renewed.
 - v2.0 phase P3c-1, supplier screen and bank change request (ADR-035):
   - Suppliers list and detail page (German and English): master data with a new phone number, known IBANs,
     email domains, invoice history, open findings and open bank change requests. Approvers edit the master

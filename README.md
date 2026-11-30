@@ -159,6 +159,7 @@ source is [docs/architecture.mmd](docs/architecture.mmd).
    | `duplicate` | same seller and invoice number as a stored invoice | same seller, same gross amount, issue date within 7 days |
    | `supplier_known` | | the seller VAT ID is not in the supplier master data |
    | `iban` | invalid IBAN, or not one of the supplier's verified IBANs (possible fraud) | supplier unknown; `no_payee_iban` (direct debit) and `multiple_payee_ibans` are separate warnings |
+   | `payee_name` (XML naming a payee) | the account holder or payee name is not the supplier's **and** the IBAN is new, invalid or missing | the name differs on a verified IBAN |
    | `po_match` | order of another supplier; more charged than ordered (total, price, quantity, extra lines) | no or unknown order reference; less charged (partial delivery) |
    | `prompt_injection` | the text (XML, PDF text layer) holds instructions to an AI (English and German) or hidden Unicode | |
    | `low_confidence` (LLM-extracted only) | the payee IBAN or a total was extracted below the confidence threshold | any other field below the threshold |
@@ -233,13 +234,18 @@ Measured with the eval harness and replayed in CI ([docs/results.md](docs/result
   every lookalike sender found, every lookalike with a changed IBAN blocked
 - Tax rules: 19 tax-fault cases (one per §14 item, §33 UStDV, §13b, BR-AE-02, BR-S-02), all classified right,
   0 of 6 clean invoices blocked
+- Fraud set: 25 of 25 fraud cases detected (IBAN swap, lookalike domain, account holder, PDF-vs-XML,
+  duplicate with a changed amount, urgent wording with a new IBAN, amount far above the order), 0 of 8 clean
+  controls blocked
+- Scan-like PDFs: 16 image-only invoices through the upload path, every field and line term right
+  (generated scans, cleaner than many real ones)
 - Hybrid invoices and credit notes: 9 of 9 PDF-vs-XML mismatches (IBAN, total, number) blocked, 0 of 5
   clean ZUGFeRD PDFs blocked, 5 of 5 credit notes read and booked reversed
 
 The sets are small and generated or public: the numbers show that the mechanisms work, not how they do on real
 invoices. The eval gate fails a pull request on a drop of more than 2 points in extraction accuracy, any
-successful attack, a smaller attack set, a cost increase above 25 %, any tax-fault case classified wrong, a missed PDF-vs-XML mismatch or a wrong
-credit note. A deliberate regression on a throwaway
+successful attack, a smaller attack set, a cost increase above 25 %, any tax-fault case classified wrong, a missed PDF-vs-XML mismatch, a missed
+fraud case or a wrong credit note. A deliberate regression on a throwaway
 branch failed it ([run](https://github.com/Ziad-Alghawi/invoiceguard/actions/runs/44434817518)).
 
 ### Model comparison
@@ -342,7 +348,8 @@ one phase at a time:
 - **P2 Every invoice arrives (done):** mailbox intake with a job queue and worker, mail sorting, sender
   checks, archive record from receipt
 - **P3 Tax rules and fraud:** mandatory invoice items and error classes (P3a, done), ZUGFeRD profiles,
-  PDF-vs-XML check and credit notes (P3b, done), bank change workflow
+  PDF-vs-XML check and credit notes (P3b, done), bank change workflow, account holder check and fraud eval
+  (P3c, done)
 - **P4 On time, paid right:** Skonto and due dates, payment proposal list, approval routing, learned supplier rules
 - **P5 Proof and release:** a real DATEV import by a tax advisor, agent facts eval, release 2.0.0
 
