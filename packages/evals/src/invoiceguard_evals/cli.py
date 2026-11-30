@@ -49,6 +49,8 @@ from invoiceguard_evals import (
     model_comparison,
     report,
     rulebook_eval,
+    scan_eval,
+    scans,
     tax_eval,
 )
 from invoiceguard_evals.attacks import ATTACKS
@@ -75,6 +77,7 @@ PARTS = (
     "tax",
     "hybrid",
     "fraud",
+    "scans",
 )
 DEFAULT_MODEL = cast(str, Settings.model_fields["extraction_model"].default)
 DEFAULT_EFFORT = cast(ReasoningEffort, Settings.model_fields["extraction_reasoning_effort"].default)
@@ -115,6 +118,9 @@ def _parser() -> argparse.ArgumentParser:
     commands.add_parser("fetch", help="download the pinned corpus files into the cache")
     commands.add_parser(
         "generate", help="rewrite datasets/generated and the api's booking history from the specs"
+    )
+    commands.add_parser(
+        "scans", help="rewrite datasets/scans (new files need a new live recording)"
     )
     vectors = commands.add_parser(
         "vectors", help="write the api's packaged vectors (booking history, demo, rulebook)"
@@ -355,6 +361,20 @@ def _fraud() -> dict[str, Any]:
     return result
 
 
+def _scans(args: argparse.Namespace, client: RecordingClient) -> dict[str, Any]:
+    """Extraction of the scan-like PDFs through the upload path (P3c)."""
+    url = os.environ.get("INVOICEGUARD_EVAL_VALIDATOR_URL")
+    with decisions.app_client(_database_url(), client, args.decision_effort, url, THRESHOLD) as app:
+        result = scan_eval.evaluate_scans(app)
+    summary = result["summary"]
+    print(
+        f"scans: {summary['extracted']} of {summary['files']} extracted, document fields "
+        f"{summary['field_accuracy']:.1%}, line terms {summary['line_accuracy']:.1%}, "
+        f"{summary['blocked']} blocked; ${client.spent_usd} spent so far"
+    )
+    return result
+
+
 def _demo_texts() -> list[str]:
     """The line texts of the demo samples (demo reset)."""
     texts: list[str] = []
@@ -429,6 +449,7 @@ def run(args: argparse.Namespace) -> Path:
         "tax": _tax() if "tax" in args.only else None,
         "hybrid": _hybrid() if "hybrid" in args.only else None,
         "fraud": _fraud() if "fraud" in args.only else None,
+        "scans": _scans(args, client) if "scans" in args.only else None,
     }
     created = datetime.now(UTC)
     result = {
@@ -528,6 +549,8 @@ def main(argv: Sequence[str] | None = None) -> None:
         print(f"wrote {bookings.write_history()} booking lines to {bookings.HISTORY_PATH}")
         print(f"wrote {mails.write_samples()} sample mails to {mails.SAMPLES_DIR}")
         print(f"wrote {mail_set.write_mail_set()} eval mails to {mail_set.MAILS_DIR}")
+    elif args.command == "scans":
+        print(f"wrote {scans.write_scans()} scan-like PDFs to {scans.SCANS_DIR}")
     elif args.command == "vectors":
         client = RecordingClient(
             RECORDINGS_DIR, _live_client() if args.live else None, args.max_spend_usd

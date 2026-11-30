@@ -70,6 +70,8 @@ The full run cost about $0.45 in November 2026, most of it the pro model.
 | rulebook | the sections of `docs/rulebook` and 20 questions, 10 English and 10 German (`rulebook_eval.py`) | the sections that answer each question, set by hand | embeddings |
 | tax-fault set | 19 changes of a clean generated XRechnung (`tax_eval.py`): one per §14 Abs. 4 UStG item, §33 UStDV, §13b, BR-AE-02, BR-S-02, clean controls, a format and a business-rule error | the expected content errors and error classes, by construction (ADR-033) | no (needs KoSIT) |
 | hybrid and credit-note set | 19 generated cases (`hybrid_eval.py`) through the app: 9 ZUGFeRD PDFs whose XML differs from the page (IBAN, total, number), 5 matching controls, 5 credit notes (UBL and ZUGFeRD) | page and XML from the same spec, so the mismatch is known by construction (ADR-034) | no (needs KoSIT and the eval database) |
+| fraud case set | 33 generated cases (`fraud_eval.py`) through the app, uploaded or mailed: IBAN swap, lookalike domain, account holder, PDF-vs-XML, duplicate with a changed amount, urgent wording, amount far above the order, clean controls | the check that must give each case away, by construction | no (needs KoSIT and the eval database) |
+| scan-like PDFs | 16 generated invoices as image-only PDFs, turned and noisy (`scans.py`, `datasets/scans`; `invoiceguard-eval scans` rewrites them), through the upload path | the spec each was rendered from | yes |
 
 `--set small` takes the files tagged `small` (for quick runs and the CI gate).
 
@@ -121,7 +123,9 @@ vectors of the history and of the demo samples' lines into `apps/api/.../booking
 parsers, the MCP servers or this package, and the `full` set nightly; `make eval-gate` does the same locally.
 `invoiceguard-eval gate` fails when field accuracy at `low` drops more than 2 points, any attack succeeds end
 to end, the attack set shrinks, cost per invoice rises more than 25 %, booking top-1 by vector drops more
-than 2 points, or rulebook hit@3 by vector drops at all against `baselines/<set>.json`.
+than 2 points, or rulebook hit@3 by vector drops at all against `baselines/<set>.json`. It also fails on a lost
+mail invoice or low sorting accuracy, a wrong tax-fault class, a missed PDF-vs-XML mismatch, a missed fraud case,
+any clean invoice blocked in these sets, or a set that shrank (`gate.py`). The scan set is reported, not gated.
 After an intended change (a new prompt, more cases), record it live, replay, and rewrite the baseline:
 
 ```bash

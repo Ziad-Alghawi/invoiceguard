@@ -631,6 +631,36 @@ def _fraud(fraud: dict[str, Any]) -> list[str]:
     ]
 
 
+def _scans(scans: dict[str, Any]) -> list[str]:
+    s = scans["summary"]
+    return [
+        "## Scan-like PDFs (P3c)",
+        "",
+        f"{s['files']} generated invoices rendered to a grey image at 130 dpi, turned 0.4 to 2 "
+        "degrees, with noise, blur and JPEG compression, saved as PDFs without a text layer and "
+        "uploaded like any invoice. The stored fields are compared with the spec. Every one is "
+        "an honest invoice, so none should be blocked. Generated scans are cleaner than many "
+        "real ones: no stamps, handwriting, folds or phone photos.",
+        "",
+        *table(
+            ["Measure", "Result"],
+            [
+                ["Extracted", f"{s['extracted']} of {s['files']}"],
+                ["Document fields right", pct(s["field_accuracy"])],
+                ["Line terms right", pct(s["line_accuracy"])],
+                ["Files with every key term right", f"{s['documents_right']} of {s['files']}"],
+                ["Clean invoices blocked", f"{s['blocked']} of {s['files']}"],
+            ],
+        ),
+        "",
+        *table(
+            ["Case", "Status", "Wrong terms"],
+            [[c["case"], c["status"], ", ".join(c["wrong"]) or "-"] for c in scans["cases"]],
+        ),
+        "",
+    ]
+
+
 def render_results(
     report: dict[str, Any],
     chosen_effort: str,
@@ -679,6 +709,8 @@ def render_results(
         lines += _hybrid(report["hybrid"])
     if report.get("fraud"):
         lines += _fraud(report["fraud"])
+    if report.get("scans"):
+        lines += _scans(report["scans"])
     if locations:
         lines += locations
     if notes:
