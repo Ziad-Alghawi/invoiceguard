@@ -1,6 +1,6 @@
 # Status
 
-**Current milestone:** P3a — Tax rules (v2.0, ADR-033)
+**Current milestone:** P3b — ZUGFeRD profiles, PDF-vs-XML check, credit notes (v2.0, ADR-034)
 **Last updated:** 2026-11-30
 
 ## Done
