@@ -222,6 +222,20 @@ class InvoiceField(Base):
     )
 
 
+class SkontoStepRow(Base):
+    """An early-payment discount of an invoice (ADR-036), written with its fields. Not an
+    invoice field, so the agent's case file does not change."""
+
+    __tablename__ = "skonto_terms"
+
+    invoice_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("invoices.id", ondelete="CASCADE"), primary_key=True
+    )
+    until: Mapped[date] = mapped_column(Date, primary_key=True)
+    percent: Mapped[Decimal] = mapped_column(Numeric(5, 2))
+    amount: Mapped[Decimal] = mapped_column(Numeric(18, 2))
+
+
 class Supplier(Base):
     __tablename__ = "suppliers"
 

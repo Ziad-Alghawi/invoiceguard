@@ -87,6 +87,7 @@ from invoiceguard_api.models import (
     JobKind,
     ModelCall,
     SecuritySeverity,
+    SkontoStepRow,
     SourceType,
     User,
     UserRole,
@@ -99,6 +100,7 @@ from invoiceguard_api.parsing import (
     read_invoice_xml,
 )
 from invoiceguard_api.parsing.fields import to_field_rows
+from invoiceguard_api.parsing.payment_terms import skonto_steps
 from invoiceguard_api.security import INJECTION, LOOKALIKE_SENDER, security_event
 from invoiceguard_api.status_reasons import (
     AWAITING_EXTRACTION_REASON,
@@ -420,6 +422,13 @@ def _check_and_finish(
     )
     session.execute(delete(InvoiceField).where(InvoiceField.invoice_id == invoice.id))
     session.add_all(fields)
+    session.execute(delete(SkontoStepRow).where(SkontoStepRow.invoice_id == invoice.id))
+    session.add_all(
+        SkontoStepRow(
+            invoice_id=invoice.id, until=step.until, percent=step.percent, amount=step.amount
+        )
+        for step in skonto_steps(parsed)
+    )
     context = load_context(
         session,
         invoice.id,
@@ -660,6 +669,7 @@ def _decide_node(state: RunState, runtime: Runtime[Services]) -> RunState:
             # Read and checks write them again; until then nothing out of date is shown.
             session.execute(delete(InvoiceField).where(InvoiceField.invoice_id == invoice.id))
             session.execute(delete(Check).where(Check.invoice_id == invoice.id))
+            session.execute(delete(SkontoStepRow).where(SkontoStepRow.invoice_id == invoice.id))
         session.add(_decision_event(session, invoice, decision))
         if decision["action"] in APPROVING:
             record_bookings(
