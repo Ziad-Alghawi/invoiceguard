@@ -115,7 +115,8 @@ def to_cii(spec: InvoiceSpec, type_code: str = "380") -> bytes:
         _el(category, "CategoryCode", "S")
         _el(category, "RateApplicablePercent", f"{spec.lines[0].vat_rate.normalize():f}")
     terms = _el(settlement, "SpecifiedTradePaymentTerms")
-    _el(terms, "Description", "Zahlbar ohne Abzug.")
+    wording = "".join(f"{line}\n" for line in spec.terms) or "Zahlbar ohne Abzug."
+    _el(terms, "Description", wording)
     if spec.due_date is not None:
         _date(terms, "DueDateDateTime", spec.due_date)
     totals = _el(settlement, "SpecifiedTradeSettlementHeaderMonetarySummation")

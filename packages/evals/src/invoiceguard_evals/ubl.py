@@ -91,6 +91,9 @@ def to_ubl(spec: InvoiceSpec, credit_note: bool = False) -> bytes:
     if spec.holder is not None:
         _cbc(account, "Name", spec.holder)
     terms = "Zahlbar sofort ohne Abzug." if spec.due_date is None else "Zahlbar ohne Abzug."
+    if spec.terms:
+        # XRechnung ends every #SKONTO# line with a line break (BR-DE-18).
+        terms = "".join(f"{line}\n" for line in spec.terms)
     _cbc(_cac(root, "PaymentTerms"), "Note", terms)
 
     if spec.allowance_total is not None:

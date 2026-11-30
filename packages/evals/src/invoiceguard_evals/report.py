@@ -661,6 +661,40 @@ def _scans(scans: dict[str, Any]) -> list[str]:
     ]
 
 
+def _terms(terms: dict[str, Any]) -> list[str]:
+    s = terms["summary"]
+
+    def steps(found: list[list[str]]) -> str:
+        return "; ".join(f"{day} {pct_} % {amount}" for day, pct_, amount in found) or "-"
+
+    return [
+        "## Payment terms (P4a)",
+        "",
+        f"{s['cases']} generated invoices through the upload path. A case is right when exactly "
+        "the expected discounts are stored (last day, percent, amount) and the account holder "
+        "check says what is expected. XML is read by code, including forms that must give no "
+        "discount; plain PDFs are read by the model. The wording was written for this set, so "
+        "real invoices will vary more.",
+        "",
+        *table(
+            ["Source", "Right"],
+            [
+                ["XML (UBL and CII, by code)", f"{s['xml_right']} of {s['xml_cases']}"],
+                ["Plain PDF (model)", f"{s['pdf_right']} of {s['pdf_cases']}"],
+            ],
+        ),
+        "",
+        *table(
+            ["Case", "Stored discounts", "Holder check", "Right"],
+            [
+                [c["case"], steps(c["got"]), c["holder"] or "-", "yes" if c["right"] else "no"]
+                for c in terms["cases"]
+            ],
+        ),
+        "",
+    ]
+
+
 def render_results(
     report: dict[str, Any],
     chosen_effort: str,
@@ -711,6 +745,8 @@ def render_results(
         lines += _fraud(report["fraud"])
     if report.get("scans"):
         lines += _scans(report["scans"])
+    if report.get("terms"):
+        lines += _terms(report["terms"])
     if locations:
         lines += locations
     if notes:

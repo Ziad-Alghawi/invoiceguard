@@ -146,6 +146,10 @@ class InvoiceSpec:
     # The account holder name (BT-85) and a document note (BT-22); XML only.
     holder: str | None = None
     note: str | None = None
+    # Payment-term lines that replace the default wording, and an account holder printed on
+    # the PDF page (the payment-terms set, P4a).
+    terms: tuple[str, ...] = ()
+    printed_holder: str | None = None
 
     @property
     def line_total(self) -> Decimal:
