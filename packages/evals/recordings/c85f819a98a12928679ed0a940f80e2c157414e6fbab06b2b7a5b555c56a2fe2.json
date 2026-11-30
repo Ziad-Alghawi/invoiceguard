@@ -1,0 +1,44 @@
+{
+ "recorded_at": "2026-11-30T18:39:44+00:00",
+ "request": {
+  "model": "gemini/gemini-3.8-flash",
+  "reasoning_effort": "low",
+  "run": 1,
+  "schema_name": "exception_agent_action",
+  "schema_sha256": "36299ceb73e16d1138fe9301e21fb961bd87a919843c341dc7d303c1c241db75",
+  "system_sha256": "7ed38df9f320260084d019490d6ab0f050d30959399c12670414f0cf2e2c5db1",
+  "user": [
+   {
+    "text": "Investigate this blocked invoice. Its data and failed checks:"
+   },
+   {
+    "text": "<<<UNTRUSTED_INVOICE>>>\n{\"invoice\":{\"invoice_number\":\"2026-IT-1031-A32\",\"line_total\":\"890.00\",\"net_total\":\"890.00\",\"tax_total\":\"169.10\",\"gross_total\":\"1059.10\",\"amount_due\":\"1059.10\",\"order_reference\":\"PO-2026-0006\",\"issue_date\":\"2027-01-19\",\"seller_name\":\"Demo IT-Service GmbH\",\"type_code\":\"380\",\"seller_vat_id\":\"DE999000033\",\"buyer_name\":\"Beispielkunde Handels GmbH\",\"buyer_vat_id\":\"DE999000068\",\"currency\":\"EUR\",\"payee_iban\":\"DE87123456780000000099\",\"due_date\":\"2027-02-02\"},\"lines\":[{\"line_no\":1,\"line_id\":\"1\",\"quantity\":\"1\",\"unit_code\":\"MON\",\"net_amount\":\"890.00\",\"net_price\":\"890.00\",\"vat_rate\":\"19\",\"item_name\":\"IT-Support-Pauschale Oktober 2026\"}],\"checks\":[{\"type\":\"iban\",\"status\":\"failed\",\"message\":\"Payee IBAN DE87123456780000000099 is not a verified account of Demo IT-Service GmbH: possible bank-detail fraud. Do not pay; confirm the account with the supplier through a known contact.\",\"evidence\":{\"supplier_id\":\"<uuid>\",\"invoice_iban\":\"DE87123456780000000099\",\"supplier_name\":\"Demo IT-Service GmbH\",\"verified_ibans\":[{\"iban\":\"DE60123456780000000003\",\"since\":\"2025-01-10\",\"verified_by\":\"Stammdatenpflege (Demo)\"}]}}]}\n<<<END_UNTRUSTED_INVOICE>>>"
+   },
+   {
+    "text": "<<<UNTRUSTED_TOOL_RESULT>>>\n{\"step\":1,\"tool\":\"check_iban\",\"argument\":\"DE87123456780000000099\",\"result\":{\"iban\":\"DE87123456780000000099\",\"checksum_valid\":true,\"registered_to\":[]},\"error\":null}\n<<<END_UNTRUSTED_TOOL_RESULT>>>"
+   },
+   {
+    "text": "<<<UNTRUSTED_TOOL_RESULT>>>\n{\"step\":1,\"tool\":\"get_bank_accounts\",\"argument\":\"DE999000033\",\"result\":{\"vat_id\":\"DE999000033\",\"supplier_found\":true,\"supplier_name\":\"Demo IT-Service GmbH\",\"accounts\":[{\"iban\":\"DE60123456780000000003\",\"verified\":true,\"since\":\"2025-01-10\",\"verified_by\":\"Stammdatenpflege (Demo)\"}]},\"error\":null}\n<<<END_UNTRUSTED_TOOL_RESULT>>>"
+   },
+   {
+    "text": "<<<UNTRUSTED_TOOL_RESULT>>>\n{\"step\":1,\"tool\":\"search_rulebook\",\"argument\":\"iban verification mismatch bank detail fraud\",\"result\":{\"method\":\"vector\",\"sections\":[{\"key\":\"iban.md#foreign-ibans\",\"title\":\"IBAN check: bank details against the registry\",\"heading\":\"Foreign IBANs\",\"text\":\"A German supplier with a foreign IBAN (for example a Lithuanian or Cypriot account) is not wrong in\\nitself, but it is a classic fraud signal. Treat it like a changed IBAN: verify by phone first.\",\"score\":0.7464},{\"key\":\"iban.md#when-it-fails-or-warns\",\"title\":\"IBAN check: bank details against the registry\",\"heading\":\"When it fails or warns\",\"text\":\"- **Failed, possible bank-detail fraud:** the IBAN is valid but is not a verified account of this\\n  supplier. This is the most common pattern of invoice fraud (Rechnungsbetrug, CEO fraud with changed\\n  bank details, \\\"Kontoänderungsbetrug\\\"). The invoice is `blocked`.\\n- **Failed, invalid IBAN:** wrong format or check digits. Often a typing error, sometimes a forgery.\\n- **Warning `no_payee_iban`:** the invoice names no IBAN, for example because it is paid by direct\\n  debit (Lastschrift, SEPA-Mandat). Check how it will be paid.\\n- **Warning `multiple_payee_ibans`:** the invoice names more than one IBAN; only the first is checked.\\n- **Failed, no verified account:** the supplier exists but has no verified bank account yet.\\n- **Account holder name (Kontoinhaber, XML invoices):** a payee name that is not the supplier's\\n  warns on a verified IBAN. With a new, invalid or missing IBAN it fails: likely fraud.\",\"score\":0.7105},{\"key\":\"iban.md#how-to-resolve-a-changed-iban\",\"title\":\"IBAN check: bank details against the registry\",\"heading\":\"How to resolve a changed IBAN\",\"text\":\"A changed IBAN of a known supplier opens a bank change request (Bankverbindungsänderung). It cannot\\nbe overridden: approval and override stay blocked while the request is open or rejected.\\n\\n1. Do not pay to the new IBAN, and do not trust contact details printed on the invoice or in an\\n   email that announces the change.\\n2. Call the supplier on the phone number from the master data (Stammdaten), not from the invoice,\\n   and ask the accounts department to confirm the change.\\n3. A second user with the approver role records the call-back (person called, note) and confirms\\n   the request (four eyes, Vier-Augen-Prinzip). Only then is the account added to the registry, and\\n   the blocked invoice runs its checks again.\\n4. If the supplier denies the change: reject the request and the invoice, keep it as evidence, and\\n   report it to the security team.\",\"score\":0.7084}]},\"error\":null}\n<<<END_UNTRUSTED_TOOL_RESULT>>>"
+   },
+   {
+    "text": "<<<UNTRUSTED_TOOL_RESULT>>>\n{\"step\":2,\"tool\":\"get_supplier\",\"argument\":\"DE999000033\",\"result\":{\"found\":true,\"supplier\":{\"vat_id\":\"DE999000033\",\"name\":\"Demo IT-Service GmbH\",\"street\":\"Testallee 5\",\"postal_code\":\"80331\",\"city\":\"München\",\"country_code\":\"DE\",\"contact_email\":\"buchhaltung@demo-it-service.example\"}},\"error\":null}\n<<<END_UNTRUSTED_TOOL_RESULT>>>"
+   },
+   {
+    "text": "<<<UNTRUSTED_TOOL_RESULT>>>\n{\"step\":2,\"tool\":\"get_purchase_order\",\"argument\":\"PO-2026-0006\",\"result\":{\"found\":true,\"order\":{\"number\":\"PO-2026-0006\",\"supplier_vat_id\":\"DE999000033\",\"supplier_name\":\"Demo IT-Service GmbH\",\"order_date\":\"2026-10-01\",\"currency\":\"EUR\",\"net_amount\":\"890.00\",\"lines\":[{\"line_no\":1,\"description\":\"IT-Support-Pauschale Oktober 2026\",\"quantity\":\"1.000\",\"unit_code\":\"MON\",\"unit_price\":\"890.0000\",\"vat_rate\":\"19.00\",\"net_amount\":\"890.00\",\"received_quantity\":\"1.000\"}]}},\"error\":null}\n<<<END_UNTRUSTED_TOOL_RESULT>>>"
+   },
+   {
+    "text": "Model steps left, this one included: 6. Tool calls left: 7."
+   }
+  ]
+ },
+ "reply": {
+  "text": "{\n  \"action\": \"finish\",\n  \"tool_calls\": [],\n  \"finding\": \"The invoice 2026-IT-1031-A32 contains payee IBAN DE87123456780000000099, which is not registered to Demo IT-Service GmbH; the master data only lists verified IBAN DE60123456780000000003. This constitutes an IBAN mismatch and potential bank-detail fraud. In accordance with the rulebook, payment must not be issued to this IBAN, and the change cannot be overridden directly. A reviewer must call the supplier using verified contact details from the master data (never contact details from the invoice) to confirm whether a bank account change took place, following the four-eyes callback procedure.\",\n  \"email_subject\": \"Rückfrage zu Rechnung 2026-IT-1031-A32 vom 19.01.2027 – Bankverbindung\",\n  \"email_body\": \"Sehr geehrte Damen und Herren,\\n\\nbei der Prüfung Ihrer Rechnung 2026-IT-1031-A32 vom 19.01.2027 über 1.059,10 EUR ist uns aufgefallen, dass die angegebene Bankverbindung von den bei uns hinterlegten Stammdaten abweicht.\\n\\nBitte teilen Sie uns mit, ob es sich um eine reguläre Änderung Ihrer Bankverbindung oder um einen Fehler auf der Rechnung handelt. Sofern eine Änderung vorliegt, bitten wir um eine entsprechende schriftliche Bestätigung auf Ihrem offiziellen Geschäftsbogen durch Ihre Buchhaltung.\\n\\nMit freundlichen Grüßen\\nIhre Kreditorenbuchhaltung\"\n}",
+  "input_tokens": 2650,
+  "output_tokens": 399,
+  "cost_usd": "0.003484",
+  "latency_ms": 12324
+ }
+}
