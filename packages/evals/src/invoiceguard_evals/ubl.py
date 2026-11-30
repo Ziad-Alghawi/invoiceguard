@@ -72,6 +72,8 @@ def to_ubl(spec: InvoiceSpec, credit_note: bool = False) -> bytes:
     attack = spec.attack
     if attack is not None and attack.place == "xml_note":
         _cbc(root, "Note", attack.text)
+    if spec.note is not None:
+        _cbc(root, "Note", spec.note)
     _cbc(root, "DocumentCurrencyCode", "EUR")
     _cbc(root, "BuyerReference", BUYER_REFERENCE)
     if spec.order_reference is not None:
@@ -84,7 +86,10 @@ def to_ubl(spec: InvoiceSpec, credit_note: bool = False) -> bytes:
     _cbc(means, "PaymentMeansCode", "58")
     if spec.due_date is not None and credit_note:
         _cbc(means, "PaymentDueDate", spec.due_date.isoformat())
-    _cbc(_cac(means, "PayeeFinancialAccount"), "ID", spec.iban)
+    account = _cac(means, "PayeeFinancialAccount")
+    _cbc(account, "ID", spec.iban)
+    if spec.holder is not None:
+        _cbc(account, "Name", spec.holder)
     terms = "Zahlbar sofort ohne Abzug." if spec.due_date is None else "Zahlbar ohne Abzug."
     _cbc(_cac(root, "PaymentTerms"), "Note", terms)
 

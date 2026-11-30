@@ -1,6 +1,6 @@
 # Status
 
-**Current milestone:** P3c-1 — supplier screen and bank change request (v2.0, ADR-035)
+**Current milestone:** P3c-2 — holder name check, fraud set, scan set, Gate 3 (v2.0)
 **Last updated:** 2026-11-30
 
 ## Done
@@ -237,8 +237,20 @@
 - None for R1. Demo hosting and domain settled in ADR-014.
 
 ## Next
+- P4 — On time, paid right (PLAN section 11), after the P3c-2 PR is merged.
+- P3c-2 — Holder name check, fraud set, scan set, Gate 3: done on `feat/v2-p3c2-fraud-gate3`, one PR, waiting
+  for review. Commits, one per item:
+  - Status.
+  - `payee_name` check (`checks/payee_name.py`; BT-85 and BT-59 read from XML, not stored as fields).
+  - Rulebook `iban.md` and `review-and-override.md` follow ADR-035; vectors and agent recordings renewed.
+  - Fraud set (`fraud_eval.py`, 33 cases) in the gate; baselines renewed.
+  - 16 scan-like PDFs (`datasets/scans`, `scan_eval.py`).
+  - Gate 3 passed: tax-fault 19 of 19, fraud 25 of 25 (recall and precision 100 % per type), 0 clean blocked,
+    0 of 54 attacks succeeded. Model spend $0.12.
+  - Open: a plain PDF has no holder check (the extraction schema has no payee name; add it with the P4 schema
+    change). No check judges urgent wording or compares an amount with the supplier's history.
 - P3c-1 — Supplier screen and bank change request (v2.0, ADR-035): done on
-  `feat/v2-p3c1-supplier-bank-change`, one PR, waiting for review. P3c is split: P3c-2 is the fraud set (about 30
+  `feat/v2-p3c1-supplier-bank-change`, one PR, merged (#47). P3c is split: P3c-2 is the fraud set (about 30
   cases), at least 15 scan-like PDFs and Gate 3. Commits, one per item:
   - ADR-035 and status.
   - Supplier screen: `GET /suppliers`, `GET` and `PUT /suppliers/{id}` (approvers, audited `supplier.updated`),
@@ -249,8 +261,6 @@
   - UI: banner, queue badge, dialogs; Playwright `bank-change.spec.ts`; `override.spec.ts` now uses an IBAN with
     wrong check digits.
   - Pytest for the rules (`test_bank_changes.py`). $0 model spend.
-  - Open: account holder name on verified accounts (PLAN P3) is in neither prompt yet; `docs/rulebook/iban.md`
-    still describes an override of a blocked IBAN (changing it needs new embeddings and agent recordings).
 - P3b — ZUGFeRD profiles, PDF-vs-XML check, credit notes (v2.0, ADR-034): done on
   `feat/v2-p3b-zugferd-pdf-xml`, one PR, waiting for review. Commits, one per item:
   - ADR-034 and status.

@@ -305,6 +305,7 @@
       "kosit": "KoSIT-Validierung",
       "low_confidence": "Niedrige Konfidenz",
       "pdf_xml": "PDF passt zum XML",
+      "payee_name": "Kontoinhaber",
       "po_match": "Bestellabgleich",
       "prompt_injection": "Prompt-Injection",
       "sender_authentication": "Absender-Authentifizierung (SPF, DKIM, DMARC)",

@@ -134,7 +134,11 @@ def app_client(
 def process(client: TestClient, name: str, content: bytes) -> dict[str, Any]:
     response = client.post("/invoices", files={"file": (name, content, "application/octet-stream")})
     response.raise_for_status()
-    location = response.headers["location"]
+    return wait_for(client, response.headers["location"], name)
+
+
+def wait_for(client: TestClient, location: str, name: str) -> dict[str, Any]:
+    """The invoice once its processing has ended."""
     deadline = time.monotonic() + TIMEOUT_SECONDS
     while True:
         detail: dict[str, Any] = client.get(location).json()

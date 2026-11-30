@@ -52,6 +52,7 @@ export const CHECK_TYPES = [
   "kosit",
   "low_confidence",
   "pdf_xml",
+  "payee_name",
   "po_match",
   "prompt_injection",
   "sender_authentication",

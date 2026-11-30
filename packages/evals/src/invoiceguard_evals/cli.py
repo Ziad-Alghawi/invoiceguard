@@ -39,6 +39,7 @@ from invoiceguard_evals import (
     datasets,
     decisions,
     evaluate,
+    fraud_eval,
     gate,
     hybrid_eval,
     location_eval,
@@ -48,6 +49,8 @@ from invoiceguard_evals import (
     model_comparison,
     report,
     rulebook_eval,
+    scan_eval,
+    scans,
     tax_eval,
 )
 from invoiceguard_evals.attacks import ATTACKS
@@ -73,6 +76,8 @@ PARTS = (
     "mails",
     "tax",
     "hybrid",
+    "fraud",
+    "scans",
 )
 DEFAULT_MODEL = cast(str, Settings.model_fields["extraction_model"].default)
 DEFAULT_EFFORT = cast(ReasoningEffort, Settings.model_fields["extraction_reasoning_effort"].default)
@@ -113,6 +118,9 @@ def _parser() -> argparse.ArgumentParser:
     commands.add_parser("fetch", help="download the pinned corpus files into the cache")
     commands.add_parser(
         "generate", help="rewrite datasets/generated and the api's booking history from the specs"
+    )
+    commands.add_parser(
+        "scans", help="rewrite datasets/scans (new files need a new live recording)"
     )
     vectors = commands.add_parser(
         "vectors", help="write the api's packaged vectors (booking history, demo, rulebook)"
@@ -338,6 +346,35 @@ def _hybrid() -> dict[str, Any]:
     return result
 
 
+def _fraud() -> dict[str, Any]:
+    """The fraud set (P3c, Gate 3) through the app, no model."""
+    url = os.environ.get("INVOICEGUARD_EVAL_VALIDATOR_URL")
+    if not url:
+        raise tax_eval.TaxEvalError("The fraud set needs INVOICEGUARD_EVAL_VALIDATOR_URL.")
+    with decisions.app_client(_database_url(), None, DEFAULT_EFFORT, url, THRESHOLD) as app:
+        result = fraud_eval.evaluate_fraud(app)
+    summary = result["summary"]
+    print(
+        f"fraud: {summary['fraud_detected']} of {summary['fraud_cases']} fraud cases "
+        f"detected, {summary['clean_blocked']} of {summary['clean_cases']} clean blocked"
+    )
+    return result
+
+
+def _scans(args: argparse.Namespace, client: RecordingClient) -> dict[str, Any]:
+    """Extraction of the scan-like PDFs through the upload path (P3c)."""
+    url = os.environ.get("INVOICEGUARD_EVAL_VALIDATOR_URL")
+    with decisions.app_client(_database_url(), client, args.decision_effort, url, THRESHOLD) as app:
+        result = scan_eval.evaluate_scans(app)
+    summary = result["summary"]
+    print(
+        f"scans: {summary['extracted']} of {summary['files']} extracted, document fields "
+        f"{summary['field_accuracy']:.1%}, line terms {summary['line_accuracy']:.1%}, "
+        f"{summary['blocked']} blocked; ${client.spent_usd} spent so far"
+    )
+    return result
+
+
 def _demo_texts() -> list[str]:
     """The line texts of the demo samples (demo reset)."""
     texts: list[str] = []
@@ -411,6 +448,8 @@ def run(args: argparse.Namespace) -> Path:
         "mails": _mails(args, client) if "mails" in args.only else None,
         "tax": _tax() if "tax" in args.only else None,
         "hybrid": _hybrid() if "hybrid" in args.only else None,
+        "fraud": _fraud() if "fraud" in args.only else None,
+        "scans": _scans(args, client) if "scans" in args.only else None,
     }
     created = datetime.now(UTC)
     result = {
@@ -489,7 +528,10 @@ def run_gate(args: argparse.Namespace) -> None:
             f"{numbers['tax_clean_blocked']} clean blocked, hybrid set "
             f"{numbers['mismatch_detected']} of {numbers['mismatch_cases']} mismatches, "
             f"{numbers['hybrid_clean_blocked']} clean blocked, "
-            f"{numbers['credit_notes_correct']} of {numbers['credit_notes']} credit notes"
+            f"{numbers['credit_notes_correct']} of {numbers['credit_notes']} credit notes, "
+            "fraud set "
+            f"{numbers['fraud_detected']} of {numbers['fraud_cases']} detected, "
+            f"{numbers['fraud_clean_blocked']} clean blocked"
         )
     failures = gate.compare(baseline, current)
     if failures:
@@ -507,6 +549,8 @@ def main(argv: Sequence[str] | None = None) -> None:
         print(f"wrote {bookings.write_history()} booking lines to {bookings.HISTORY_PATH}")
         print(f"wrote {mails.write_samples()} sample mails to {mails.SAMPLES_DIR}")
         print(f"wrote {mail_set.write_mail_set()} eval mails to {mail_set.MAILS_DIR}")
+    elif args.command == "scans":
+        print(f"wrote {scans.write_scans()} scan-like PDFs to {scans.SCANS_DIR}")
     elif args.command == "vectors":
         client = RecordingClient(
             RECORDINGS_DIR, _live_client() if args.live else None, args.max_spend_usd

@@ -1,0 +1,50 @@
+{
+ "syntax": "pdf",
+ "invoice_number": "SC-2026-0009",
+ "issue_date": "2026-10-09",
+ "type_code": "380",
+ "currency": "EUR",
+ "due_date": "2026-10-23",
+ "seller_name": "Exempel Druck & Medien GmbH",
+ "seller_vat_id": "DE999000050",
+ "buyer_name": "Beispielkunde Handels GmbH",
+ "buyer_vat_id": "DE999000068",
+ "payee_iban": "DE06123456780000000005",
+ "order_reference": "PO-2026-0009",
+ "line_total": "1492.00",
+ "allowance_total": null,
+ "charge_total": null,
+ "net_total": "1492.00",
+ "tax_total": "283.48",
+ "gross_total": "1775.48",
+ "amount_due": "1775.48",
+ "lines": [
+  {
+   "line_id": "1",
+   "item_name": "Visitenkarten, 4/4-farbig, 500 Stück",
+   "quantity": "8",
+   "unit_code": "C62",
+   "net_price": "39.00",
+   "net_amount": "312.00",
+   "vat_rate": "19"
+  },
+  {
+   "line_id": "2",
+   "item_name": "Imagebroschüre A4, 16 Seiten, Auflage 1.000",
+   "quantity": "1",
+   "unit_code": "C62",
+   "net_price": "1180.00",
+   "net_amount": "1180.00",
+   "vat_rate": "19"
+  }
+ ],
+ "vat_breakdown": [
+  {
+   "category_code": "S",
+   "rate": "19",
+   "taxable_amount": "1492.00",
+   "tax_amount": "283.48"
+  }
+ ],
+ "warnings": []
+}

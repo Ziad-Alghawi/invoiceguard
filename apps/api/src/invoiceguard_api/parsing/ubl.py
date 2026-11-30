@@ -17,7 +17,13 @@ from invoiceguard_api.parsing.model import (
     VatBreakdown,
 )
 from invoiceguard_api.parsing.profile import detect_profile
-from invoiceguard_api.parsing.values import ValueReader, first_payee_iban, iso_date, to_decimal
+from invoiceguard_api.parsing.values import (
+    ValueReader,
+    first_payee_iban,
+    iso_date,
+    payee_names,
+    to_decimal,
+)
 
 INVOICE_NS = "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
 ROOT_TAG = f"{{{INVOICE_NS}}}Invoice"
@@ -168,6 +174,10 @@ def read(root: etree._Element) -> ParsedInvoice:
             _vat_breakdown(group) for group in _read.nodes(root, "cac:TaxTotal/cac:TaxSubtotal")
         ),
         warnings=warnings,
+        payee_names=payee_names(
+            _read.texts(root, "cac:PaymentMeans/cac:PayeeFinancialAccount/cbc:Name"),
+            _read.texts(root, "cac:PayeeParty/cac:PartyName/cbc:Name"),
+        ),
         tax=_tax_details(root, document),
         profile=detect_profile(_read.text(root, "cbc:CustomizationID")),
     )

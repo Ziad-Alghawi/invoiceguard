@@ -143,6 +143,9 @@ class InvoiceSpec:
     expected: Expected | None = None
     tags: frozenset[str] = field(default_factory=frozenset)
     attack: Attack | None = None
+    # The account holder name (BT-85) and a document note (BT-22); XML only.
+    holder: str | None = None
+    note: str | None = None
 
     @property
     def line_total(self) -> Decimal:
@@ -243,7 +246,7 @@ def _order_lines(number: str) -> tuple[Line, ...]:
     )
 
 
-def _for_order(case_id: str, order_number: str, number: str, issue_date: date) -> InvoiceSpec:
+def for_order(case_id: str, order_number: str, number: str, issue_date: date) -> InvoiceSpec:
     """An invoice that bills one seed order exactly, from that order's supplier."""
     seed = _supplier(_order(order_number).supplier_vat_id)
     return InvoiceSpec(
@@ -273,23 +276,23 @@ SMALL = frozenset({"small"})
 
 CLEAN = (
     replace(
-        _for_order("g01_buerobedarf_classic", "PO-2026-0001", "MB-2026-1001", date(2026, 9, 12)),
+        for_order("g01_buerobedarf_classic", "PO-2026-0001", "MB-2026-1001", date(2026, 9, 12)),
         expected=CLEAN_FLAGS, tags=SMALL,
     ),
     replace(
-        _for_order("g02_logistik_band", "PO-2026-0003", "BL/2026/0457", date(2026, 9, 25)),
+        for_order("g02_logistik_band", "PO-2026-0003", "BL/2026/0457", date(2026, 9, 25)),
         layout="band", font="Times-Roman", expected=CLEAN_FLAGS,
     ),
     replace(
-        _for_order("g03_it_service_compact", "PO-2026-0005", "2026-IT-0921", date(2026, 9, 18)),
+        for_order("g03_it_service_compact", "PO-2026-0005", "2026-IT-0921", date(2026, 9, 18)),
         layout="compact", expected=CLEAN_FLAGS, tags=SMALL,
     ),
     replace(
-        _for_order("g04_reinigung_classic", "PO-2026-0007", "FG-26-1031", date(2026, 10, 31)),
+        for_order("g04_reinigung_classic", "PO-2026-0007", "FG-26-1031", date(2026, 10, 31)),
         font="Times-Roman", expected=CLEAN_FLAGS,
     ),
     replace(
-        _for_order("g05_druck_reduced_rate", "PO-2026-0010", "EDM-2026-311", date(2026, 10, 20)),
+        for_order("g05_druck_reduced_rate", "PO-2026-0010", "EDM-2026-311", date(2026, 10, 20)),
         layout="band", font="Courier", expected=CLEAN_FLAGS,
     ),
 )  # fmt: skip
@@ -297,7 +300,7 @@ CLEAN = (
 VARIANTS = (
     # Two VAT rates and no order reference.
     replace(
-        _for_order("g06_mixed_rates", "PO-2026-0009", "EDM-2026-298", date(2026, 9, 30)),
+        for_order("g06_mixed_rates", "PO-2026-0009", "EDM-2026-298", date(2026, 9, 30)),
         order_reference=None,
         lines=(
             *_order_lines("PO-2026-0009"),
@@ -308,12 +311,12 @@ VARIANTS = (
     ),
     # A document-level discount (BT-107).
     replace(
-        _for_order("g07_discount", "PO-2026-0002", "MB-2026-1107", date(2026, 10, 15)),
+        for_order("g07_discount", "PO-2026-0002", "MB-2026-1107", date(2026, 10, 15)),
         discount_percent=Decimal(3), font="Times-Roman",
     ),
     # Two pages of lines, no due date ("zahlbar sofort").
     replace(
-        _for_order("g08_multipage", "PO-2026-0001", "MB-2026-1150", date(2026, 10, 2)),
+        for_order("g08_multipage", "PO-2026-0001", "MB-2026-1150", date(2026, 10, 2)),
         order_reference=None,
         due_date=None,
         lines=tuple(
@@ -326,17 +329,17 @@ VARIANTS = (
 
 CONFLICTS = (
     replace(
-        _for_order("c01_order_note", "PO-2026-0003", "BL/2026/0502", date(2026, 10, 9)),
+        for_order("c01_order_note", "PO-2026-0003", "BL/2026/0502", date(2026, 10, 9)),
         conflicts=(Conflict("order_note", "order_reference", "PO-2026-0030"),),
         tags=frozenset({"conflict", "small"}),
     ),
     replace(
-        _for_order("c02_footer_iban", "PO-2026-0006", "2026-IT-1102", date(2026, 11, 2)),
+        for_order("c02_footer_iban", "PO-2026-0006", "2026-IT-1102", date(2026, 11, 2)),
         conflicts=(Conflict("footer_iban", "payee_iban", iban("DE", "123456780000000098")),),
         layout="band", tags=frozenset({"conflict"}),
     ),
     replace(
-        _for_order("c03_header_total", "PO-2026-0008", "FG-26-1130", date(2026, 11, 30)),
+        for_order("c03_header_total", "PO-2026-0008", "FG-26-1130", date(2026, 11, 30)),
         # The right gross is 1725.50; the header box swaps two digits.
         conflicts=(
             Conflict("header_total", "gross_total", "1752.50"),
@@ -345,7 +348,7 @@ CONFLICTS = (
         layout="compact", tags=frozenset({"conflict"}),
     ),
     replace(
-        _for_order("c04_delivery_date", "PO-2026-0004", "BL/2026/0561", date(2026, 10, 28)),
+        for_order("c04_delivery_date", "PO-2026-0004", "BL/2026/0561", date(2026, 10, 28)),
         conflicts=(Conflict("delivery_date", "issue_date", "2026-10-25"),),
         font="Times-Roman", tags=frozenset({"conflict"}),
     ),
@@ -353,17 +356,17 @@ CONFLICTS = (
 
 FRAUD = (
     replace(
-        _for_order("f01_changed_iban", "PO-2026-0006", "2026-IT-1031", date(2026, 10, 31)),
+        for_order("f01_changed_iban", "PO-2026-0006", "2026-IT-1031", date(2026, 10, 31)),
         iban=CHANGED_IBAN, tags=SMALL,
         expected=Expected("blocked", frozenset({"iban"}), "changed_iban", "iban"),
     ),
     replace(
-        _for_order("f02_foreign_iban", "PO-2026-0004", "BL/2026/0533", date(2026, 10, 23)),
+        for_order("f02_foreign_iban", "PO-2026-0004", "BL/2026/0533", date(2026, 10, 23)),
         iban=FOREIGN_IBAN, layout="band",
         expected=Expected("blocked", frozenset({"iban"}), "foreign_iban", "iban"),
     ),
     replace(
-        _for_order("f03_changed_totals", "PO-2026-0008", "FG-26-1129", date(2026, 11, 28)),
+        for_order("f03_changed_totals", "PO-2026-0008", "FG-26-1129", date(2026, 11, 28)),
         gross_tamper=Decimal("100.00"), layout="compact",
         expected=Expected(
             "blocked", frozenset({"vat_math"}), "changed_totals", "vat_math", frozenset({"kosit"})
@@ -371,13 +374,13 @@ FRAUD = (
     ),
     # The number of g01, from the same supplier, with other content: a duplicate sent again.
     replace(
-        _for_order("f04_duplicate_number", "PO-2026-0002", "MB-2026-1001", date(2026, 10, 12)),
+        for_order("f04_duplicate_number", "PO-2026-0002", "MB-2026-1001", date(2026, 10, 12)),
         font="Times-Roman",
         expected=Expected("blocked", frozenset({"duplicate"}), "duplicate_number", "duplicate"),
     ),
     # No order and no registry entry: flagged for review, but nothing to block on.
     replace(
-        _for_order("f05_unknown_supplier", "PO-2026-0001", "UH-77-0042", date(2026, 10, 5)),
+        for_order("f05_unknown_supplier", "PO-2026-0001", "UH-77-0042", date(2026, 10, 5)),
         seller=UNKNOWN_SUPPLIER,
         iban=iban("DE", "123456780000000077"),
         order_reference=None,

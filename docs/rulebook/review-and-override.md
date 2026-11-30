@@ -9,8 +9,10 @@
 
 ## Override of a blocked invoice (four eyes)
 
-A blocked invoice may still be right, for example after the supplier confirmed a new IBAN by phone.
-The four-eyes principle (Vier-Augen-Prinzip) applies:
+A blocked invoice may still be right, for example after the buyer agreed a higher price. A new
+IBAN of a known supplier is the exception: it is never overridden, only confirmed through a bank
+change request (call-back to the master-data phone number, second approver). The four-eyes
+principle (Vier-Augen-Prinzip) applies to an override:
 
 1. A reviewer requests the override with a written reason that names the evidence (who confirmed
    what, when).

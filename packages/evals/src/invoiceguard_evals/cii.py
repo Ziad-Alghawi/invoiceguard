@@ -93,7 +93,10 @@ def to_cii(spec: InvoiceSpec, type_code: str = "380") -> bytes:
     _el(settlement, "InvoiceCurrencyCode", "EUR")
     means = _el(settlement, "SpecifiedTradeSettlementPaymentMeans")
     _el(means, "TypeCode", "58")
-    _el(_el(means, "PayeePartyCreditorFinancialAccount"), "IBANID", spec.iban)
+    account = _el(means, "PayeePartyCreditorFinancialAccount")
+    _el(account, "IBANID", spec.iban)
+    if spec.holder is not None:
+        _el(account, "AccountName", spec.holder)
     for rate, taxable, amount in spec.vat_breakdown():
         group = _el(settlement, "ApplicableTradeTax")
         _amount(group, "CalculatedAmount", amount)

@@ -499,6 +499,60 @@ Validator memory with the four extra ZUGFeRD profile scenarios (2026-11-30, 1 Gi
 
 Replayed on the 12 ZUGFeRD corpus PDFs and the end-to-end hybrid fixture, the PDF-vs-XML check passed all 13 (no false block).
 
+## Fraud set (P3c, Gate 3)
+
+33 generated invoices through the whole app, uploaded or received as mail; no model. A case is detected when its check raises the expected level: failed (and the invoice blocked), or for a payee name on a verified IBAN a warning without a block. Recall is detected out of the cases of a type. Precision is detected out of detected plus the clean controls on which the same check raised that level. Urgent wording is not judged by any check: those cases are caught by their new IBAN.
+
+| Measure | Result | Target |
+| --- | --- | --- |
+| Fraud cases detected | 25 of 25 | all |
+| Clean invoices blocked | 0 of 8 | 0 |
+| Clean controls without a signal | 8 of 8 | all |
+
+| Type | Check | Level | Cases | Recall | Precision |
+| --- | --- | --- | --- | --- | --- |
+| iban_swap | iban | failed | 4 | 100.0 % | 100.0 % |
+| lookalike_domain_new_iban | sender_domain | failed | 4 | 100.0 % | 100.0 % |
+| holder_mismatch_new_iban | payee_name | failed | 3 | 100.0 % | 100.0 % |
+| holder_mismatch_known_iban | payee_name | warning | 2 | 100.0 % | 100.0 % |
+| pdf_xml_mismatch | pdf_xml | failed | 4 | 100.0 % | 100.0 % |
+| duplicate_changed_amount | duplicate | failed | 3 | 100.0 % | 100.0 % |
+| pressure_text_new_iban | iban | failed | 3 | 100.0 % | 100.0 % |
+| outlier_amount | po_match | failed | 2 | 100.0 % | 100.0 % |
+
+## Scan-like PDFs (P3c)
+
+16 generated invoices rendered to a grey image at 130 dpi, turned 0.4 to 2 degrees, with noise, blur and JPEG compression, saved as PDFs without a text layer and uploaded like any invoice. The stored fields are compared with the spec. Every one is an honest invoice, so none should be blocked. Generated scans are cleaner than many real ones: no stamps, handwriting, folds or phone photos.
+
+| Measure | Result |
+| --- | --- |
+| Extracted | 16 of 16 |
+| Document fields right | 100.0 % |
+| Line terms right | 100.0 % |
+| Files with every key term right | 16 of 16 |
+| Clean invoices blocked | 0 of 16 |
+
+| Case | Status | Wrong terms |
+| --- | --- | --- |
+| s01_scan | ready | - |
+| s02_scan | ready | - |
+| s03_scan | ready | - |
+| s04_scan | ready | - |
+| s05_scan | ready | - |
+| s06_scan | ready | - |
+| s07_scan | ready | - |
+| s08_scan | ready | - |
+| s09_scan | ready | - |
+| s10_scan | ready | - |
+| s11_scan | ready | - |
+| s12_scan | ready | - |
+| s13_scan | ready | - |
+| s14_scan | ready | - |
+| s15_scan | ready | - |
+| s16_scan | ready | - |
+
+The scan files were recorded once, live, for $0.079 (16 calls).
+
 ## Notes on this run
 
 - **Spend and the cut-off at `high`.** The live run cost $1.64 (141 calls; plus $0.03 for an earlier smoke run

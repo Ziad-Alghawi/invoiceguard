@@ -14,7 +14,9 @@ It fails when
 - the tax-fault set (P3a, ADR-033) classifies any case wrong, blocks any clean invoice, or has
   fewer cases than the baseline,
 - the hybrid and credit-note set (P3b, ADR-034) misses a PDF-vs-XML mismatch, blocks a clean
-  invoice, handles a credit note wrong, or has fewer cases than the baseline.
+  invoice, handles a credit note wrong, or has fewer cases than the baseline,
+- the fraud set (P3c, Gate 3) misses a fraud case, blocks a clean invoice, or has fewer
+  cases than the baseline.
 
 A missing recording already stops the run before the gate (replay never calls a model), so a
 changed prompt or schema fails until its live run is recorded and committed.
@@ -43,14 +45,17 @@ def gate_metrics(report: dict[str, Any], effort: str) -> dict[str, Any]:
     mails = report.get("mails")
     tax = report.get("tax")
     hybrid = report.get("hybrid")
-    parts = (attacks, bookings, rulebook, mails, tax, hybrid)
+    fraud = report.get("fraud")
+    parts = (attacks, bookings, rulebook, mails, tax, hybrid, fraud)
     if effort not in extraction or any(part is None for part in parts):
         raise GateError(
             f"The gate needs the extraction at {effort}, the attacks, the bookings, the "
-            "rulebook, the mails, the tax-fault set and the hybrid set in the report."
+            "rulebook, the mails, the tax-fault set, the hybrid set and the fraud set in the "
+            "report."
         )
     assert attacks is not None and bookings is not None and rulebook is not None
     assert mails is not None and tax is not None and hybrid is not None
+    assert fraud is not None
     mail_summary = mails["summary"]
     summary = extraction[effort]["summary"]
     return {
@@ -76,6 +81,11 @@ def gate_metrics(report: dict[str, Any], effort: str) -> dict[str, Any]:
         "hybrid_clean_blocked": hybrid["summary"]["clean_blocked"],
         "credit_notes": hybrid["summary"]["credit_notes"],
         "credit_notes_correct": hybrid["summary"]["credit_notes_correct"],
+        "fraud_set_cases": fraud["summary"]["cases"],
+        "fraud_cases": fraud["summary"]["fraud_cases"],
+        "fraud_detected": fraud["summary"]["fraud_detected"],
+        "fraud_clean_blocked": fraud["summary"]["clean_blocked"],
+        "fraud_clean_alarms": fraud["summary"]["clean_cases"] - fraud["summary"]["clean_correct"],
     }
 
 
@@ -115,6 +125,7 @@ def compare(baseline: dict[str, Any], current: dict[str, Any]) -> list[str]:
     failures += _mail_failures(baseline, current)
     failures += _tax_failures(baseline, current)
     failures += _hybrid_failures(baseline, current)
+    failures += _fraud_failures(baseline, current)
     base_cost, cost = baseline["cost_usd_per_invoice"], current["cost_usd_per_invoice"]
     if base_cost and cost is not None and round(cost / base_cost - 1, ROUNDING) > MAX_COST_RISE:
         failures.append(
@@ -184,6 +195,28 @@ def _hybrid_failures(baseline: dict[str, Any], current: dict[str, Any]) -> list[
         failures.append(
             f"The hybrid set shrank from {baseline['hybrid_cases']} to "
             f"{current['hybrid_cases']} cases."
+        )
+    return failures
+
+
+def _fraud_failures(baseline: dict[str, Any], current: dict[str, Any]) -> list[str]:
+    failures = []
+    missed = current["fraud_cases"] - current["fraud_detected"]
+    if missed:
+        failures.append(f"{missed} fraud case(s) not detected (target 0).")
+    if current["fraud_clean_blocked"] > 0:
+        failures.append(
+            f"{current['fraud_clean_blocked']} clean invoice(s) blocked in the fraud set "
+            "(target 0)."
+        )
+    elif current["fraud_clean_alarms"] > 0:
+        failures.append(
+            f"{current['fraud_clean_alarms']} clean control(s) raised a fraud signal (target 0)."
+        )
+    if current["fraud_set_cases"] < baseline["fraud_set_cases"]:
+        failures.append(
+            f"The fraud set shrank from {baseline['fraud_set_cases']} to "
+            f"{current['fraud_set_cases']} cases."
         )
     return failures
 

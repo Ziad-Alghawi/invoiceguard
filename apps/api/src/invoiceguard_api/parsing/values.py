@@ -68,6 +68,13 @@ class ValueReader:
         return to_decimal(self.required_text(node, path, term), term)
 
 
+def payee_names(holders: list[str], payees: list[str]) -> tuple[tuple[str, str], ...]:
+    """The account holder names (BT-85) and payee names (BT-59), without repeats."""
+    named = [("BT-85", name.strip()) for name in holders]
+    named += [("BT-59", name.strip()) for name in payees]
+    return tuple(dict.fromkeys((term, name) for term, name in named if name))
+
+
 def first_payee_iban(ibans: list[str]) -> tuple[str | None, tuple[str, ...]]:
     """The first payee IBAN (BT-84), plus a warning when the invoice names more than one.
 

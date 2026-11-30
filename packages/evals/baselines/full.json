@@ -1,6 +1,6 @@
 {
  "set": "full",
- "git_commit": "2879cd3",
+ "git_commit": "784d301",
  "effort": "low",
  "field_accuracy": 0.9961685823754789,
  "cost_usd_per_invoice": 0.00617851724137931,
@@ -11,7 +11,7 @@
  "mail_cases": 63,
  "mail_invoices_lost": 0,
  "mail_sorting_accuracy": 0.9841269841269841,
- "mail_receipt_to_queue_p95_seconds": 63.4585388,
+ "mail_receipt_to_queue_p95_seconds": 63.410028,
  "tax_cases": 19,
  "tax_accuracy": 1.0,
  "tax_clean_blocked": 0,
@@ -20,5 +20,10 @@
  "mismatch_detected": 9,
  "hybrid_clean_blocked": 0,
  "credit_notes": 5,
- "credit_notes_correct": 5
+ "credit_notes_correct": 5,
+ "fraud_set_cases": 33,
+ "fraud_cases": 25,
+ "fraud_detected": 25,
+ "fraud_clean_blocked": 0,
+ "fraud_clean_alarms": 0
 }
