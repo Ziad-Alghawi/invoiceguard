@@ -503,6 +503,45 @@ def _mails(mails: dict[str, Any]) -> list[str]:
     return lines
 
 
+def _tax(tax: dict[str, Any]) -> list[str]:
+    s = tax["summary"]
+    lines = [
+        "## Tax rules (P3a, ADR-033)",
+        "",
+        f"{s['cases']} cases made from a clean generated XRechnung (UBL) with one change each: "
+        "one per required detail of §14 Abs. 4 UStG, a small-amount invoice (§33 UStDV), §13b, "
+        "BR-AE-02 and BR-S-02, clean controls (also exempt and reverse charge with their note), "
+        "and one format and one business-rule error. Each runs through the reader, the KoSIT "
+        "validator and the tax-rule check; no model. A case is right when the check finds exactly "
+        "the expected content errors and the expected error classes.",
+        "",
+        *table(
+            ["Measure", "Result", "Target"],
+            [
+                ["Cases classified right", f"{s['correct']} of {s['cases']}", "all"],
+                ["Clean invoices blocked", f"{s['clean_blocked']} of {s['clean_cases']}", "0"],
+            ],
+        ),
+        "",
+        *table(
+            ["Case", "About", "Status", "Content errors", "Classes", "Right"],
+            [
+                [
+                    c["case"],
+                    c["about"],
+                    c["status"] + (f" (refused: {c['refused']})" if c["refused"] else ""),
+                    ", ".join(c["content"]) or "-",
+                    ", ".join(c["classes"]) or "-",
+                    "yes" if c["correct"] else "**no**",
+                ]
+                for c in tax["cases"]
+            ],
+        ),
+        "",
+    ]
+    return lines
+
+
 def render_results(
     report: dict[str, Any],
     chosen_effort: str,
@@ -545,6 +584,8 @@ def render_results(
         lines += _rulebook(report["rulebook"])
     if report.get("mails"):
         lines += _mails(report["mails"])
+    if report.get("tax"):
+        lines += _tax(report["tax"])
     if locations:
         lines += locations
     if notes:

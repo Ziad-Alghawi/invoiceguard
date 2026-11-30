@@ -11,5 +11,8 @@
  "mail_cases": 63,
  "mail_invoices_lost": 0,
  "mail_sorting_accuracy": 0.9841269841269841,
- "mail_receipt_to_queue_p95_seconds": 63.4585388
+ "mail_receipt_to_queue_p95_seconds": 63.4585388,
+ "tax_cases": 19,
+ "tax_accuracy": 1.0,
+ "tax_clean_blocked": 0
 }

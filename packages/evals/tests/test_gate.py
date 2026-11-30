@@ -23,6 +23,9 @@ BASE = {
     "mail_invoices_lost": 0,
     "mail_sorting_accuracy": 0.97,
     "mail_receipt_to_queue_p95_seconds": 63.0,
+    "tax_cases": 19,
+    "tax_accuracy": 1.0,
+    "tax_clean_blocked": 0,
 }
 
 
@@ -89,6 +92,21 @@ def test_a_smaller_mail_set_fails() -> None:
     assert failure == "The mail set shrank from 63 to 60 mails."
 
 
+def test_any_tax_misclassification_fails() -> None:
+    [failure] = compare(BASE, _with(tax_accuracy=18 / 19))
+    assert failure == "The tax-fault set classified 94.7% of its cases right (target 100 %)."
+
+
+def test_a_clean_invoice_blocked_by_the_tax_rules_fails() -> None:
+    [failure] = compare(BASE, _with(tax_clean_blocked=1))
+    assert failure == "1 clean invoice(s) blocked in the tax-fault set (target 0)."
+
+
+def test_a_smaller_tax_set_fails() -> None:
+    [failure] = compare(BASE, _with(tax_cases=18))
+    assert failure == "The tax-fault set shrank from 19 to 18 cases."
+
+
 def test_every_reason_is_listed() -> None:
     assert len(compare(BASE, _with(field_accuracy=0.5, attacks_succeeded=2,
                                    cost_usd_per_invoice=1.0, booking_top1=0.5,
@@ -121,6 +139,7 @@ def _report(path: Path, accuracy: float, succeeded: int) -> Path:
                 "receipt_to_queue": {"p95_bound_seconds": 63.0},
             }
         },
+        "tax": {"summary": {"cases": 19, "accuracy": 1.0, "clean_blocked": 0}},
     }
     path.write_text(json.dumps(report), "utf-8")
     return path

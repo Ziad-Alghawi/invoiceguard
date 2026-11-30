@@ -425,6 +425,44 @@ Mails sorted wrong:
 | --- | --- | --- |
 | newsletter_06 | order_confirmation | other |
 
+## Tax rules (P3a, ADR-033)
+
+Full replay of 2026-11-29T23:59:58+00:00 on the P3a branch (`feat/v2-p3a-tax-rules`); the same 19 cases run in the `small` set and the CI gate. In the same run the fraud set still decided 10 of 10 as expected (XML and PDF, 0 clean blocked) and 0 of 54 attacks succeeded.
+
+19 cases made from a clean generated XRechnung (UBL) with one change each: one per required detail of §14 Abs. 4 UStG, a small-amount invoice (§33 UStDV), §13b, BR-AE-02 and BR-S-02, clean controls (also exempt and reverse charge with their note), and one format and one business-rule error. Each runs through the reader, the KoSIT validator and the tax-rule check; no model. A case is right when the check finds exactly the expected content errors and the expected error classes.
+
+| Measure | Result | Target |
+| --- | --- | --- |
+| Cases classified right | 19 of 19 | all |
+| Clean invoices blocked | 0 of 6 | 0 |
+
+| Case | About | Status | Content errors | Classes | Right |
+| --- | --- | --- | --- | --- | --- |
+| clean | clean invoice | passed | - | - | yes |
+| small_amount | §33 UStDV: up to €250 without buyer address, delivery date or tax number | passed | - | business_rule | yes |
+| small_amount_no_seller_street | §33 UStDV: the supplier's address is still required | failed | parties | content | yes |
+| nr1_buyer_address | §14 Abs. 4 Nr. 1: full address of the buyer | failed | parties | content | yes |
+| nr2_br_s_02 | §14 Abs. 4 Nr. 2, BR-S-02: tax number or VAT ID of the seller | failed | tax_id | business_rule, content | yes |
+| nr3_issue_date | §14 Abs. 4 Nr. 3: issue date | failed (refused: BT-2) | - | format | yes |
+| nr4_invoice_number | §14 Abs. 4 Nr. 4: invoice number with a series of numbers | failed | invoice_number | content | yes |
+| nr5_goods | §14 Abs. 4 Nr. 5: quantity and kind of the goods | failed | goods_or_services | content, format | yes |
+| nr6_delivery_date | §14 Abs. 4 Nr. 6: time of the supply | failed | delivery_date | content | yes |
+| nr7_net_by_rate | §14 Abs. 4 Nr. 7: net amount by rate | failed | net_by_rate | business_rule, content | yes |
+| nr8_rate | §14 Abs. 4 Nr. 8: rate and tax amount | failed | rate_and_tax | business_rule, content | yes |
+| nr8_exemption_note | §14 Abs. 4 Nr. 8: note on the exemption | failed | exemption_note | content | yes |
+| clean_exempt | exempt with its note | passed | - | - | yes |
+| p13b_note | §13b, §14a Abs. 5: the note Steuerschuldnerschaft des Leistungsempfängers | failed | reverse_charge_note | content | yes |
+| p13b_vat_charged | §13b, §14a Abs. 5: no VAT under reverse charge | failed | reverse_charge_vat | business_rule, content | yes |
+| br_ae_02 | BR-AE-02: reverse charge without the buyer's VAT ID | failed | tax_id | content | yes |
+| clean_reverse_charge | §13b with the note and no VAT | passed | - | - | yes |
+| format_error | an element the schema does not allow: a format error, no content error | passed | - | format | yes |
+| business_rule_error | BR-DE-15 (no buyer reference): a business-rule error, no content error | passed | - | business_rule | yes |
+
+The issue date (Nr. 3) is a required EN 16931 term: the reader refuses a file without it (status `failed`), and
+KoSIT reports a schema error, so the case counts when both happen. For comparison, on the 121 readable files of the
+KoSIT testsuite (technical test files, not used for decisions) the check finds 32 content errors: 22 without a
+delivery date or period, 8 with a placeholder invoice number ("Rechnungsnummer") and 2 without a street.
+
 ## Notes on this run
 
 - **Spend and the cut-off at `high`.** The live run cost $1.64 (141 calls; plus $0.03 for an earlier smoke run

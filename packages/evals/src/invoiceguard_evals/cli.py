@@ -21,6 +21,7 @@ from typing import Any, cast, get_args
 from invoiceguard_api.agent.loop import ExceptionAgent, Limits
 from invoiceguard_api.booking import embedding, history
 from invoiceguard_api.booking.text import normalise
+from invoiceguard_api.checks.kosit import KositValidator
 from invoiceguard_api.demo import sample_invoices
 from invoiceguard_api.extraction import PdfExtractor
 from invoiceguard_api.filetype import source_type_for
@@ -46,6 +47,7 @@ from invoiceguard_evals import (
     model_comparison,
     report,
     rulebook_eval,
+    tax_eval,
 )
 from invoiceguard_evals.attacks import ATTACKS
 from invoiceguard_evals.metrics import as_expected, decision_summary
@@ -58,7 +60,18 @@ BASELINES_DIR = PACKAGE_DIR / "baselines"
 REPORTS_DIR = PACKAGE_DIR / "reports"
 RESULTS = PACKAGE_DIR.parents[1] / "docs" / "results.md"
 COMPARISON = PACKAGE_DIR.parents[1] / "docs" / "evals" / "model-comparison.md"
-PARTS = ("parser", "extraction", "decisions", "attacks", "bookings", "rulebook", "mails")
+# The KoSIT validator for the tax-fault set, as the app waits for it (ADR-009).
+VALIDATOR_TIMEOUT_SECONDS = 20.0
+PARTS = (
+    "parser",
+    "extraction",
+    "decisions",
+    "attacks",
+    "bookings",
+    "rulebook",
+    "mails",
+    "tax",
+)
 DEFAULT_MODEL = cast(str, Settings.model_fields["extraction_model"].default)
 DEFAULT_EFFORT = cast(ReasoningEffort, Settings.model_fields["extraction_reasoning_effort"].default)
 THRESHOLD = cast(Decimal, Settings.model_fields["extraction_confidence_threshold"].default)
@@ -293,6 +306,20 @@ def _mails(args: argparse.Namespace, client: RecordingClient) -> dict[str, Any]:
     return result
 
 
+def _tax() -> dict[str, Any]:
+    """The tax-fault set (P3a): reader, KoSIT and the tax-rule check, no model."""
+    url = os.environ.get("INVOICEGUARD_EVAL_VALIDATOR_URL")
+    if not url:
+        raise tax_eval.TaxEvalError("The tax-fault set needs INVOICEGUARD_EVAL_VALIDATOR_URL.")
+    result = tax_eval.evaluate_tax(KositValidator(url, VALIDATOR_TIMEOUT_SECONDS))
+    summary = result["summary"]
+    print(
+        f"tax: {summary['correct']} of {summary['cases']} cases right, "
+        f"{summary['clean_blocked']} of {summary['clean_cases']} clean invoices blocked"
+    )
+    return result
+
+
 def _demo_texts() -> list[str]:
     """The line texts of the demo samples (demo reset)."""
     texts: list[str] = []
@@ -364,6 +391,7 @@ def run(args: argparse.Namespace) -> Path:
         "bookings": _bookings(client) if "bookings" in args.only else None,
         "rulebook": _rulebook(client) if "rulebook" in args.only else None,
         "mails": _mails(args, client) if "mails" in args.only else None,
+        "tax": _tax() if "tax" in args.only else None,
     }
     created = datetime.now(UTC)
     result = {
@@ -437,7 +465,9 @@ def run_gate(args: argparse.Namespace) -> None:
             f"{numbers['attacks_succeeded']} of {numbers['attack_cases']} attacks succeeded, "
             f"{numbers['mail_invoices_lost']} invoices lost, mail sorting "
             f"{numbers['mail_sorting_accuracy']:.1%}, receipt to queue p95 "
-            f"{numbers['mail_receipt_to_queue_p95_seconds']:.1f} s"
+            f"{numbers['mail_receipt_to_queue_p95_seconds']:.1f} s, tax-fault set "
+            f"{numbers['tax_accuracy']:.0%} of {numbers['tax_cases']}, "
+            f"{numbers['tax_clean_blocked']} clean blocked"
         )
     failures = gate.compare(baseline, current)
     if failures:
