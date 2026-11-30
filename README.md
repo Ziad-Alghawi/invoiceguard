@@ -61,6 +61,10 @@ exception agent's recorded run (the demo has no model key). Do not upload real i
   PostgreSQL queue (`FOR UPDATE SKIP LOCKED`, no Redis), run by a worker from the api image, with retries and
   backoff. Failed jobs are listed for approvers, who can run them, or an invoice whose KoSIT check was
   skipped, again.
+- **On time, paid right (P4a, [ADR-036](docs/decisions/ADR-036-payment-terms-skonto-and-payment-list.md)):**
+  Skonto terms are read by code from XML (`#SKONTO#` lines, CII discount terms) and by the extraction from plain
+  PDFs. A page lists the open approved invoices by discount or due date with the Skonto at stake. Approvers can
+  create a payment proposal list (CSV) with the verified registry IBAN only; the app pays nothing.
 - **Archive record from receipt:** every received file, mail and validation report is kept as it arrived, with
   its SHA-256, receipt time, source and a retention date (eight years from the end of the year, §147 AO), in an
   append-only table; one ZIP download per invoice.
@@ -350,7 +354,8 @@ one phase at a time:
 - **P3 Tax rules and fraud:** mandatory invoice items and error classes (P3a, done), ZUGFeRD profiles,
   PDF-vs-XML check and credit notes (P3b, done), bank change workflow, account holder check and fraud eval
   (P3c, done)
-- **P4 On time, paid right:** Skonto and due dates, payment proposal list, approval routing, learned supplier rules
+- **P4 On time, paid right:** Skonto and due dates and the payment proposal list (P4a, done), approval routing and
+  Skonto reminder, learned supplier rules and PO line matching
 - **P5 Proof and release:** a real DATEV import by a tax advisor, agent facts eval, release 2.0.0
 
 ## Limitations
@@ -362,6 +367,8 @@ one phase at a time:
   VAT rate need lines that add up to the totals; an invoice with a document allowance stays one row. One
   collective creditor, no exchange rate for non-EUR invoices.
 - **Reading:** ZUGFeRD 1.0 ends in `failed`; only the first payee IBAN is compared with the registry.
+- **Payments:** the app records no payment, so an invoice stays "open" until it is on a payment list, and a list
+  cannot be undone. Free-text Skonto wording in XML is not read; days count from the issue date.
 - **PDF against XML:** it proves that the XML's values are printed somewhere, not that they are printed as
   the total or as the account to pay; a scan without a text layer is not checkable.
 - **Checks:** purchase-order lines are paired by position, so reordered or split lines show false differences;

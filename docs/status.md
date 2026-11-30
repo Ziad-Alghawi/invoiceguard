@@ -237,9 +237,20 @@
 - None for R1. Demo hosting and domain settled in ADR-014.
 
 ## Next
-- P4 — On time, paid right (PLAN section 11), split: P4a payment terms, Skonto view and payment CSV (in work on
-  `feat/v2-p4a-skonto`); P4b approval routing and Skonto reminder; P4c learned supplier rules, PO line matching and
-  Gate 4.
+- P4 — On time, paid right (PLAN section 11), split: P4a payment terms, Skonto view and payment CSV; P4b approval
+  routing and Skonto reminder; P4c learned supplier rules, PO line matching and Gate 4.
+- P4a — Payment terms, Skonto view and payment list (v2.0, ADR-036): code done on `feat/v2-p4a-skonto`, one PR.
+  - Skonto from XML by code (`skonto_terms`, migration 0024); the extraction schema has `payment_terms` and
+    `payee_name`, so plain PDFs get the holder check.
+  - "Payments" page, `invoiceguard_skonto_at_risk_eur`, payment proposal CSV for approvers (migration 0025).
+  - Eval: payment-terms set (9 XML, 7 PDF). XML 9 of 9. Extraction recordings renewed (81 calls, $0.40).
+  - **Open:** the model credit ran out during the re-record. Still to record: 6 of the 7 PDF term cases and the
+    three-model comparison (about $0.45); then the gate baselines and `docs/results.md`. Until then the CI eval
+    gate fails on the missing recordings.
+  - One corpus PDF (`EN16931_Innergemeinschaftliche_Lieferungen`) failed this time (the model left the unit
+    prices empty, as in some older recordings), so full-set field accuracy is 96.0 % against 99.6 % in the
+    baseline, more than the gate's 2 points. The small set stays at 100 %. Decision open.
+  - Invoices processed before this change have no stored discounts until they are read again.
 - P3c-2 — Holder name check, fraud set, scan set, Gate 3: done on `feat/v2-p3c2-fraud-gate3`, one PR, waiting
   for review. Commits, one per item:
   - Status.
@@ -585,6 +596,8 @@
 - Backlog: scan-like generated PDFs (image noise, no text layer) for the eval set
 
 ## Known limitations
+- Payment terms and list (ADR-036): no payment is recorded and a list cannot be undone; free-text Skonto wording
+  in XML is not read; an invoice naming an unregistered account is left out of the list.
 - Tax rules (ADR-033): the error classes follow our reading of the BMF letter of 15 Oct 2024, not yet checked
   against its text; addresses are checked for street, post code and city only; "sequential" numbering is not
   checked across invoices; Nr. 9 and Nr. 10 (retention note, "Gutschrift") are not checked; plain PDFs cannot
