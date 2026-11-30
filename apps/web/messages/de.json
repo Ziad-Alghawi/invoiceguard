@@ -303,6 +303,7 @@
       "sender_domain": "Absender-Domain",
       "supplier_known": "Bekannter Lieferant",
       "tax_rules": "Pflichtangaben (§14 UStG)",
+      "vat_id_vies": "USt-IdNr. (VIES)",
       "vat_math": "USt-Berechnung"
     },
     "role": {
@@ -489,5 +490,33 @@
     "openMail": "Mail öffnen",
     "retry": "Erneut ausführen",
     "retrying": "Wird eingereiht…"
+  },
+  "TaxFindings": {
+    "smallAmount": "Kleinbetragsrechnung bis 250 € (§33 UStDV): weniger Pflichtangaben.",
+    "notReadable": "Aus einem PDF nicht lesbar und daher nicht geprüft: {items}.",
+    "class": {
+      "format": "Formatfehler",
+      "business_rule": "Geschäftsregel-Fehler",
+      "content": "Inhaltlicher Fehler"
+    },
+    "effect": {
+      "format": "Keine gültige E-Rechnung. In der Übergangszeit (bis Ende 2026, für kleine Lieferanten 2027) gilt sie als sonstige Rechnung: Vorsteuerabzug möglich, wenn alle Pflichtangaben vorhanden sind; danach eine korrigierte E-Rechnung anfordern.",
+      "business_rule": "Der Vorsteuerabzug ist nicht betroffen. Den Lieferanten bitten, den Fehler künftig zu beheben.",
+      "content": "Kein Vorsteuerabzug aus dieser Rechnung, bis der Lieferant eine berichtigte Rechnung schickt. Die Freigabe ist gesperrt."
+    },
+    "item": {
+      "parties": "Name und Anschrift",
+      "tax_id": "Steuernummer oder USt-IdNr.",
+      "invoice_number": "Rechnungsnummer",
+      "goods_or_services": "Menge und Art der Leistung",
+      "delivery_date": "Leistungsdatum",
+      "net_by_rate": "Entgelt nach Steuersätzen",
+      "rate_and_tax": "Steuersatz und Steuerbetrag",
+      "exemption_note": "Hinweis auf Steuerbefreiung",
+      "reverse_charge_note": "Hinweis „Steuerschuldnerschaft des Leistungsempfängers“",
+      "reverse_charge_vat": "Keine Umsatzsteuer bei §13b",
+      "schema": "XML-Schema",
+      "business_rule": "EN-16931-Geschäftsregel"
+    }
   }
 }
