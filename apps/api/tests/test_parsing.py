@@ -32,6 +32,7 @@ def test_reads_xrechnung_cii(samples: dict[str, bytes]) -> None:
 
     # The tax details have their own tests (test_tax_rules.py).
     assert invoice.model_copy(update={"tax": None}) == ParsedInvoice(
+        profile="xrechnung",
         syntax="cii",
         invoice_number="RE-2026-10417",
         issue_date=date(2026, 11, 3),

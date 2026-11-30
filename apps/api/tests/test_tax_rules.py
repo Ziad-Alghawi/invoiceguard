@@ -76,7 +76,12 @@ def test_clean_samples_pass(samples: dict[str, bytes]) -> None:
     for name in ("ubl_xrechnung", "cii_xrechnung", "ubl_fraud_iban"):
         result = tax.check(_context(parse_invoice(samples[name], SourceType.XML)))
         assert result.status is CheckStatus.PASSED, (name, result.evidence)
-        assert result.evidence == {"regime": "full", "findings": [], "not_readable": []}
+        assert result.evidence == {
+            "regime": "full",
+            "profile": "xrechnung",
+            "findings": [],
+            "not_readable": [],
+        }
 
 
 def test_a_finding_fails_the_check_with_law_and_item(clean: ParsedInvoice) -> None:

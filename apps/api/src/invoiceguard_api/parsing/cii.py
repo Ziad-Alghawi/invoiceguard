@@ -16,6 +16,7 @@ from invoiceguard_api.parsing.model import (
     TaxDetails,
     VatBreakdown,
 )
+from invoiceguard_api.parsing.profile import detect_profile
 from invoiceguard_api.parsing.values import ValueReader, cii_date, first_payee_iban, to_decimal
 
 RSM = "urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100"
@@ -30,6 +31,7 @@ _read = ValueReader(
 )
 
 _DOCUMENT = "rsm:ExchangedDocument"
+_GUIDELINE = "rsm:ExchangedDocumentContext/ram:GuidelineSpecifiedDocumentContextParameter/ram:ID"
 _TRANSACTION = "rsm:SupplyChainTradeTransaction"
 _AGREEMENT = f"{_TRANSACTION}/ram:ApplicableHeaderTradeAgreement"
 _SETTLEMENT = f"{_TRANSACTION}/ram:ApplicableHeaderTradeSettlement"
@@ -191,4 +193,5 @@ def read(root: etree._Element) -> ParsedInvoice:
         ),
         warnings=warnings,
         tax=_tax_details(root),
+        profile=detect_profile(_read.text(root, _GUIDELINE)),
     )

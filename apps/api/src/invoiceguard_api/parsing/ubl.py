@@ -15,6 +15,7 @@ from invoiceguard_api.parsing.model import (
     TaxDetails,
     VatBreakdown,
 )
+from invoiceguard_api.parsing.profile import detect_profile
 from invoiceguard_api.parsing.values import ValueReader, first_payee_iban, iso_date, to_decimal
 
 INVOICE_NS = "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
@@ -144,4 +145,5 @@ def read(root: etree._Element) -> ParsedInvoice:
         ),
         warnings=warnings,
         tax=_tax_details(root),
+        profile=detect_profile(_read.text(root, "cbc:CustomizationID")),
     )

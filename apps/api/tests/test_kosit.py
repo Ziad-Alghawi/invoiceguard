@@ -223,13 +223,43 @@ def live_validator() -> KositValidator:
         ("ubl_xrechnung", "accepted"),
         ("cii_xrechnung", "accepted"),
         ("ubl_fraud_iban", "accepted"),
-        ("zugferd2_basic", "no_scenario"),
+        ("zugferd2_basic", "accepted"),
+        ("zugferd2_extended", "accepted"),
+        ("zugferd2_basicwl", "accepted"),
+        ("zugferd2_minimum", "accepted"),
     ],
 )
 def test_real_validator(
     live_validator: KositValidator, samples: dict[str, bytes], sample: str, outcome: str
 ) -> None:
     assert live_validator.validate(samples[sample]).outcome == outcome
+
+
+@pytest.mark.kosit
+@pytest.mark.parametrize(
+    ("sample", "scenario"),
+    [
+        ("zugferd2_minimum", "ZUGFeRD MINIMUM (CII)"),
+        ("zugferd2_basicwl", "ZUGFeRD BASIC WL (CII)"),
+        ("zugferd2_basic", "ZUGFeRD BASIC (CII)"),
+        ("zugferd2_extended", "ZUGFeRD EXTENDED (CII)"),
+        ("cii_xrechnung", "EN16931 XRechnung (CII)"),
+    ],
+)
+def test_each_profile_is_validated_with_its_own_rules(
+    live_validator: KositValidator, samples: dict[str, bytes], sample: str, scenario: str
+) -> None:
+    assert live_validator.validate(samples[sample]).scenario == scenario
+
+
+@pytest.mark.kosit
+@pytest.mark.parametrize("sample", ["zugferd2_basic", "zugferd2_extended"])
+def test_a_zugferd_profile_rejects_a_missing_total(
+    live_validator: KositValidator, samples: dict[str, bytes], sample: str
+) -> None:
+    xml = samples[sample].replace(b"<ram:GrandTotalAmount>266.97</ram:GrandTotalAmount>", b"")
+
+    assert live_validator.validate(xml).outcome == "rejected"
 
 
 @pytest.mark.kosit

@@ -16,7 +16,7 @@ from typing import Any
 
 from invoiceguard_api.checks.model import CheckContext, CheckResult, Validation
 from invoiceguard_api.models import CheckStatus
-from invoiceguard_api.parsing import Address, ParsedInvoice, TaxDetails
+from invoiceguard_api.parsing import NOT_AN_INVOICE, Address, ParsedInvoice, TaxDetails
 
 CHECK_TYPE = "tax_rules"
 # §33 UStDV: a gross total of at most €250.
@@ -93,6 +93,9 @@ KOSIT_ITEMS = {
     "BR-AE-10": REVERSE_CHARGE_NOTE,
     "BR-E-10": EXEMPTION_NOTE,
 }
+# MINIMUM and BASIC WL: no invoice for input VAT, whatever else they hold (ADR-034).
+PROFILE_ITEM = "profile"
+PROFILE_NAMES = {"minimum": "ZUGFeRD MINIMUM", "basic_wl": "ZUGFeRD BASIC WL"}
 # KoSIT messages from the schema step; everything else comes from Schematron rules.
 SCHEMA_STEP = "val-xsd"
 SCHEMA_ITEM = "schema"
@@ -339,6 +342,13 @@ def classify_kosit(
     return found + others[:MAX_KOSIT_FINDINGS], max(0, len(others) - MAX_KOSIT_FINDINGS)
 
 
+def _profile(invoice: ParsedInvoice) -> list[Finding]:
+    if invoice.profile not in NOT_AN_INVOICE:
+        return []
+    message = f"{PROFILE_NAMES[invoice.profile]} carries no invoice lines: it is no e-invoice."
+    return [Finding(PROFILE_ITEM, "§14 Abs. 1 UStG", message, error_class=ErrorClass.FORMAT)]
+
+
 def _effects(found: list[Finding]) -> str:
     classes = [c for c in ErrorClass if any(f.error_class is c for f in found)]
     return " ".join(
@@ -350,8 +360,10 @@ def check(context: CheckContext) -> CheckResult:
     own, not_readable = findings(context)
     small = is_small_amount(context.invoice)
     found, left_out = classify_kosit(context.validation, own, small)
+    found = _profile(context.invoice) + found
     evidence: dict[str, Any] = {
         "regime": "small_amount" if small else "full",
+        "profile": context.invoice.profile,
         "findings": [
             {
                 "item": f.item,

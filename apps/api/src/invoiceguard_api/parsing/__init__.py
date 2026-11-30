@@ -18,6 +18,7 @@ from invoiceguard_api.parsing.model import (
     VatBreakdown,
 )
 from invoiceguard_api.parsing.pdf import extract_xml
+from invoiceguard_api.parsing.profile import NOT_AN_INVOICE, Profile, detect_profile
 from invoiceguard_api.parsing.safe_xml import parse_xml
 
 ZUGFERD_1_TAG = "{urn:ferd:CrossIndustryDocument:invoice:1p0}CrossIndustryDocument"
@@ -25,6 +26,7 @@ ZUGFERD_1_TAG = "{urn:ferd:CrossIndustryDocument:invoice:1p0}CrossIndustryDocume
 MAX_TAG_IN_REASON = 120
 
 __all__ = [
+    "NOT_AN_INVOICE",
     "Address",
     "Exemption",
     "InvalidInvoice",
@@ -32,9 +34,11 @@ __all__ = [
     "ParseError",
     "ParsedInvoice",
     "ParsedLine",
+    "Profile",
     "TaxDetails",
     "UnsupportedFormat",
     "VatBreakdown",
+    "detect_profile",
     "invoice_xml",
     "parse_invoice",
     "read_invoice_xml",

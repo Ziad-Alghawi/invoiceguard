@@ -6,6 +6,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
+from invoiceguard_api.parsing.profile import Profile
+
 # "pdf": extracted from a plain PDF by an LLM (ADR-010), not read from XML.
 Syntax = Literal["cii", "ubl", "pdf"]
 
@@ -129,3 +131,5 @@ class ParsedInvoice(BaseModel):
     warnings: tuple[str, ...] = ()
     # Read from XML only; None for an invoice extracted from a PDF (ADR-033).
     tax: TaxDetails | None = None
+    # From the guideline ID (BT-24, ADR-034); not an invoice field, like `tax`.
+    profile: Profile | None = None

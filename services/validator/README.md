@@ -7,10 +7,11 @@ invoice's XML over HTTP. Design and reasons: [ADR-009](../../docs/decisions/ADR-
 | Validator | [itplr-kosit/validator](https://github.com/itplr-kosit/validator) 1.6.3 (standalone jar) |
 | Configuration | [validator-configuration-xrechnung](https://github.com/itplr-kosit/validator-configuration-xrechnung) v2026-08-31 (XRechnung 3.0.2) |
 | Visualization | [xrechnung-visualization](https://github.com/itplr-kosit/xrechnung-visualization) v2026-10-13 (XRechnung 3.0.2), stylesheets only ([ADR-029](../../docs/decisions/ADR-029-document-viewer-and-xrechnung-visualization.md)) |
+| ZUGFeRD profiles | Factur-X 1.09.2 (ZUGFeRD 2.4) XML schemas and Schematron for MINIMUM, BASIC WL, BASIC and EXTENDED, from the `factur-x` 7.9 wheel, as a second scenario file ([zugferd/scenarios.xml](zugferd/scenarios.xml), [ADR-034](../../docs/decisions/ADR-034-zugferd-profiles-pdf-xml-and-credit-notes.md)) |
 | Runtime | `eclipse-temurin:21-jre-noble`, non-root user `kosit`, ports 8080 (validator) and 8082 (visualization) |
 
 The [Dockerfile](Dockerfile) downloads both release artifacts with `ADD --checksum=sha256:...`, so the build fails
-if either file differs from the pinned version. The hashes are the SHA-256 digests GitHub publishes for each
+if a file differs from the pinned version. The hashes are the SHA-256 digests GitHub publishes for each
 release asset, checked against our own download (see ADR-009 for how to upgrade).
 
 ## HTTP interface (KoSIT daemon mode)

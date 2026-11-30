@@ -21,7 +21,7 @@ from invoiceguard_api.checks.model import (
     ValidationMessage,
 )
 from invoiceguard_api.models import CheckStatus
-from invoiceguard_api.parsing import ParseError
+from invoiceguard_api.parsing import NOT_AN_INVOICE, ParseError
 from invoiceguard_api.parsing.safe_xml import parse_xml
 from invoiceguard_api.parsing.values import ValueReader
 
@@ -131,6 +131,13 @@ def check(context: CheckContext) -> CheckResult:
             CHECK_TYPE,
             CheckStatus.FAILED,
             f"The KoSIT validator rejected the invoice ({codes}).",
+            evidence,
+        )
+    if context.invoice.profile in NOT_AN_INVOICE:
+        return CheckResult(
+            CHECK_TYPE,
+            CheckStatus.WARNING,
+            f"Valid ({validation.scenario}), but this profile is no invoice for input VAT.",
             evidence,
         )
     # Accepted documents can still carry rule warnings; "information" messages are not shown.
