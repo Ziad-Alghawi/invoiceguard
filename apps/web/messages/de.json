@@ -7,7 +7,8 @@
     "notFound": "Nicht gefunden · InvoiceGuard",
     "mails": "Mails · InvoiceGuard",
     "jobs": "Jobs · InvoiceGuard",
-    "suppliers": "Lieferanten · InvoiceGuard"
+    "suppliers": "Lieferanten · InvoiceGuard",
+    "payments": "Skonto und Fälligkeit"
   },
   "Common": {
     "loading": "Wird geladen…",
@@ -60,7 +61,8 @@
     "logout": "Abmelden",
     "mails": "Mails",
     "jobs": "Jobs",
-    "suppliers": "Lieferanten"
+    "suppliers": "Lieferanten",
+    "payments": "Zahlungen"
   },
   "Queue": {
     "title": "Rechnungseingang",
@@ -355,7 +357,8 @@
         "status_changed": "Status geändert",
         "bank_change_requested": "Bankänderung angefragt",
         "bank_change_confirmed": "Bankänderung bestätigt",
-        "bank_change_rejected": "Bankänderung abgelehnt"
+        "bank_change_rejected": "Bankänderung abgelehnt",
+        "listed_for_payment": "Auf Zahlungsvorschlag gesetzt"
       },
       "user": {
         "created": "Benutzer angelegt",
@@ -618,5 +621,31 @@
     "cancel": "Abbrechen",
     "confirmed": "IBAN {iban} bestätigt von {by} am {date}, nach Anruf bei {contact} unter {phone}.",
     "rejected": "Abgelehnt von {by} am {date}: {note}"
+  },
+  "Payments": {
+    "title": "Skonto und Fälligkeit",
+    "intro": "Freigegebene Rechnungen, die noch zu zahlen sind. InvoiceGuard zahlt nichts.",
+    "atStake": "Skonto auf dem Spiel (nur Euro)",
+    "invoice": "Rechnung",
+    "amountDue": "Zahlbetrag",
+    "skontoDate": "Skonto bis",
+    "skontoAmount": "Skonto",
+    "dueDate": "Fällig am",
+    "discount": "{amount} ({percent} %)",
+    "empty": "Keine freigegebene Rechnung wartet auf Zahlung."
+  },
+  "PaymentList": {
+    "button": "Zahlungsvorschlag erstellen (CSV)",
+    "creating": "Wird erstellt…",
+    "listed": "{count, plural, =0 {Keine Rechnung steht} one {# Rechnung steht} other {# Rechnungen stehen}} auf dem Zahlungsvorschlag.",
+    "downloadAgain": "Erneut herunterladen",
+    "leftOut": "Nicht aufgenommen:",
+    "leftOutInvoice": "{number} ({supplier}): {reason}",
+    "reason": {
+      "unknown_supplier": "Lieferant nicht in den Stammdaten",
+      "no_payee_iban": "keine IBAN auf der Rechnung (z. B. Lastschrift)",
+      "iban_not_verified": "IBAN ist kein verifiziertes Konto",
+      "nothing_to_pay": "kein Zahlbetrag"
+    }
   }
 }

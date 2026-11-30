@@ -16,6 +16,7 @@ from invoiceguard_api.parsing.model import (
     TaxDetails,
     VatBreakdown,
 )
+from invoiceguard_api.parsing.payment_terms import parse_skonto_lines
 from invoiceguard_api.parsing.profile import detect_profile
 from invoiceguard_api.parsing.values import (
     ValueReader,
@@ -180,4 +181,5 @@ def read(root: etree._Element) -> ParsedInvoice:
         ),
         tax=_tax_details(root, document),
         profile=detect_profile(_read.text(root, "cbc:CustomizationID")),
+        skonto=parse_skonto_lines(_read.texts(root, "cac:PaymentTerms/cbc:Note")),
     )

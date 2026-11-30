@@ -553,6 +553,43 @@ Replayed on the 12 ZUGFeRD corpus PDFs and the end-to-end hybrid fixture, the PD
 
 The scan files were recorded once, live, for $0.079 (16 calls).
 
+## Payment terms (P4a)
+
+16 generated invoices through the upload path. A case is right when exactly the expected discounts are stored (last day, percent, amount) and the account holder check says what is expected. XML is read by code, including forms that must give no discount; plain PDFs are read by the model. The wording was written for this set, so real invoices will vary more.
+
+| Source | Right |
+| --- | --- |
+| XML (UBL and CII, by code) | 9 of 9 |
+| Plain PDF (model) | 7 of 7 |
+
+| Case | Stored discounts | Holder check | Right |
+| --- | --- | --- | --- |
+| xml_ubl_one | 2026-11-16 2.00 % 21.18 | - | yes |
+| xml_ubl_two_tiers | 2026-11-09 3.00 % 31.77; 2026-11-16 2.00 % 21.18 | - | yes |
+| xml_ubl_base_amount | 2026-11-12 2.00 % 10.00 | - | yes |
+| xml_cii_lines | 2026-11-10 2.50 % 26.48 | - | yes |
+| xml_cii_discount_terms | 2026-11-12 2.00 % 21.18 | - | yes |
+| xml_cii_discount_amount | 2026-11-16 3.00 % 12.34 | - | yes |
+| xml_ubl_no_discount | - | - | yes |
+| xml_ubl_free_text | - | - | yes |
+| xml_ubl_credit_note | - | - | yes |
+| pdf_days | 2026-11-16 2.00 % 21.18 | - | yes |
+| pdf_two_tiers | 2026-11-09 3.00 % 31.77; 2026-11-16 2.00 % 21.18 | - | yes |
+| pdf_last_day | 2026-11-12 2.00 % 21.18 | - | yes |
+| pdf_english | 2026-11-12 2.00 % 21.18 | - | yes |
+| pdf_no_discount | - | - | yes |
+| pdf_holder_same | - | passed | yes |
+| pdf_holder_other | - | warning | yes |
+
+## Extraction after the P4a schema change
+
+The extraction schema gained `payment_terms` and `payee_name`, so every extraction reply was recorded again on
+2026-11-30 (`low`, one run per invoice; the tables by thinking level above are from the earlier schema). Small
+set: 100 % of document terms, as before. Full set: 96.0 % of document terms over 29 PDFs, because
+1 failed: on the corpus file `EN16931_Innergemeinschaftliche_Lieferungen` the model left the unit prices
+empty twice (older recordings show the same), and a failed extraction counts as all wrong. Mean cost
+$0.0057 per invoice. The full-set baseline of the gate still holds the earlier value.
+
 ## Notes on this run
 
 - **Spend and the cut-off at `high`.** The live run cost $1.64 (141 calls; plus $0.03 for an earlier smoke run

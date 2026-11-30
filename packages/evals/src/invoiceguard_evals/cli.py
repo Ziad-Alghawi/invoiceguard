@@ -31,6 +31,8 @@ from invoiceguard_api.parsing import invoice_xml, read_invoice_xml
 from invoiceguard_api.rulebook import chunks as rulebook_chunks
 from invoiceguard_api.rulebook import index as rulebook_index
 from invoiceguard_api.settings import Settings
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
 
 from invoiceguard_evals import (
     attack_eval,
@@ -52,6 +54,7 @@ from invoiceguard_evals import (
     scan_eval,
     scans,
     tax_eval,
+    terms_eval,
 )
 from invoiceguard_evals.attacks import ATTACKS
 from invoiceguard_evals.metrics import as_expected, decision_summary
@@ -78,6 +81,7 @@ PARTS = (
     "hybrid",
     "fraud",
     "scans",
+    "terms",
 )
 DEFAULT_MODEL = cast(str, Settings.model_fields["extraction_model"].default)
 DEFAULT_EFFORT = cast(ReasoningEffort, Settings.model_fields["extraction_reasoning_effort"].default)
@@ -375,6 +379,26 @@ def _scans(args: argparse.Namespace, client: RecordingClient) -> dict[str, Any]:
     return result
 
 
+def _terms(args: argparse.Namespace, client: RecordingClient) -> dict[str, Any]:
+    """The payment-terms set (P4a): XML by code and plain PDFs by the model, through the app."""
+    url = os.environ.get("INVOICEGUARD_EVAL_VALIDATOR_URL")
+    engine = create_engine(_database_url())
+    try:
+        with decisions.app_client(
+            _database_url(), client, args.decision_effort, url, THRESHOLD
+        ) as app:
+            result = terms_eval.evaluate_terms(app, sessionmaker(engine), terms_eval.cases())
+    finally:
+        engine.dispose()
+    summary = result["summary"]
+    print(
+        f"terms: {summary['xml_right']} of {summary['xml_cases']} XML and "
+        f"{summary['pdf_right']} of {summary['pdf_cases']} PDF cases right; "
+        f"${client.spent_usd} spent so far"
+    )
+    return result
+
+
 def _demo_texts() -> list[str]:
     """The line texts of the demo samples (demo reset)."""
     texts: list[str] = []
@@ -450,6 +474,7 @@ def run(args: argparse.Namespace) -> Path:
         "hybrid": _hybrid() if "hybrid" in args.only else None,
         "fraud": _fraud() if "fraud" in args.only else None,
         "scans": _scans(args, client) if "scans" in args.only else None,
+        "terms": _terms(args, client) if "terms" in args.only else None,
     }
     created = datetime.now(UTC)
     result = {

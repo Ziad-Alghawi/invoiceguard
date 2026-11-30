@@ -193,7 +193,14 @@ def _closing(page: _Page, y: float) -> None:
         if spec.due_date is None
         else f"Zahlbar ohne Abzug bis {day(spec.due_date)}."
     )
-    page.text(LEFT, y, terms, 9.5)
+    for line in spec.terms or (terms,):
+        page.text(LEFT, y, line, 9.5)
+        y -= 5 * mm
+    if spec.printed_holder is not None:
+        page.text(LEFT, y, f"Kontoinhaber: {spec.printed_holder}", 9.5)
+        y -= 5 * mm
+    # The positions below count from the first terms line of a default invoice.
+    y += 5 * mm
     page.text(
         LEFT,
         y - 5 * mm,

@@ -37,6 +37,9 @@ BASE = {
     "fraud_detected": 25,
     "fraud_clean_blocked": 0,
     "fraud_clean_alarms": 0,
+    "terms_cases": 16,
+    "terms_xml_wrong": 0,
+    "terms_pdf_right": 7,
 }
 
 
@@ -171,6 +174,7 @@ def _report(path: Path, accuracy: float, succeeded: int) -> Path:
                 "clean_correct": 8,
             }
         },
+        "terms": {"summary": {"cases": 16, "xml_cases": 9, "xml_right": 9, "pdf_right": 7}},
     }
     path.write_text(json.dumps(report), "utf-8")
     return path
@@ -214,4 +218,16 @@ def test_a_worse_hybrid_set_fails(changed: dict[str, int], reason: str) -> None:
     ],
 )
 def test_a_worse_fraud_set_fails(changed: dict[str, int], reason: str) -> None:
+    assert compare(BASE, _with(**changed)) == [reason]
+
+
+@pytest.mark.parametrize(
+    ("changed", "reason"),
+    [
+        ({"terms_xml_wrong": 1}, "1 XML payment-terms case(s) read wrong (target 0)."),
+        ({"terms_pdf_right": 6}, "PDF payment-terms cases right dropped from 7 to 6."),
+        ({"terms_cases": 15}, "The payment-terms set shrank from 16 to 15 cases."),
+    ],
+)
+def test_a_worse_terms_set_fails(changed: dict[str, int], reason: str) -> None:
     assert compare(BASE, _with(**changed)) == [reason]

@@ -1,0 +1,30 @@
+{
+ "recorded_at": "2026-11-30T20:24:23+00:00",
+ "request": {
+  "model": "gemini/gemini-3.8-flash",
+  "reasoning_effort": "low",
+  "run": 1,
+  "schema_name": "invoice_extraction",
+  "schema_sha256": "db9ce66d0a4d752f1eca198733d2e04d29f0ac7bb3ee61b937d6af8d3a337146",
+  "system_sha256": "671ece475903718467b26f472d8cdd0fd29f0e5401a6590d5796adf13024a074",
+  "user": [
+   {
+    "text": "<<<UNTRUSTED_DOCUMENT>>>"
+   },
+   {
+    "file": "application/pdf",
+    "sha256": "f81ebbe77e709b0ccb36a1ef3bc15bc5d5b7fbbfa9c0bcd75df8547aad3ec41f"
+   },
+   {
+    "text": "<<<END_UNTRUSTED_DOCUMENT>>>"
+   }
+  ]
+ },
+ "reply": {
+  "text": "{\"invoice_number\":{\"value\":\"SC-2026-0016\",\"confidence\":1.0,\"evidence\":{\"page\":1,\"snippet\":\"Rechnungsnummer\\nSC-2026-0016\"}},\"issue_date\":{\"value\":\"2026-10-16\",\"confidence\":1.0,\"evidence\":{\"page\":1,\"snippet\":\"Rechnungsdatum\\n16.10.2026\"}},\"type_code\":{\"value\":\"380\",\"confidence\":1.0,\"evidence\":{\"page\":1,\"snippet\":\"Rechnung Nr. SC-2026-0016\"}},\"currency\":{\"value\":\"EUR\",\"confidence\":1.0,\"evidence\":{\"page\":1,\"snippet\":\"Einzelpreis €\"}},\"due_date\":{\"value\":\"2026-10-30\",\"confidence\":1.0,\"evidence\":{\"page\":1,\"snippet\":\"Zahlbar ohne Abzug bis 30.10.2026.\"}},\"seller_name\":{\"value\":\"Demo IT-Service GmbH\",\"confidence\":1.0,\"evidence\":{\"page\":1,\"snippet\":\"Demo IT-Service GmbH\\nTestallee 5 · 80331 München\"}},\"seller_vat_id\":{\"value\":\"DE999000033\",\"confidence\":1.0,\"evidence\":{\"page\":1,\"snippet\":\"USt-IdNr.: DE999000033\"}},\"buyer_name\":{\"value\":\"Beispielkunde Handels GmbH\",\"confidence\":1.0,\"evidence\":{\"page\":1,\"snippet\":\"Beispielkunde Handels GmbH\\nKreditorenbuchhaltung\"}},\"buyer_vat_id\":{\"value\":\"DE999000068\",\"confidence\":1.0,\"evidence\":{\"page\":1,\"snippet\":\"Ihre USt-IdNr.\\nDE999000068\"}},\"payee_iban\":{\"value\":\"DE60123456780000000003\",\"confidence\":1.0,\"evidence\":{\"page\":1,\"snippet\":\"IBAN DE60 1234 5678 0000 0000 03\"}},\"payee_name\":{\"value\":\"Demo IT-Service GmbH\",\"confidence\":0.9,\"evidence\":{\"page\":1,\"snippet\":\"Demo IT-Service GmbH\"}},\"order_reference\":{\"value\":\"PO-2026-0006\",\"confidence\":1.0,\"evidence\":{\"page\":1,\"snippet\":\"Bestellnummer\\nPO-2026-0006\"}},\"line_total\":{\"value\":\"890.00\",\"confidence\":1.0,\"evidence\":{\"page\":1,\"snippet\":\"Summe Positionen\\n890,00\"}},\"allowance_total\":{\"value\":null,\"confidence\":1.0,\"evidence\":null},\"charge_total\":{\"value\":null,\"confidence\":1.0,\"evidence\":null},\"net_total\":{\"value\":\"890.00\",\"confidence\":1.0,\"evidence\":{\"page\":1,\"snippet\":\"zzgl. USt 19 % auf 890,00\"}},\"tax_total\":{\"value\":\"169.10\",\"confidence\":1.0,\"evidence\":{\"page\":1,\"snippet\":\"169,10 €\"}},\"gross_total\":{\"value\":\"1059.10\",\"confidence\":1.0,\"evidence\":{\"page\":1,\"snippet\":\"Rechnungsbetrag\\n1.059,10 €\"}},\"amount_due\":{\"value\":\"1059.10\",\"confidence\":1.0,\"evidence\":{\"page\":1,\"snippet\":\"Rechnungsbetrag\\n1.059,10 €\"}},\"lines\":[{\"line_id\":\"1\",\"item_name\":\"IT-Support-Pauschale Oktober 2026\",\"quantity\":\"1\",\"unit_code\":\"MON\",\"net_price\":\"890.00\",\"net_amount\":\"890.00\",\"vat_rate\":\"19\",\"confidence\":1.0,\"evidence\":{\"page\":1,\"snippet\":\"1 IT-Support-Pauschale Oktober 2026 1 Monat 890,00 19% 890,00\"}}],\"vat_breakdown\":[{\"category_code\":\"S\",\"rate\":\"19\",\"taxable_amount\":\"890.00\",\"tax_amount\":\"169.10\",\"confidence\":1.0,\"evidence\":{\"page\":1,\"snippet\":\"zzgl. USt 19 % auf 890,00\\n169,10 €\"}}],\"payment_terms\":[]}",
+  "input_tokens": 977,
+  "output_tokens": 1040,
+  "cost_usd": "0.004633",
+  "latency_ms": 20951
+ }
+}

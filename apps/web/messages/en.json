@@ -7,7 +7,8 @@
     "notFound": "Not found · InvoiceGuard",
     "mails": "Mails · InvoiceGuard",
     "jobs": "Jobs · InvoiceGuard",
-    "suppliers": "Suppliers · InvoiceGuard"
+    "suppliers": "Suppliers · InvoiceGuard",
+    "payments": "Skonto and due dates"
   },
   "Common": {
     "loading": "Loading…",
@@ -60,7 +61,8 @@
     "logout": "Log out",
     "mails": "Mails",
     "jobs": "Jobs",
-    "suppliers": "Suppliers"
+    "suppliers": "Suppliers",
+    "payments": "Payments"
   },
   "Queue": {
     "title": "Invoice queue",
@@ -355,7 +357,8 @@
         "status_changed": "Status changed",
         "bank_change_requested": "Bank change requested",
         "bank_change_confirmed": "Bank change confirmed",
-        "bank_change_rejected": "Bank change rejected"
+        "bank_change_rejected": "Bank change rejected",
+        "listed_for_payment": "Put on a payment list"
       },
       "user": {
         "created": "User created",
@@ -618,5 +621,31 @@
     "cancel": "Cancel",
     "confirmed": "IBAN {iban} confirmed by {by} on {date}, after calling {contact} on {phone}.",
     "rejected": "Rejected by {by} on {date}: {note}"
+  },
+  "Payments": {
+    "title": "Skonto and due dates",
+    "intro": "Approved invoices that are still to be paid. InvoiceGuard pays nothing.",
+    "atStake": "Skonto at stake (euro only)",
+    "invoice": "Invoice",
+    "amountDue": "Amount due",
+    "skontoDate": "Discount until",
+    "skontoAmount": "Discount",
+    "dueDate": "Due date",
+    "discount": "{amount} ({percent} %)",
+    "empty": "No approved invoice is waiting to be paid."
+  },
+  "PaymentList": {
+    "button": "Create payment list (CSV)",
+    "creating": "Creating…",
+    "listed": "{count, plural, =0 {No invoice is} one {# invoice is} other {# invoices are}} on the payment list.",
+    "downloadAgain": "Download again",
+    "leftOut": "Left out:",
+    "leftOutInvoice": "{number} ({supplier}): {reason}",
+    "reason": {
+      "unknown_supplier": "supplier not in the master data",
+      "no_payee_iban": "no IBAN on the invoice (for example direct debit)",
+      "iban_not_verified": "its IBAN is not a verified account",
+      "nothing_to_pay": "nothing to pay"
+    }
   }
 }

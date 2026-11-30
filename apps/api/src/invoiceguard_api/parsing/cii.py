@@ -13,9 +13,11 @@ from invoiceguard_api.parsing.model import (
     Exemption,
     ParsedInvoice,
     ParsedLine,
+    SkontoTerm,
     TaxDetails,
     VatBreakdown,
 )
+from invoiceguard_api.parsing.payment_terms import parse_skonto_lines
 from invoiceguard_api.parsing.profile import detect_profile
 from invoiceguard_api.parsing.values import (
     ValueReader,
@@ -150,6 +152,39 @@ def _line(node: etree._Element) -> ParsedLine:
     )
 
 
+def _discount_term(node: etree._Element) -> SkontoTerm | None:
+    """ApplicableTradePaymentDiscountTerms (ZUGFeRD EXTENDED); a period not in days is left out."""
+    percent = _read.decimal(node, "ram:CalculationPercent", "discount percent")
+    period = "ram:BasisPeriodMeasure"
+    days = _read.decimal(node, period, "discount period")
+    if percent is None or days is None or _read.attribute(node, period, "unitCode") != "DAY":
+        return None
+    basis = "ram:BasisDateTime/udt:DateTimeString"
+    start = _read.text(node, basis)
+    return SkontoTerm(
+        percent=percent,
+        days=int(days),
+        from_date=(
+            None
+            if start is None
+            else cii_date(start, _read.attribute(node, basis, "format"), "discount basis date")
+        ),
+        base_amount=_read.decimal(node, "ram:BasisAmount", "discount basis amount"),
+        amount=_read.decimal(node, "ram:ActualDiscountAmount", "discount amount"),
+    )
+
+
+def _skonto(root: etree._Element) -> tuple[SkontoTerm, ...]:
+    terms = f"{_SETTLEMENT}/ram:SpecifiedTradePaymentTerms"
+    discounts = (
+        _discount_term(node)
+        for node in _read.nodes(root, f"{terms}/ram:ApplicableTradePaymentDiscountTerms")
+    )
+    return parse_skonto_lines(_read.texts(root, f"{terms}/ram:Description")) + tuple(
+        term for term in discounts if term is not None
+    )
+
+
 def read(root: etree._Element) -> ParsedInvoice:
     issue_date_path = f"{_DOCUMENT}/ram:IssueDateTime/udt:DateTimeString"
     issue_date = _read.required_text(root, issue_date_path, "BT-2")
@@ -208,4 +243,5 @@ def read(root: etree._Element) -> ParsedInvoice:
         ),
         tax=_tax_details(root),
         profile=detect_profile(_read.text(root, _GUIDELINE)),
+        skonto=_skonto(root),
     )

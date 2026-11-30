@@ -103,6 +103,21 @@ class TaxDetails(BaseModel):
     exemptions: tuple[Exemption, ...] = ()
 
 
+class SkontoTerm(BaseModel):
+    """One early-payment discount as the invoice states it (ADR-036). The last day is `until`,
+    or `days` after `from_date` (the issue date when that is None)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    percent: Decimal
+    days: int | None = None
+    from_date: date | None = None
+    until: date | None = None
+    # The amount the percentage applies to, and the discount itself, when stated.
+    base_amount: Decimal | None = None
+    amount: Decimal | None = None
+
+
 class ParsedInvoice(BaseModel):
     """The EN 16931 business terms R1 needs; `fields.py` maps each one to its BT code."""
 
@@ -140,3 +155,5 @@ class ParsedInvoice(BaseModel):
     tax: TaxDetails | None = None
     # From the guideline ID (BT-24, ADR-034); not an invoice field, like `tax`.
     profile: Profile | None = None
+    # Early-payment discounts (ADR-036); stored in `skonto_terms`, not as invoice fields.
+    skonto: tuple[SkontoTerm, ...] = ()

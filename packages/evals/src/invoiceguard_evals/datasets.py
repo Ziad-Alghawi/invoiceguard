@@ -117,7 +117,8 @@ def generated_cases(which: SetName, directory: Path = GENERATED_DIR) -> list[Ext
 def truth_json(invoice: ParsedInvoice) -> bytes:
     """A truth file: the terms a PDF extraction gives, so without what only the XML says."""
     return (
-        invoice.model_dump_json(indent=1, exclude={"tax", "profile", "payee_names"}) + "\n"
+        invoice.model_dump_json(indent=1, exclude={"tax", "profile", "payee_names", "skonto"})
+        + "\n"
     ).encode()
 
 

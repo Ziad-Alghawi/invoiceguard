@@ -8,6 +8,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- v2.0 phase P4a, payment terms, Skonto and the payment proposal list (ADR-036):
+  - Skonto terms read by code from the `#SKONTO#` lines (BT-20, UBL and CII) and CII discount terms, stored per
+    invoice (migration 0024).
+  - PDF extraction reads the payment terms and the account holder name, so the holder check now covers plain PDFs.
+  - "Payments" page (German and English): open approved invoices sorted by discount or due date, with the Skonto
+    at stake; Prometheus gauge `invoiceguard_skonto_at_risk_eur` and a dashboard panel.
+  - Payment proposal list as CSV for approvers: verified registry IBAN only, left-out invoices named with the
+    reason, an invoice on one list only (migration 0025). The app still pays nothing.
+  - Eval: payment-terms set of 16 cases (9 XML, 7 PDF) in the eval gate and `docs/results.md`; extraction
+    recordings renewed for the new schema.
 - v2.0 phase P3c-2, fraud checks and Gate 3:
   - `payee_name` check (XML): the account holder (BT-85) and payee (BT-59) against the supplier's name,
     ignoring case, umlaut spelling and legal form. A difference warns on a verified IBAN and blocks together

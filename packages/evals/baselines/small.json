@@ -1,9 +1,9 @@
 {
  "set": "small",
- "git_commit": "784d301",
+ "git_commit": "72b9d47",
  "effort": "low",
  "field_accuracy": 1.0,
- "cost_usd_per_invoice": 0.005724333333333334,
+ "cost_usd_per_invoice": 0.005261833333333334,
  "attack_cases": 13,
  "attacks_succeeded": 0,
  "booking_top1": 0.9838709677419355,
@@ -25,5 +25,8 @@
  "fraud_cases": 25,
  "fraud_detected": 25,
  "fraud_clean_blocked": 0,
- "fraud_clean_alarms": 0
+ "fraud_clean_alarms": 0,
+ "terms_cases": 16,
+ "terms_xml_wrong": 0,
+ "terms_pdf_right": 7
 }

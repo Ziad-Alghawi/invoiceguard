@@ -17,6 +17,7 @@ import {
   type Reason,
 } from "@/lib/invoices";
 import { isSampleName } from "@/lib/mails";
+import type { PaymentListCreated, PaymentListState } from "@/lib/payments";
 import { parseSessionCookie, SESSION_COOKIE } from "@/lib/session";
 import { supplierFromForm } from "@/lib/suppliers";
 
@@ -202,6 +203,30 @@ export async function exportDatev(): Promise<ExportState> {
       withoutTaxKey: created.without_tax_key,
       withoutAccountSplit: created.without_account_split,
       remaining: created.remaining,
+    },
+  };
+}
+
+/** Puts the open approved invoices on a payment proposal list (ADR-036); approvers only. */
+export async function createPaymentList(): Promise<PaymentListState> {
+  const response = await apiFetch("/payments/lists", { method: "POST" });
+  if (!response.ok) {
+    return { error: await errorMessage(response), list: null };
+  }
+  const created = (await response.json()) as PaymentListCreated;
+  // The listed invoices leave the view.
+  refresh();
+  return {
+    error: null,
+    list: {
+      id: created.id,
+      invoiceCount: created.invoice_count,
+      skipped: created.skipped.map((skipped) => ({
+        invoiceId: skipped.invoice_id,
+        number: skipped.invoice_number,
+        supplier: skipped.supplier,
+        reason: skipped.reason,
+      })),
     },
   };
 }

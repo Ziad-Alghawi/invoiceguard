@@ -61,6 +61,10 @@ exception agent's recorded run (the demo has no model key). Do not upload real i
   PostgreSQL queue (`FOR UPDATE SKIP LOCKED`, no Redis), run by a worker from the api image, with retries and
   backoff. Failed jobs are listed for approvers, who can run them, or an invoice whose KoSIT check was
   skipped, again.
+- **On time, paid right (P4a, [ADR-036](docs/decisions/ADR-036-payment-terms-skonto-and-payment-list.md)):**
+  Skonto terms are read by code from XML (`#SKONTO#` lines, CII discount terms) and by the extraction from plain
+  PDFs. A page lists the open approved invoices by discount or due date with the Skonto at stake. Approvers can
+  create a payment proposal list (CSV) with the verified registry IBAN only; the app pays nothing.
 - **Archive record from receipt:** every received file, mail and validation report is kept as it arrived, with
   its SHA-256, receipt time, source and a retention date (eight years from the end of the year, §147 AO), in an
   append-only table; one ZIP download per invoice.
@@ -159,7 +163,7 @@ source is [docs/architecture.mmd](docs/architecture.mmd).
    | `duplicate` | same seller and invoice number as a stored invoice | same seller, same gross amount, issue date within 7 days |
    | `supplier_known` | | the seller VAT ID is not in the supplier master data |
    | `iban` | invalid IBAN, or not one of the supplier's verified IBANs (possible fraud) | supplier unknown; `no_payee_iban` (direct debit) and `multiple_payee_ibans` are separate warnings |
-   | `payee_name` (XML naming a payee) | the account holder or payee name is not the supplier's **and** the IBAN is new, invalid or missing | the name differs on a verified IBAN |
+   | `payee_name` (invoice naming a payee) | the account holder or payee name is not the supplier's **and** the IBAN is new, invalid or missing | the name differs on a verified IBAN |
    | `po_match` | order of another supplier; more charged than ordered (total, price, quantity, extra lines) | no or unknown order reference; less charged (partial delivery) |
    | `prompt_injection` | the text (XML, PDF text layer) holds instructions to an AI (English and German) or hidden Unicode | |
    | `low_confidence` (LLM-extracted only) | the payee IBAN or a total was extracted below the confidence threshold | any other field below the threshold |
@@ -237,6 +241,8 @@ Measured with the eval harness and replayed in CI ([docs/results.md](docs/result
 - Fraud set: 25 of 25 fraud cases detected (IBAN swap, lookalike domain, account holder, PDF-vs-XML,
   duplicate with a changed amount, urgent wording with a new IBAN, amount far above the order), 0 of 8 clean
   controls blocked
+- Payment terms: Skonto read right in 9 of 9 XML cases (by code) and 7 of 7 plain PDF cases, which include the
+  account holder
 - Scan-like PDFs: 16 image-only invoices through the upload path, every field and line term right
   (generated scans, cleaner than many real ones)
 - Hybrid invoices and credit notes: 9 of 9 PDF-vs-XML mismatches (IBAN, total, number) blocked, 0 of 5
@@ -251,17 +257,18 @@ branch failed it ([run](https://github.com/Ziad-Alghawi/invoiceguard/actions/run
 ### Model comparison
 
 The app's PDF extraction with three Gemini models on 12 PDFs, one run each at reasoning effort `low`, recorded
-on 2026-11-21 ([full table](docs/evals/model-comparison.md), `make eval-models`):
+on 2026-11-30 ([full table](docs/evals/model-comparison.md), `make eval-models`):
 
 | Model | Fields | Line terms | p50 / p95 s | Cost / invoice |
 | --- | --- | --- | --- | --- |
-| `gemini-3.5-flash-lite` | 100.0 % | 99.4 % | 4.4 / 7.9 | $0.0050 |
-| `gemini-3.8-flash` (default) | 100.0 % | 100.0 % | 8.6 / 15.0 | $0.0053 |
-| `gemini-3.1-pro-preview` | 99.5 % | 100.0 % | 11.5 / 20.0 | $0.0249 |
+| `gemini-3.5-flash-lite` | 99.1 % | 96.9 % | 4.4 / 7.8 | $0.0052 |
+| `gemini-3.8-flash` (default) | 100.0 % | 100.0 % | 15.6 / 38.4 | $0.0050 |
+| `gemini-3.1-pro-preview` | 100.0 % | 99.4 % | 12.2 / 22.0 | $0.0300 |
 
 The default stays ([ADR-026](docs/decisions/ADR-026-default-extraction-model.md)): flash-lite is faster but not
-cheaper on these invoices (it writes more thinking tokens) and made one confident error, and pro costs almost
-five times as much without being more accurate. Twelve invoices are few: this shows that no model is clearly
+cheaper on these invoices and read fewer fields and line terms right, and pro costs six times as much without
+being more accurate. The default's latency was higher in this run than on 2026-11-21 (p50 8.6 s then).
+Twelve invoices are few: this shows that no model is clearly
 better, not a ranking.
 
 ## Run locally
@@ -350,7 +357,8 @@ one phase at a time:
 - **P3 Tax rules and fraud:** mandatory invoice items and error classes (P3a, done), ZUGFeRD profiles,
   PDF-vs-XML check and credit notes (P3b, done), bank change workflow, account holder check and fraud eval
   (P3c, done)
-- **P4 On time, paid right:** Skonto and due dates, payment proposal list, approval routing, learned supplier rules
+- **P4 On time, paid right:** Skonto and due dates and the payment proposal list (P4a, done), approval routing and
+  Skonto reminder, learned supplier rules and PO line matching
 - **P5 Proof and release:** a real DATEV import by a tax advisor, agent facts eval, release 2.0.0
 
 ## Limitations
@@ -362,6 +370,8 @@ one phase at a time:
   VAT rate need lines that add up to the totals; an invoice with a document allowance stays one row. One
   collective creditor, no exchange rate for non-EUR invoices.
 - **Reading:** ZUGFeRD 1.0 ends in `failed`; only the first payee IBAN is compared with the registry.
+- **Payments:** the app records no payment, so an invoice stays "open" until it is on a payment list, and a list
+  cannot be undone. Free-text Skonto wording in XML is not read; days count from the issue date.
 - **PDF against XML:** it proves that the XML's values are printed somewhere, not that they are printed as
   the total or as the account to pay; a scan without a text layer is not checkable.
 - **Checks:** purchase-order lines are paired by position, so reordered or split lines show false differences;

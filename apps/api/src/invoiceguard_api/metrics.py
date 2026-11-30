@@ -33,6 +33,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, sessionmaker
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from invoiceguard_api import payments
 from invoiceguard_api.models import Job, JobStatus
 
 # The `_created` series would double the series count for a timestamp nobody queries. The
@@ -215,16 +216,37 @@ class JobCounts(Collector):
         yield gauge
 
 
+class SkontoAtRisk(Collector):
+    """invoiceguard_skonto_at_risk_eur: the discounts still open on approved euro invoices,
+    counted in the database at each scrape (ADR-036). Every worker reports the same number:
+    aggregate with max(), not sum()."""
+
+    def __init__(self, session_factory: sessionmaker[Session]) -> None:
+        self.session_factory = session_factory
+
+    def collect(self) -> Iterator[Metric]:
+        with self.session_factory() as session:
+            invoices = payments.open_invoices(session, payments.today())
+        gauge = GaugeMetricFamily(
+            "invoiceguard_skonto_at_risk_eur",
+            "Skonto at risk (EUR): discounts lost if open approved invoices are paid late.",
+        )
+        gauge.add_metric([], float(payments.at_stake_eur(invoices)))
+        yield gauge
+
+
 def make_registry(
     validator_url: str | None, session_factory: sessionmaker[Session] | None = None
 ) -> CollectorRegistry:
-    """The api's metrics; with `session_factory` (the worker) also the job counts."""
+    """The api's metrics; with `session_factory` (the worker) also the job counts and the
+    Skonto at risk."""
     registry = CollectorRegistry()
     for metric in _METRICS:
         registry.register(metric)
     registry.register(ValidatorHealth(validator_url))
     if session_factory is not None:
         registry.register(JobCounts(session_factory))
+        registry.register(SkontoAtRisk(session_factory))
     return registry
 
 

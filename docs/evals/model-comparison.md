@@ -13,9 +13,9 @@ Fields: document terms right, a failed extraction counting as all wrong. Documen
 
 | Model | Price in / out | Recorded | Invoices | Failed | Fields | Documents | Line terms | Confident errors | p50 s | p95 s | Cost / invoice | Total |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `gemini/gemini-3.5-flash-lite` | $0.3 / $2.5 | 2026-11-21 | 12 of 12 | 0 | 100.0 % | 100.0 % | 99.4 % | 1 of 1 | 4.4 | 7.9 | $0.0050 | $0.0600 |
-| `gemini/gemini-3.8-flash` | $0.75 / $3.75 | 2026-11-18 to 2026-11-21 | 12 of 12 | 0 | 100.0 % | 100.0 % | 100.0 % | 0 of 0 | 8.6 | 15.0 | $0.0053 | $0.0639 |
-| `gemini/gemini-3.1-pro-preview` | $2 / $12 | 2026-11-21 | 12 of 12 | 0 | 99.5 % | 100.0 % | 100.0 % | 0 of 1 | 11.5 | 20.0 | $0.0249 | $0.2992 |
+| `gemini/gemini-3.5-flash-lite` | $0.3 / $2.5 | 2026-11-30 | 12 of 12 | 0 | 99.1 % | 100.0 % | 96.9 % | 7 of 7 | 4.4 | 7.8 | $0.0052 | $0.0618 |
+| `gemini/gemini-3.8-flash` | $0.75 / $3.75 | 2026-11-30 | 12 of 12 | 0 | 100.0 % | 100.0 % | 100.0 % | 0 of 0 | 15.6 | 38.4 | $0.0050 | $0.0606 |
+| `gemini/gemini-3.1-pro-preview` | $2 / $12 | 2026-11-30 | 12 of 12 | 0 | 100.0 % | 100.0 % | 99.4 % | 1 of 1 | 12.2 | 22.0 | $0.0300 | $0.3601 |
 
 ## Accuracy per field
 
@@ -31,8 +31,8 @@ Fields: document terms right, a failed extraction counting as all wrong. Documen
 | buyer_name | BT-44 | 100.0 % | 100.0 % | 100.0 % |
 | buyer_vat_id | BT-48 | 100.0 % | 100.0 % | 100.0 % |
 | payee_iban | BT-84 | 100.0 % | 100.0 % | 100.0 % |
-| order_reference | BT-13 | 100.0 % | 100.0 % | 91.7 % |
-| line_total | BT-106 | 100.0 % | 100.0 % | 100.0 % |
+| order_reference | BT-13 | 100.0 % | 100.0 % | 100.0 % |
+| line_total | BT-106 | 83.3 % | 100.0 % | 100.0 % |
 | allowance_total | BT-107 | 100.0 % | 100.0 % | 100.0 % |
 | charge_total | BT-108 | 100.0 % | 100.0 % | 100.0 % |
 | net_total | BT-109 | 100.0 % | 100.0 % | 100.0 % |
@@ -44,9 +44,9 @@ Fields: document terms right, a failed extraction counting as all wrong. Documen
 
 | Dataset | `gemini/gemini-3.5-flash-lite` | `gemini/gemini-3.8-flash` | `gemini/gemini-3.1-pro-preview` |
 | --- | --- | --- | --- |
-| demo | 100.0 % | 100.0 % | 100.0 % |
+| demo | 99.1 % | 100.0 % | 100.0 % |
 | corpus | 100.0 % | 100.0 % | 100.0 % |
-| generated | 100.0 % | 100.0 % | 98.6 % |
+| generated | 98.6 % | 100.0 % | 100.0 % |
 
 ## Wrong fields
 
@@ -54,6 +54,12 @@ Fields: document terms right, a failed extraction counting as all wrong. Documen
 
 | Invoice | Term | Expected | Extracted |
 | --- | --- | --- | --- |
+| d02_it_service_changed_iban | line_total | `4317.00` | `None` |
+| d04_buerobedarf_cii | line 1: line.unit_code | `C62` | `Stk` |
+| d04_buerobedarf_cii | line 2: line.unit_code | `C62` | `Stk` |
+| EN16931_Einfach | line 1: line.unit_code | `H87` | `Stk` |
+| EN16931_Einfach | line 2: line.unit_code | `H87` | `Stk` |
+| g03_it_service_compact | line_total | `4317.00` | `None` |
 | f01_changed_iban | line 1: line.unit_code | `MON` | `HUR` |
 
 ### `gemini/gemini-3.8-flash`
@@ -64,4 +70,4 @@ None.
 
 | Invoice | Term | Expected | Extracted |
 | --- | --- | --- | --- |
-| c01_order_note | order_reference | `PO-2026-0003` | `PO-2026-0030` |
+| EN16931_Rabatte | line 1: line.unit_code | `MTK` | `MTQ` |

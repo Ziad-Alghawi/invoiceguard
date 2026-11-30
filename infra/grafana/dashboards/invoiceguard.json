@@ -670,6 +670,33 @@
         "overrides": []
       },
       "options": {}
+    },
+    {
+      "id": 22,
+      "type": "stat",
+      "title": "Skonto at risk (€)",
+      "gridPos": {
+        "x": 0,
+        "y": 57,
+        "w": 6,
+        "h": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyEUR"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max(invoiceguard_skonto_at_risk_eur)"
+        }
+      ],
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      }
     }
   ],
   "templating": {

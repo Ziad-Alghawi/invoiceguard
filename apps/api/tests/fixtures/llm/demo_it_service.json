@@ -79,6 +79,11 @@
    "snippet": "IBAN: DE60 1234 5678 0000 0000 03"
   }
  },
+ "payee_name": {
+  "value": null,
+  "confidence": 0.9,
+  "evidence": null
+ },
  "order_reference": {
   "value": "PO-2026-0005",
   "confidence": 0.96,
@@ -179,5 +184,6 @@
     "snippet": "19 % USt auf 4.317,00 = 820,23"
    }
   }
- ]
+ ],
+ "payment_terms": []
 }

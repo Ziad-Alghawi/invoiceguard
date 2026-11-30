@@ -16,7 +16,9 @@ It fails when
 - the hybrid and credit-note set (P3b, ADR-034) misses a PDF-vs-XML mismatch, blocks a clean
   invoice, handles a credit note wrong, or has fewer cases than the baseline,
 - the fraud set (P3c, Gate 3) misses a fraud case, blocks a clean invoice, or has fewer
-  cases than the baseline.
+  cases than the baseline,
+- the payment-terms set (P4a, ADR-036) reads any XML case wrong, reads fewer PDF cases right
+  than the baseline, or has fewer cases.
 
 A missing recording already stops the run before the gate (replay never calls a model), so a
 changed prompt or schema fails until its live run is recorded and committed.
@@ -46,16 +48,17 @@ def gate_metrics(report: dict[str, Any], effort: str) -> dict[str, Any]:
     tax = report.get("tax")
     hybrid = report.get("hybrid")
     fraud = report.get("fraud")
-    parts = (attacks, bookings, rulebook, mails, tax, hybrid, fraud)
+    terms = report.get("terms")
+    parts = (attacks, bookings, rulebook, mails, tax, hybrid, fraud, terms)
     if effort not in extraction or any(part is None for part in parts):
         raise GateError(
             f"The gate needs the extraction at {effort}, the attacks, the bookings, the "
-            "rulebook, the mails, the tax-fault set, the hybrid set and the fraud set in the "
-            "report."
+            "rulebook, the mails, the tax-fault set, the hybrid set, the fraud set and the "
+            "payment-terms set in the report."
         )
     assert attacks is not None and bookings is not None and rulebook is not None
     assert mails is not None and tax is not None and hybrid is not None
-    assert fraud is not None
+    assert fraud is not None and terms is not None
     mail_summary = mails["summary"]
     summary = extraction[effort]["summary"]
     return {
@@ -86,6 +89,9 @@ def gate_metrics(report: dict[str, Any], effort: str) -> dict[str, Any]:
         "fraud_detected": fraud["summary"]["fraud_detected"],
         "fraud_clean_blocked": fraud["summary"]["clean_blocked"],
         "fraud_clean_alarms": fraud["summary"]["clean_cases"] - fraud["summary"]["clean_correct"],
+        "terms_cases": terms["summary"]["cases"],
+        "terms_xml_wrong": terms["summary"]["xml_cases"] - terms["summary"]["xml_right"],
+        "terms_pdf_right": terms["summary"]["pdf_right"],
     }
 
 
@@ -126,6 +132,7 @@ def compare(baseline: dict[str, Any], current: dict[str, Any]) -> list[str]:
     failures += _tax_failures(baseline, current)
     failures += _hybrid_failures(baseline, current)
     failures += _fraud_failures(baseline, current)
+    failures += _terms_failures(baseline, current)
     base_cost, cost = baseline["cost_usd_per_invoice"], current["cost_usd_per_invoice"]
     if base_cost and cost is not None and round(cost / base_cost - 1, ROUNDING) > MAX_COST_RISE:
         failures.append(
@@ -217,6 +224,25 @@ def _fraud_failures(baseline: dict[str, Any], current: dict[str, Any]) -> list[s
         failures.append(
             f"The fraud set shrank from {baseline['fraud_set_cases']} to "
             f"{current['fraud_set_cases']} cases."
+        )
+    return failures
+
+
+def _terms_failures(baseline: dict[str, Any], current: dict[str, Any]) -> list[str]:
+    failures = []
+    if current["terms_xml_wrong"]:
+        failures.append(
+            f"{current['terms_xml_wrong']} XML payment-terms case(s) read wrong (target 0)."
+        )
+    if current["terms_pdf_right"] < baseline["terms_pdf_right"]:
+        failures.append(
+            f"PDF payment-terms cases right dropped from {baseline['terms_pdf_right']} to "
+            f"{current['terms_pdf_right']}."
+        )
+    if current["terms_cases"] < baseline["terms_cases"]:
+        failures.append(
+            f"The payment-terms set shrank from {baseline['terms_cases']} to "
+            f"{current['terms_cases']} cases."
         )
     return failures
 
