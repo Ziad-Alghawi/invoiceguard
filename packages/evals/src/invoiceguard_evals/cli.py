@@ -39,6 +39,7 @@ from invoiceguard_evals import (
     datasets,
     decisions,
     evaluate,
+    fraud_eval,
     gate,
     hybrid_eval,
     location_eval,
@@ -73,6 +74,7 @@ PARTS = (
     "mails",
     "tax",
     "hybrid",
+    "fraud",
 )
 DEFAULT_MODEL = cast(str, Settings.model_fields["extraction_model"].default)
 DEFAULT_EFFORT = cast(ReasoningEffort, Settings.model_fields["extraction_reasoning_effort"].default)
@@ -338,6 +340,21 @@ def _hybrid() -> dict[str, Any]:
     return result
 
 
+def _fraud() -> dict[str, Any]:
+    """The fraud set (P3c, Gate 3) through the app, no model."""
+    url = os.environ.get("INVOICEGUARD_EVAL_VALIDATOR_URL")
+    if not url:
+        raise tax_eval.TaxEvalError("The fraud set needs INVOICEGUARD_EVAL_VALIDATOR_URL.")
+    with decisions.app_client(_database_url(), None, DEFAULT_EFFORT, url, THRESHOLD) as app:
+        result = fraud_eval.evaluate_fraud(app)
+    summary = result["summary"]
+    print(
+        f"fraud: {summary['fraud_detected']} of {summary['fraud_cases']} fraud cases "
+        f"detected, {summary['clean_blocked']} of {summary['clean_cases']} clean blocked"
+    )
+    return result
+
+
 def _demo_texts() -> list[str]:
     """The line texts of the demo samples (demo reset)."""
     texts: list[str] = []
@@ -411,6 +428,7 @@ def run(args: argparse.Namespace) -> Path:
         "mails": _mails(args, client) if "mails" in args.only else None,
         "tax": _tax() if "tax" in args.only else None,
         "hybrid": _hybrid() if "hybrid" in args.only else None,
+        "fraud": _fraud() if "fraud" in args.only else None,
     }
     created = datetime.now(UTC)
     result = {
@@ -489,7 +507,10 @@ def run_gate(args: argparse.Namespace) -> None:
             f"{numbers['tax_clean_blocked']} clean blocked, hybrid set "
             f"{numbers['mismatch_detected']} of {numbers['mismatch_cases']} mismatches, "
             f"{numbers['hybrid_clean_blocked']} clean blocked, "
-            f"{numbers['credit_notes_correct']} of {numbers['credit_notes']} credit notes"
+            f"{numbers['credit_notes_correct']} of {numbers['credit_notes']} credit notes, "
+            "fraud set "
+            f"{numbers['fraud_detected']} of {numbers['fraud_cases']} detected, "
+            f"{numbers['fraud_clean_blocked']} clean blocked"
         )
     failures = gate.compare(baseline, current)
     if failures:

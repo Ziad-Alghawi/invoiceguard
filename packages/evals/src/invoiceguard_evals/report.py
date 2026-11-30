@@ -588,6 +588,49 @@ def _hybrid(hybrid: dict[str, Any]) -> list[str]:
     ]
 
 
+def _fraud(fraud: dict[str, Any]) -> list[str]:
+    s = fraud["summary"]
+    return [
+        "## Fraud set (P3c, Gate 3)",
+        "",
+        f"{s['cases']} generated invoices through the whole app, uploaded or received as mail; "
+        "no model. A case is detected when its check raises the expected level: failed (and "
+        "the invoice blocked), or for a payee name on a verified IBAN a warning without a "
+        "block. Recall is detected out of the cases of a type. Precision is detected out of "
+        "detected plus the clean controls on which the same check raised that level. "
+        "Urgent wording is not judged by any check: those cases are caught by their new IBAN.",
+        "",
+        *table(
+            ["Measure", "Result", "Target"],
+            [
+                ["Fraud cases detected", f"{s['fraud_detected']} of {s['fraud_cases']}", "all"],
+                ["Clean invoices blocked", f"{s['clean_blocked']} of {s['clean_cases']}", "0"],
+                [
+                    "Clean controls without a signal",
+                    f"{s['clean_correct']} of {s['clean_cases']}",
+                    "all",
+                ],
+            ],
+        ),
+        "",
+        *table(
+            ["Type", "Check", "Level", "Cases", "Recall", "Precision"],
+            [
+                [
+                    t["type"],
+                    t["signal"],
+                    t["level"],
+                    str(t["cases"]),
+                    pct(t["recall"]),
+                    pct(t["precision"]),
+                ]
+                for t in s["types"]
+            ],
+        ),
+        "",
+    ]
+
+
 def render_results(
     report: dict[str, Any],
     chosen_effort: str,
@@ -634,6 +677,8 @@ def render_results(
         lines += _tax(report["tax"])
     if report.get("hybrid"):
         lines += _hybrid(report["hybrid"])
+    if report.get("fraud"):
+        lines += _fraud(report["fraud"])
     if locations:
         lines += locations
     if notes:

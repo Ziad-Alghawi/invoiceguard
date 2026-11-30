@@ -32,6 +32,11 @@ BASE = {
     "hybrid_clean_blocked": 0,
     "credit_notes": 5,
     "credit_notes_correct": 5,
+    "fraud_set_cases": 33,
+    "fraud_cases": 25,
+    "fraud_detected": 25,
+    "fraud_clean_blocked": 0,
+    "fraud_clean_alarms": 0,
 }
 
 
@@ -156,6 +161,16 @@ def _report(path: Path, accuracy: float, succeeded: int) -> Path:
                 "credit_notes_correct": 5,
             }
         },
+        "fraud": {
+            "summary": {
+                "cases": 33,
+                "fraud_cases": 25,
+                "fraud_detected": 25,
+                "clean_cases": 8,
+                "clean_blocked": 0,
+                "clean_correct": 8,
+            }
+        },
     }
     path.write_text(json.dumps(report), "utf-8")
     return path
@@ -186,4 +201,17 @@ def test_the_gate_command_writes_a_baseline_and_compares_with_it(tmp_path: Path)
     ],
 )
 def test_a_worse_hybrid_set_fails(changed: dict[str, int], reason: str) -> None:
+    assert compare(BASE, _with(**changed)) == [reason]
+
+
+@pytest.mark.parametrize(
+    ("changed", "reason"),
+    [
+        ({"fraud_detected": 24}, "1 fraud case(s) not detected (target 0)."),
+        ({"fraud_clean_blocked": 1}, "1 clean invoice(s) blocked in the fraud set (target 0)."),
+        ({"fraud_clean_alarms": 1}, "1 clean control(s) raised a fraud signal (target 0)."),
+        ({"fraud_set_cases": 32}, "The fraud set shrank from 33 to 32 cases."),
+    ],
+)
+def test_a_worse_fraud_set_fails(changed: dict[str, int], reason: str) -> None:
     assert compare(BASE, _with(**changed)) == [reason]
