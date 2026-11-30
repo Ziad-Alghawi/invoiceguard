@@ -14,6 +14,8 @@ from invoiceguard_api.models import CheckStatus
 CHECK_TYPE = "iban"
 NO_PAYEE_IBAN = "no_payee_iban"
 MULTIPLE_PAYEE_IBANS = "multiple_payee_ibans"
+# The results that say the payee IBAN is not a verified one, or may not be.
+PROBLEM_TYPES = frozenset({CHECK_TYPE, NO_PAYEE_IBAN, MULTIPLE_PAYEE_IBANS})
 _IBAN_SHAPE = re.compile(r"[A-Z]{2}[0-9]{2}[0-9A-Z]{11,30}")
 
 
@@ -83,6 +85,16 @@ def _registry_check(context: CheckContext, iban: str) -> CheckResult:
         f"Payee IBAN {iban} is not a verified account of {supplier.name}: possible bank-detail "
         "fraud. Do not pay; confirm the account with the supplier through a known contact.",
         evidence,
+    )
+
+
+def problems(results: list[CheckResult]) -> list[str]:
+    """The IBAN results that failed or warn: what turns a payee or sender signal into a
+    block."""
+    return sorted(
+        r.type
+        for r in results
+        if r.type in PROBLEM_TYPES and r.status in (CheckStatus.FAILED, CheckStatus.WARNING)
     )
 
 

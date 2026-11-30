@@ -133,6 +133,9 @@ class ParsedInvoice(BaseModel):
     vat_breakdown: tuple[VatBreakdown, ...]
     # Things a later check should look at, for example several payee IBANs.
     warnings: tuple[str, ...] = ()
+    # (term, name) of the account holder (BT-85) and payee (BT-59) the XML names; empty means
+    # the payee is the seller. A check compares them; they are not stored as fields.
+    payee_names: tuple[tuple[str, str], ...] = ()
     # Read from XML only; None for an invoice extracted from a PDF (ADR-033).
     tax: TaxDetails | None = None
     # From the guideline ID (BT-24, ADR-034); not an invoice field, like `tax`.

@@ -18,8 +18,6 @@ from invoiceguard_api.models import CheckStatus
 
 AUTHENTICATION_CHECK_TYPE = "sender_authentication"
 DOMAIN_CHECK_TYPE = "sender_domain"
-# The IBAN results that, with a lookalike sender, block the invoice.
-IBAN_PROBLEMS = frozenset({iban.CHECK_TYPE, iban.NO_PAYEE_IBAN, iban.MULTIPLE_PAYEE_IBANS})
 
 
 def _authentication(sender: MailSender) -> CheckResult:
@@ -46,14 +44,6 @@ def _authentication(sender: MailSender) -> CheckResult:
         CheckStatus.WARNING,
         f"The sender is not authenticated: {verdicts}. The From address may be forged.",
         evidence,
-    )
-
-
-def _iban_problem(results: list[CheckResult]) -> list[str]:
-    return sorted(
-        r.type
-        for r in results
-        if r.type in IBAN_PROBLEMS and r.status in (CheckStatus.FAILED, CheckStatus.WARNING)
     )
 
 
@@ -91,7 +81,7 @@ def _domain(context: CheckContext, sender: MailSender, results: list[CheckResult
             evidence,
         )
     evidence |= {"lookalike": match.lookalike, "imitates": match.known}
-    problems = _iban_problem(results)
+    problems = iban.problems(results)
     if problems:
         evidence["iban_checks"] = problems
         return CheckResult(

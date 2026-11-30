@@ -18,6 +18,7 @@ from invoiceguard_api.checks import (
     injection,
     kosit,
     low_confidence,
+    payee_name,
     pdf_xml,
     po_match,
     sender,
@@ -61,7 +62,9 @@ def run_checks(context: CheckContext) -> list[CheckResult]:
     for run in _CHECKS:
         outcome = run(context)
         results.extend(outcome if isinstance(outcome, list) else [outcome])
-    # The sender checks read the IBAN results: a lookalike domain blocks only with them.
+    # The payee name and sender checks read the IBAN results: another name or a lookalike
+    # domain blocks only with them.
+    results += payee_name.check(context, results)
     return results + sender.check(context, results)
 
 

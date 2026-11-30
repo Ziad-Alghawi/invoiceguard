@@ -39,6 +39,12 @@ blocked for good. Both write an audit row on the invoice and a security event
 
 **Only this way.** The supplier screen edits master data (approvers), never bank accounts.
 
+**Account holder name (added in P3c-2).** The `payee_name` check compares BT-85 (account name) and BT-59
+(payee) of the XML with the supplier's name in the master data, ignoring case, umlaut spelling, punctuation and
+the legal form. A different name on a verified IBAN is a warning (factoring and group accounts are real); with a
+new, invalid or missing IBAN it fails. A plain PDF has no result: the extraction schema has no payee field, and
+adding one means recording every extraction again (planned with the P4 schema change).
+
 ## Consequences
 
 - A genuine account change now needs a phone call on record before payment.

@@ -305,6 +305,7 @@
       "kosit": "KoSIT validation",
       "low_confidence": "Low confidence",
       "pdf_xml": "PDF matches XML",
+      "payee_name": "Account holder name",
       "po_match": "Purchase order match",
       "prompt_injection": "Prompt injection",
       "sender_authentication": "Sender authentication (SPF, DKIM, DMARC)",
