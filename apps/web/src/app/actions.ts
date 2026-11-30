@@ -214,6 +214,8 @@ export async function createPaymentList(): Promise<PaymentListState> {
     return { error: await errorMessage(response), list: null };
   }
   const created = (await response.json()) as PaymentListCreated;
+  // The listed invoices leave the view.
+  refresh();
   return {
     error: null,
     list: {
