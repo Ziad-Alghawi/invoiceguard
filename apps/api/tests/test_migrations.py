@@ -36,6 +36,7 @@ TABLES = {
     "vies_results",
     "bank_change_requests",
     "skonto_terms",
+    "payment_lists",
 }
 
 

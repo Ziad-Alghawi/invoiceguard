@@ -3,8 +3,11 @@ import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 
+import { createPaymentList } from "@/app/actions";
 import { DueTable } from "@/components/due-table";
+import { PaymentListButton } from "@/components/payment-list-button";
 import { apiGet } from "@/lib/api";
+import type { User } from "@/lib/invoices";
 import { type DueList, isDueSort } from "@/lib/payments";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -16,8 +19,18 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 async function Due({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
   const sort = isDueSort(params.sort) ? params.sort : "skonto";
-  const list = await apiGet<DueList>(`/payments/due?sort=${sort}`);
-  return <DueTable list={list} sort={sort} />;
+  const [list, user] = await Promise.all([
+    apiGet<DueList>(`/payments/due?sort=${sort}`),
+    apiGet<User>("/auth/me"),
+  ]);
+  return (
+    <>
+      {user.role === "approver" && (
+        <PaymentListButton createList={createPaymentList} />
+      )}
+      <DueTable list={list} sort={sort} />
+    </>
+  );
 }
 
 export default function PaymentsPage({

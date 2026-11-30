@@ -76,6 +76,7 @@ export const AUDIT_ACTIONS = [
   "invoice.bank_change_requested",
   "invoice.exported",
   "invoice.extraction_deferred",
+  "invoice.listed_for_payment",
   "invoice.override_confirmed",
   "invoice.override_declined",
   "invoice.override_requested",

@@ -1,10 +1,13 @@
+import { readFile } from "node:fs/promises";
+
 import { type APIRequestContext, expect, test } from "@playwright/test";
 
 import { apiAs, approverLogin, invoiceXml, logIn, upload } from "./helpers";
 
 /**
- * The Skonto view (ADR-036): an XRechnung with a 2 % discount for ten days is approved and shows
- * with its discount and the euros at stake.
+ * The Skonto view and the payment list (ADR-036): an XRechnung with a 2 % discount for ten days
+ * is approved, shows with its discount and the euros at stake, and goes onto the approver's
+ * payment list with the discount deducted.
  */
 
 const login = approverLogin();
@@ -49,7 +52,7 @@ test.beforeAll(async () => {
   await api.dispose();
 });
 
-test("an approved invoice shows with its discount and the euros at stake", async ({
+test("an approved invoice shows its discount and goes onto a payment list", async ({
   page,
 }) => {
   await logIn(page, login);
@@ -66,4 +69,18 @@ test("an approved invoice shows with its discount and the euros at stake", async
   await page.getByRole("link", { name: "Fällig am" }).click();
   await expect(page).toHaveURL(/sort=due/);
   await expect(row).toBeVisible();
+
+  const download = page.waitForEvent("download");
+  await page
+    .getByRole("button", { name: "Zahlungsvorschlag erstellen (CSV)" })
+    .click();
+  const csv = (await readFile(await (await download).path())).toString("utf-8");
+  const line = csv.split("\r\n").find((row) => row.includes(invoice.number));
+  // The verified IBAN, and 5,137.23 less the discount of 102.74.
+  expect(line?.split(";").slice(1, 3)).toEqual([
+    "DE60123456780000000003",
+    "5034,49",
+  ]);
+  // Listed once: it has left the view.
+  await expect(row).toHaveCount(0);
 });

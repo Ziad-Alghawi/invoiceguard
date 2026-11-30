@@ -27,3 +27,39 @@ export type DueList = {
   at_stake_eur: string;
   invoices: DueInvoice[];
 };
+
+/** Why an open invoice is not on a payment list (payment_list.py). */
+export type SkipReason =
+  "unknown_supplier" | "no_payee_iban" | "iban_not_verified" | "nothing_to_pay";
+
+/** `POST /payments/lists` as the API returns it. */
+export type PaymentListCreated = {
+  id: string | null;
+  invoice_count: number;
+  skipped: {
+    invoice_id: string;
+    supplier: string;
+    invoice_number: string;
+    reason: SkipReason;
+  }[];
+};
+
+export type PaymentListState = {
+  error: string | null;
+  list: {
+    /** Null when every open invoice was left out: there is no file then. */
+    id: string | null;
+    invoiceCount: number;
+    skipped: {
+      invoiceId: string;
+      number: string;
+      supplier: string;
+      reason: SkipReason;
+    }[];
+  } | null;
+};
+
+/** Where the browser downloads a list (through the web server, never the API). */
+export function paymentListHref(id: string): string {
+  return `/payments/lists/${id}/file`;
+}

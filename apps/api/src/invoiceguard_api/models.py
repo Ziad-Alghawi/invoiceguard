@@ -177,6 +177,8 @@ class Invoice(Base):
     # The DATEV export that contains the invoice (ADR-013); null until it is exported, and an
     # exported invoice is never exported again.
     datev_export_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("datev_exports.id"))
+    # The payment list it is on (ADR-036); it is never put on a second one.
+    payment_list_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("payment_lists.id"))
     # The mail it came with (ADR-031); null for an upload.
     mail_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("mail_messages.id", ondelete="SET NULL")
@@ -192,6 +194,7 @@ class Invoice(Base):
     __table_args__ = (
         Index("ix_invoices_created_at", "created_at"),
         Index("ix_invoices_datev_export_id", "datev_export_id"),
+        Index("ix_invoices_payment_list_id", "payment_list_id"),
         Index("ix_invoices_mail_id", "mail_id"),
     )
 
@@ -457,6 +460,19 @@ class DatevExport(Base):
     date_to: Mapped[date] = mapped_column(Date)
     filename: Mapped[str] = mapped_column(String(100))
     # The file exactly as downloaded (Windows-1252 CSV); a few hundred bytes per invoice.
+    content: Mapped[bytes] = mapped_column(LargeBinary)
+
+
+class PaymentList(Base):
+    """A payment proposal list and its CSV, as downloaded (ADR-036)."""
+
+    __tablename__ = "payment_lists"
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    created_at: Mapped[datetime] = _created_at()
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    invoice_count: Mapped[int] = mapped_column(Integer)
+    filename: Mapped[str] = mapped_column(String(255))
     content: Mapped[bytes] = mapped_column(LargeBinary)
 
 

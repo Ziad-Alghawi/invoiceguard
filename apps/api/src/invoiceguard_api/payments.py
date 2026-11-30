@@ -1,8 +1,9 @@
 """Invoices that are approved and waiting to be paid, and what their discounts are worth
 (ADR-036). The app pays nothing and records no payment.
 
-"Open" is an approved invoice that is not a credit note. "At stake" is the largest discount that
-can still be taken today: it is lost when the invoice is paid after its last day.
+"Open" is an approved invoice that is not a credit note and not yet on a payment list. "At stake"
+is the largest discount that can still be taken today: it is lost when the invoice is paid after
+its last day.
 """
 
 import uuid
@@ -74,7 +75,9 @@ def best_open(discounts: Iterable[Discount], day: date) -> Discount | None:
 
 
 def open_invoices(session: Session, day: date) -> list[OpenInvoice]:
-    ids = select(Invoice.id).where(Invoice.status == InvoiceStatus.APPROVED)
+    ids = select(Invoice.id).where(
+        Invoice.status == InvoiceStatus.APPROVED, Invoice.payment_list_id.is_(None)
+    )
     terms: dict[uuid.UUID, dict[str, str]] = defaultdict(dict)
     for field in session.scalars(
         select(InvoiceField).where(

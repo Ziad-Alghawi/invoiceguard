@@ -40,6 +40,7 @@ from invoiceguard_api.models import (
     DatevExport,
     Invoice,
     MailMessage,
+    PaymentList,
     SupplierBankAccount,
 )
 from invoiceguard_api.processing import delete_threads, process_invoice
@@ -76,9 +77,10 @@ def _clear(
     mail_paths = list(session.scalars(select(MailMessage.storage_path)))
     paths = [row.storage_path for row in rows]
     exports = session.scalar(select(func.count(DatevExport.id))) or 0
-    # Invoices first: they point at the export that contains them.
+    # Invoices first: they point at the export and the payment list that contain them.
     session.execute(delete(Invoice))
     session.execute(delete(DatevExport))
+    session.execute(delete(PaymentList))
     session.execute(delete(MailMessage))
     # The demo is not a real archive (ADR-032): only the owner role, which runs the reset, may
     # empty the append-only table; TRUNCATE fires no row trigger.

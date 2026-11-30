@@ -1,16 +1,17 @@
-"""The Skonto and due view and the metric (ADR-036)."""
+"""The Skonto and due view, the metric and the payment proposal list (ADR-036)."""
 
 import uuid
 from datetime import date, timedelta
 from decimal import Decimal
 
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine
+from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from invoiceguard_api import payments
 from invoiceguard_api.metrics import make_registry
 from invoiceguard_api.models import (
+    AuditEvent,
     FieldSource,
     Invoice,
     InvoiceField,
@@ -130,3 +131,81 @@ def test_metric_is_the_euro_amount_at_stake(engine: Engine) -> None:
     registry = make_registry(None, sessionmaker(engine))
 
     assert registry.get_sample_value("invoiceguard_skonto_at_risk_eur") == 23.8
+
+
+def csv_rows(client: TestClient, url: str) -> list[list[str]]:
+    download = client.get(url)
+    assert download.status_code == 200, download.text
+    assert download.content.startswith(b"\xef\xbb\xbf")
+    return [line.split(";") for line in download.content.decode("utf-8-sig").splitlines()]
+
+
+def test_payment_lists_are_for_approvers(client: TestClient) -> None:
+    assert client.post("/payments/lists").status_code == 403
+    assert client.get(f"/payments/lists/{uuid.uuid4()}/file").status_code == 403
+
+
+def test_list_pays_the_registry_account_less_the_open_discount(
+    approver_client: TestClient, engine: Engine, seeded: None
+) -> None:
+    spaced = "de60 1234 5678 0000 0000 03"
+    discounted = add_invoice(
+        engine, "=SUM(A1)", due=days(30), discounts=((days(3), "2", "23.80"),), BT_84=spaced
+    )
+    plain = add_invoice(engine, "PLAIN", due=days(5))
+
+    created = approver_client.post("/payments/lists")
+
+    assert created.status_code == 201, created.text
+    body = created.json()
+    assert (body["invoice_count"], body["skipped"]) == (2, [])
+    header, first, second = csv_rows(approver_client, body["file_url"])
+    assert header[:3] == ["Empfänger", "IBAN", "Zahlbetrag"]
+    # The master data's name and IBAN, whatever the invoice wrote; the discount is deducted.
+    assert first[0] != "Supplier from the invoice"
+    assert first[1:3] == [VERIFIED_IBAN, "1166,20"]
+    assert first[4].startswith("'=SUM(A1) vom ")
+    assert first[5] == f"{days(3):%d.%m.%Y}"
+    assert second[1:3] == [VERIFIED_IBAN, "1190,00"]
+    assert second[5] == f"{days(5):%d.%m.%Y}"
+    # Listed once: gone from the view, and no second list.
+    assert approver_client.get("/payments/due").json()["invoices"] == []
+    assert approver_client.post("/payments/lists").status_code == 409
+    with Session(engine) as session:
+        actions = session.scalars(
+            select(AuditEvent.action).where(
+                AuditEvent.entity_id.in_([body["id"], str(discounted), str(plain)])
+            )
+        ).all()
+    assert sorted(actions) == [
+        "invoice.listed_for_payment",
+        "invoice.listed_for_payment",
+        "payment_list.created",
+        "payment_list.downloaded",
+    ]
+
+
+def test_what_cannot_be_paid_safely_is_left_out_with_the_reason(
+    approver_client: TestClient, engine: Engine, seeded: None
+) -> None:
+    add_invoice(engine, "NEW-IBAN", BT_84="DE02120300000000202051")
+    add_invoice(engine, "DEBIT", BT_84=None)
+    add_invoice(engine, "UNKNOWN", BT_31="DE999999999")
+    add_invoice(engine, "PAID", BT_115="0.00")
+    add_invoice(engine, "READY", status=InvoiceStatus.READY)
+
+    response = approver_client.post("/payments/lists")
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert (body["id"], body["invoice_count"]) == (None, 0)
+    assert {row["invoice_number"]: row["reason"] for row in body["skipped"]} == {
+        "NEW-IBAN": "iban_not_verified",
+        "DEBIT": "no_payee_iban",
+        "UNKNOWN": "unknown_supplier",
+        "PAID": "nothing_to_pay",
+    }
+
+
+def test_unknown_payment_list_is_404(approver_client: TestClient) -> None:
+    assert approver_client.get(f"/payments/lists/{uuid.uuid4()}/file").status_code == 404
