@@ -1,8 +1,9 @@
 """Account holder name (BT-85) and payee name (BT-59) against the supplier's name in the master
 data (ADR-035). Code only.
 
-Read from XML, so a plain PDF has no result; neither has an invoice that names no payee, because
-the payee is then the seller (EN 16931), or one from an unknown supplier.
+Read from XML, or from a plain PDF by the extraction (ADR-036). An invoice that names no payee
+has no result, because the payee is then the seller (EN 16931); neither has one from an unknown
+supplier.
 
 A different name is a warning while the IBAN is a verified account (factoring and group accounts
 are legitimate). Together with an IBAN problem (a new, invalid or missing IBAN) it fails: the

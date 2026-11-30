@@ -30,6 +30,16 @@ def reply_for(invoice: ParsedInvoice, confidence: float = 1.0, **wrong: str) -> 
     body: dict[str, Any] = {
         term: _field(wrong.get(term, getattr(invoice, term)), confidence) for term in DOCUMENT_TERMS
     }
+    holder = wrong.get("payee_name", dict(invoice.payee_names).get("BT-85"))
+    body["payee_name"] = _field(holder, confidence)
+    body["payment_terms"] = [
+        {
+            "percent": str(term.percent),
+            "days": None if term.days is None else str(term.days),
+            "last_day": None if term.until is None else term.until.isoformat(),
+        }
+        for term in invoice.skonto
+    ]
     body["lines"] = [
         {
             **{k: None if v is None else str(v) for k, v in line.model_dump().items()},

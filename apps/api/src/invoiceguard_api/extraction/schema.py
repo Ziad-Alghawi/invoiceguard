@@ -61,6 +61,18 @@ class ExtractedVat(BaseModel):
     evidence: Evidence | None
 
 
+class ExtractedSkonto(BaseModel):
+    """One early-payment discount the invoice offers (ADR-036)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    percent: str | None = Field(description="Discount in percent, for example 2.")
+    days: str | None = Field(description="Days to pay in to get it, if printed as a period.")
+    last_day: str | None = Field(
+        description="Last day to pay to get it, YYYY-MM-DD, if printed as a date."
+    )
+
+
 class ExtractedInvoice(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -82,6 +94,10 @@ class ExtractedInvoice(BaseModel):
     payee_iban: Annotated[
         ExtractedField, Field(description="BT-84 IBAN to pay to, without spaces.")
     ]
+    payee_name: Annotated[
+        ExtractedField,
+        Field(description="BT-85 account holder printed with the bank details; null if none is."),
+    ]
     order_reference: Annotated[
         ExtractedField, Field(description="BT-13 purchase order number of the buyer.")
     ]
@@ -98,3 +114,6 @@ class ExtractedInvoice(BaseModel):
     amount_due: Annotated[ExtractedField, Field(description="BT-115 amount due for payment.")]
     lines: list[ExtractedLine]
     vat_breakdown: list[ExtractedVat]
+    payment_terms: list[ExtractedSkonto] = Field(
+        description="BT-20: one entry per early-payment discount (Skonto) offered; else empty."
+    )

@@ -159,7 +159,7 @@ source is [docs/architecture.mmd](docs/architecture.mmd).
    | `duplicate` | same seller and invoice number as a stored invoice | same seller, same gross amount, issue date within 7 days |
    | `supplier_known` | | the seller VAT ID is not in the supplier master data |
    | `iban` | invalid IBAN, or not one of the supplier's verified IBANs (possible fraud) | supplier unknown; `no_payee_iban` (direct debit) and `multiple_payee_ibans` are separate warnings |
-   | `payee_name` (XML naming a payee) | the account holder or payee name is not the supplier's **and** the IBAN is new, invalid or missing | the name differs on a verified IBAN |
+   | `payee_name` (invoice naming a payee) | the account holder or payee name is not the supplier's **and** the IBAN is new, invalid or missing | the name differs on a verified IBAN |
    | `po_match` | order of another supplier; more charged than ordered (total, price, quantity, extra lines) | no or unknown order reference; less charged (partial delivery) |
    | `prompt_injection` | the text (XML, PDF text layer) holds instructions to an AI (English and German) or hidden Unicode | |
    | `low_confidence` (LLM-extracted only) | the payee IBAN or a total was extracted below the confidence threshold | any other field below the threshold |

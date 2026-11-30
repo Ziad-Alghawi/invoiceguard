@@ -156,7 +156,7 @@ def test_many_errors_are_cut_short() -> None:
 
     assert result.failure is not None
     assert result.failure.count(": Input should be") == MAX_ERRORS
-    assert "... and 10 more" in result.failure
+    assert f"... and {len(recorded()) - MAX_ERRORS} more" in result.failure
 
 
 def test_unknown_price_is_an_error_not_zero() -> None:
@@ -193,3 +193,25 @@ def test_iban_is_normalised_and_missing_line_ids_get_the_position() -> None:
     invoice = result.extraction.invoice
     assert invoice.payee_iban == "DE60123456780000000003"
     assert [line.line_id for line in invoice.lines] == ["1", "2"]
+
+
+def test_holder_name_and_discounts_are_read_from_a_pdf() -> None:
+    reply = reply_text(
+        payee_name=field("Someone Else GmbH"),
+        payment_terms=[
+            {"percent": "2", "days": "10", "last_day": None},
+            {"percent": "3", "days": None, "last_day": "2026-12-01"},
+            {"percent": "two", "days": "10", "last_day": None},
+        ],
+    )
+
+    result = extractor(FakeLLMClient(reply)).extract(PDF)
+
+    assert result.extraction is not None
+    invoice = result.extraction.invoice
+    assert invoice.payee_names == (("BT-85", "Someone Else GmbH"),)
+    # The unreadable third term is left out; the invoice is still extracted.
+    assert [(t.percent, t.days, str(t.until)) for t in invoice.skonto] == [
+        (Decimal(2), 10, "None"),
+        (Decimal(3), None, "2026-12-01"),
+    ]

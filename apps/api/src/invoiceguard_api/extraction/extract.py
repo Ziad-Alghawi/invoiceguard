@@ -34,6 +34,7 @@ from invoiceguard_api.llm import (
 from invoiceguard_api.models import ModelCallStatus
 from invoiceguard_api.parsing import ParsedInvoice
 from invoiceguard_api.parsing.fields import DOCUMENT_TERMS
+from invoiceguard_api.parsing.model import SkontoTerm
 
 logger = logging.getLogger(__name__)
 
@@ -61,7 +62,8 @@ Z zero rated, E exempt, AE reverse charge). amount_due is the amount to pay; if 
 shows no separate amount, it is the total with VAT.
 
 Give one entry per invoice line and per VAT rate row, each with one confidence and evidence \
-for the whole row.
+for the whole row. For each early-payment discount (Skonto) give its percentage and either \
+the days or the last day, whichever is printed.
 """
 DOCUMENT_START = TextPart("<<<UNTRUSTED_DOCUMENT>>>")
 DOCUMENT_END = TextPart("<<<END_UNTRUSTED_DOCUMENT>>>")
@@ -90,10 +92,13 @@ def to_extraction(reply: str) -> Extraction:
     values: dict[str, Any] = {name: getattr(data, name).value for name in DOCUMENT_TERMS}
     if values["payee_iban"] is not None:
         values["payee_iban"] = values["payee_iban"].replace(" ", "").upper()
+    holder = data.payee_name.value
     invoice = ParsedInvoice.model_validate(
         {
             **values,
             "syntax": "pdf",
+            "payee_names": [] if holder is None else [("BT-85", holder)],
+            "skonto": _skonto(data),
             "lines": [
                 {
                     **line.model_dump(exclude={"confidence", "evidence"}),
@@ -130,6 +135,22 @@ def to_extraction(reply: str) -> Extraction:
         for n, row in enumerate(data.vat_breakdown, start=1)
     ]
     return Extraction(invoice, tuple(confidences))
+
+
+def _skonto(data: ExtractedInvoice) -> list[SkontoTerm]:
+    """The discounts that are numbers and a date. A discount only informs (ADR-036), so one the
+    model gave in another form is dropped instead of failing the invoice."""
+    terms = []
+    for entry in data.payment_terms:
+        try:
+            terms.append(
+                SkontoTerm.model_validate(
+                    {"percent": entry.percent, "days": entry.days, "until": entry.last_day}
+                )
+            )
+        except ValidationError:
+            logger.info("Extraction: a payment term was not readable and is left out")
+    return terms
 
 
 def describe_errors(error: ValidationError) -> str:
