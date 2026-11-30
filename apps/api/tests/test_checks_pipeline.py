@@ -68,6 +68,7 @@ def test_clean_invoice_ends_ready(upload: Upload, samples: dict[str, bytes]) -> 
         "iban": "passed",
         "po_match": "passed",
         "prompt_injection": "passed",
+        "tax_rules": "passed",
     }
     # Worst first, so the reviewer sees problems at the top.
     assert detail["checks"][0]["type"] == "kosit"
@@ -115,7 +116,7 @@ def test_changed_iban_ends_blocked_with_evidence(
     assert event is not None
     assert (event.status_after, event.reason) == ("blocked", "Failed checks: iban.")
     assert event.details["checks"] == {
-        "passed": 5,
+        "passed": 6,
         "warning": 0,
         "failed": 1,
         "skipped": 1,
@@ -162,6 +163,7 @@ def test_unseeded_database_warns_but_does_not_block(
         "iban": "warning",
         "po_match": "warning",
         "prompt_injection": "passed",
+        "tax_rules": "passed",
     }
 
 

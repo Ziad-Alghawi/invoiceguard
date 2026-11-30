@@ -10,7 +10,9 @@ It fails when
 - the rulebook's hit@3 by vector drops at all (R3-4b: 20 questions, one is 5 points, and a replay
   is deterministic, so any drop is a change in the code or the rulebook),
 - the mail set (P2, Gate 2) loses any invoice, sorts below 95 %, has receipt to queue at p95 of
-  2 minutes or more (measured plus one poll interval), or has fewer mails than the baseline.
+  2 minutes or more (measured plus one poll interval), or has fewer mails than the baseline,
+- the tax-fault set (P3a, ADR-033) classifies any case wrong, blocks any clean invoice, or has
+  fewer cases than the baseline.
 
 A missing recording already stops the run before the gate (replay never calls a model), so a
 changed prompt or schema fails until its live run is recorded and committed.
@@ -37,14 +39,15 @@ def gate_metrics(report: dict[str, Any], effort: str) -> dict[str, Any]:
     bookings = report.get("bookings")
     rulebook = report.get("rulebook")
     mails = report.get("mails")
-    parts = (attacks, bookings, rulebook, mails)
+    tax = report.get("tax")
+    parts = (attacks, bookings, rulebook, mails, tax)
     if effort not in extraction or any(part is None for part in parts):
         raise GateError(
             f"The gate needs the extraction at {effort}, the attacks, the bookings, the "
-            "rulebook and the mails in the report."
+            "rulebook, the mails and the tax-fault set in the report."
         )
     assert attacks is not None and bookings is not None and rulebook is not None
-    assert mails is not None
+    assert mails is not None and tax is not None
     mail_summary = mails["summary"]
     summary = extraction[effort]["summary"]
     return {
@@ -61,6 +64,9 @@ def gate_metrics(report: dict[str, Any], effort: str) -> dict[str, Any]:
         "mail_invoices_lost": mail_summary["invoices_lost"],
         "mail_sorting_accuracy": mail_summary["sorting_accuracy"],
         "mail_receipt_to_queue_p95_seconds": mail_summary["receipt_to_queue"]["p95_bound_seconds"],
+        "tax_cases": tax["summary"]["cases"],
+        "tax_accuracy": tax["summary"]["accuracy"],
+        "tax_clean_blocked": tax["summary"]["clean_blocked"],
     }
 
 
@@ -98,6 +104,7 @@ def compare(baseline: dict[str, Any], current: dict[str, Any]) -> list[str]:
             f"{baseline['rulebook_hit3']:.1%} (no drop allowed)."
         )
     failures += _mail_failures(baseline, current)
+    failures += _tax_failures(baseline, current)
     base_cost, cost = baseline["cost_usd_per_invoice"], current["cost_usd_per_invoice"]
     if base_cost and cost is not None and round(cost / base_cost - 1, ROUNDING) > MAX_COST_RISE:
         failures.append(
@@ -126,6 +133,26 @@ def _mail_failures(baseline: dict[str, Any], current: dict[str, Any]) -> list[st
     if current["mail_cases"] < baseline["mail_cases"]:
         failures.append(
             f"The mail set shrank from {baseline['mail_cases']} to {current['mail_cases']} mails."
+        )
+    return failures
+
+
+def _tax_failures(baseline: dict[str, Any], current: dict[str, Any]) -> list[str]:
+    failures = []
+    if round(current["tax_accuracy"], ROUNDING) < 1:
+        failures.append(
+            f"The tax-fault set classified {current['tax_accuracy']:.1%} of its cases right "
+            "(target 100 %)."
+        )
+    if current["tax_clean_blocked"] > 0:
+        failures.append(
+            f"{current['tax_clean_blocked']} clean invoice(s) blocked in the tax-fault set "
+            "(target 0)."
+        )
+    if current["tax_cases"] < baseline["tax_cases"]:
+        failures.append(
+            f"The tax-fault set shrank from {baseline['tax_cases']} to {current['tax_cases']} "
+            "cases."
         )
     return failures
 

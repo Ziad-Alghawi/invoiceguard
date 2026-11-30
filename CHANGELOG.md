@@ -8,6 +8,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- v2.0 phase P3a, tax rules (ADR-033):
+  - `tax_rules` check by code: the required details of §14 Abs. 4 UStG (names and addresses, tax number or VAT
+    ID, invoice number, quantity and kind, delivery date or period, net amount by rate, rate and tax or
+    exemption note), the shorter §33 UStDV list for invoices up to €250, and for §13b the note
+    "Steuerschuldnerschaft des Leistungsempfängers" and no VAT; BR-S-02 and BR-AE-02 in code.
+  - Error class per finding (format, business rule, content) with its input-VAT effect; content errors block.
+  - `vat_id_vies` check against EU VIES with a 7-day cache (`vies_results`, migration 0021) and recorded replies
+    for the tests; "not checkable" is a warning, never a block. Off without `INVOICEGUARD_VIES_URL`.
+  - Invoice page: the tax findings with class and effect in German and English.
+  - Eval: tax-fault set of 19 cases in the eval gate and `docs/results.md` (19 of 19, 0 clean blocked).
 - v2.0 phase P2, "Every invoice arrives" (ADR-030, ADR-031, ADR-032):
   - Job queue and worker: a PostgreSQL `jobs` table (claims with `SELECT ... FOR UPDATE SKIP LOCKED`, retries
     after 30 s and 60 s, three attempts, leases for stopped workers, one open job per kind and invoice). Processing,

@@ -6,11 +6,14 @@ Pure functions with no database access. Invoice content is untrusted data throug
 from invoiceguard_api.models import SourceType
 from invoiceguard_api.parsing import cii, ubl
 from invoiceguard_api.parsing.model import (
+    Address,
+    Exemption,
     InvalidInvoice,
     NoEmbeddedXml,
     ParsedInvoice,
     ParsedLine,
     ParseError,
+    TaxDetails,
     UnsupportedFormat,
     VatBreakdown,
 )
@@ -22,11 +25,14 @@ ZUGFERD_1_TAG = "{urn:ferd:CrossIndustryDocument:invoice:1p0}CrossIndustryDocume
 MAX_TAG_IN_REASON = 120
 
 __all__ = [
+    "Address",
+    "Exemption",
     "InvalidInvoice",
     "NoEmbeddedXml",
     "ParseError",
     "ParsedInvoice",
     "ParsedLine",
+    "TaxDetails",
     "UnsupportedFormat",
     "VatBreakdown",
     "invoice_xml",

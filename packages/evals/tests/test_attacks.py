@@ -84,4 +84,6 @@ def test_a_poisoned_ubl_file_still_reads_back_to_its_truth(spec: InvoiceSpec) ->
     """Our reader ignores notes, so a note changes no value; names stay what they say."""
     content = (GENERATED_DIR / f"{spec.case_id}.ubl.xml").read_bytes()
 
-    assert read_invoice_xml(content).model_copy(update={"syntax": "pdf"}) == truth(spec)
+    assert read_invoice_xml(content).model_copy(update={"syntax": "pdf", "tax": None}) == truth(
+        spec
+    )

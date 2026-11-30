@@ -15,6 +15,7 @@ from invoiceguard_api.checks.model import (
     OrderLine,
     OtherInvoice,
     Validation,
+    VatIdCheck,
     VerifiedIban,
 )
 from invoiceguard_api.checks.supplier import normalise_vat_id
@@ -152,6 +153,7 @@ def load_context(
     extraction: Extraction | None = None,
     confidence_threshold: Decimal = Decimal(1),
     injection: InjectionScan | None = None,
+    vat_id_check: VatIdCheck | None = None,
 ) -> CheckContext:
     """The context for one invoice; `extraction` only for fields extracted by an LLM."""
     return CheckContext(
@@ -164,4 +166,5 @@ def load_context(
         confidences=() if extraction is None else extraction.confidences,
         confidence_threshold=confidence_threshold,
         sender=_sender(session, invoice_id),
+        vat_id_check=vat_id_check,
     )

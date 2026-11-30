@@ -302,6 +302,8 @@
       "sender_authentication": "Sender authentication (SPF, DKIM, DMARC)",
       "sender_domain": "Sender domain",
       "supplier_known": "Known supplier",
+      "tax_rules": "Required tax details (§14 UStG)",
+      "vat_id_vies": "VAT ID (VIES)",
       "vat_math": "VAT math"
     },
     "role": {
@@ -488,5 +490,33 @@
     "openMail": "Open mail",
     "retry": "Run again",
     "retrying": "Queuing…"
+  },
+  "TaxFindings": {
+    "smallAmount": "Small-amount invoice up to €250 (§33 UStDV): fewer required details.",
+    "notReadable": "Not readable from a PDF, so not checked: {items}.",
+    "class": {
+      "format": "Format error",
+      "business_rule": "Business-rule error",
+      "content": "Content error"
+    },
+    "effect": {
+      "format": "Not a valid e-invoice. During the transition (to the end of 2026, 2027 for small suppliers) it counts as another invoice: input VAT is deductible if every required detail is there; after that, ask for a corrected e-invoice.",
+      "business_rule": "Input VAT is not affected. Ask the supplier to fix it for next time.",
+      "content": "No input VAT deduction from this invoice until the supplier sends a corrected invoice. Approval is blocked."
+    },
+    "item": {
+      "parties": "Name and address",
+      "tax_id": "Tax number or VAT ID",
+      "invoice_number": "Invoice number",
+      "goods_or_services": "Quantity and kind of goods or service",
+      "delivery_date": "Delivery date",
+      "net_by_rate": "Net amount by rate",
+      "rate_and_tax": "Rate and tax amount",
+      "exemption_note": "Exemption note",
+      "reverse_charge_note": "Note “Steuerschuldnerschaft des Leistungsempfängers”",
+      "reverse_charge_vat": "No VAT under reverse charge",
+      "schema": "XML schema",
+      "business_rule": "EN 16931 business rule"
+    }
   }
 }

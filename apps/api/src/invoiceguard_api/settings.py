@@ -35,6 +35,12 @@ class Settings(BaseSettings):
     # KoSIT validator service (ADR-009). Unset: the KoSIT check is skipped, nothing else changes.
     validator_url: AnyHttpUrl | None = None
     validator_timeout_seconds: float = Field(default=20.0, gt=0)
+    # EU VIES REST service for the seller's VAT ID (ADR-033), for example
+    # https://ec.europa.eu/taxation_customs/vies/rest-api/. Unset: no VIES check at all.
+    vies_url: AnyHttpUrl | None = None
+    vies_timeout_seconds: float = Field(default=10.0, gt=0)
+    # How long a valid or invalid answer is reused before VIES is asked again.
+    vies_cache_days: int = Field(default=7, gt=0)
     # KoSIT XRechnung visualization, the validator container's second port (ADR-029). Unset: the
     # readable XRechnung view answers 503, nothing else changes.
     visualization_url: AnyHttpUrl | None = None

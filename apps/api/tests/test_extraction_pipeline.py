@@ -129,6 +129,7 @@ def test_plain_pdf_goes_from_received_to_ready_with_llm_fields(
         "po_match": "passed",
         "low_confidence": "passed",
         "prompt_injection": "passed",
+        "tax_rules": "passed",
     }
     assert _status_flow(db_session, detail["id"]) == [
         ("received", "processing"),

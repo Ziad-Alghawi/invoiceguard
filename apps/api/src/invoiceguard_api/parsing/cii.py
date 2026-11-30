@@ -8,7 +8,14 @@ from decimal import Decimal
 
 from lxml import etree
 
-from invoiceguard_api.parsing.model import ParsedInvoice, ParsedLine, VatBreakdown
+from invoiceguard_api.parsing.model import (
+    Address,
+    Exemption,
+    ParsedInvoice,
+    ParsedLine,
+    TaxDetails,
+    VatBreakdown,
+)
 from invoiceguard_api.parsing.values import ValueReader, cii_date, first_payee_iban, to_decimal
 
 RSM = "urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100"
@@ -30,6 +37,8 @@ _TOTALS = f"{_SETTLEMENT}/ram:SpecifiedTradeSettlementHeaderMonetarySummation"
 _SELLER = f"{_AGREEMENT}/ram:SellerTradeParty"
 _BUYER = f"{_AGREEMENT}/ram:BuyerTradeParty"
 _VAT_ID = "ram:SpecifiedTaxRegistration/ram:ID[@schemeID='VA']"
+_TAX_NUMBER = "ram:SpecifiedTaxRegistration/ram:ID[@schemeID='FC']"
+_PERIOD = "ram:BillingSpecifiedPeriod[ram:StartDateTime or ram:EndDateTime]"
 
 
 def _tax_total(root: etree._Element, currency: str) -> Decimal | None:
@@ -46,6 +55,64 @@ def _vat_breakdown(node: etree._Element) -> VatBreakdown:
         rate=_read.decimal(node, "ram:RateApplicablePercent", "BT-119"),
         taxable_amount=_read.required_decimal(node, "ram:BasisAmount", "BT-116"),
         tax_amount=_read.required_decimal(node, "ram:CalculatedAmount", "BT-117"),
+    )
+
+
+def read_exemptions(root: etree._Element) -> tuple[Exemption, ...]:
+    found = []
+    for group in _read.nodes(root, f"{_SETTLEMENT}/ram:ApplicableTradeTax"):
+        reason = _read.text(group, "ram:ExemptionReason")
+        code = _read.text(group, "ram:ExemptionReasonCode")
+        if reason or code:
+            category = _read.required_text(group, "ram:CategoryCode", "BT-118")
+            found.append(Exemption(category_code=category, reason=reason, code=code))
+    return tuple(found)
+
+
+def _address(party: etree._Element | None) -> Address | None:
+    if party is None:
+        return None
+    return Address(
+        line=_read.text(party, "ram:PostalTradeAddress/ram:LineOne"),
+        city=_read.text(party, "ram:PostalTradeAddress/ram:CityName"),
+        post_code=_read.text(party, "ram:PostalTradeAddress/ram:PostcodeCode"),
+        country=_read.text(party, "ram:PostalTradeAddress/ram:CountryID"),
+    )
+
+
+def _first(root: etree._Element, path: str) -> etree._Element | None:
+    found = _read.nodes(root, path)
+    return found[0] if found else None
+
+
+def _tax_details(root: etree._Element) -> TaxDetails:
+    delivery_path = (
+        f"{_TRANSACTION}/ram:ApplicableHeaderTradeDelivery/ram:ActualDeliverySupplyChainEvent"
+        "/ram:OccurrenceDateTime/udt:DateTimeString"
+    )
+    delivery = _read.text(root, delivery_path)
+    line_period = (
+        f"{_TRANSACTION}/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeSettlement"
+        f"/{_PERIOD}"
+    )
+    return TaxDetails(
+        seller_address=_address(_first(root, _SELLER)),
+        buyer_address=_address(_first(root, _BUYER)),
+        seller_tax_number=_read.text(root, f"{_SELLER}/{_TAX_NUMBER}"),
+        seller_tax_representative_vat_id=_read.text(
+            root, f"{_AGREEMENT}/ram:SellerTaxRepresentativeTradeParty/{_VAT_ID}"
+        ),
+        buyer_legal_id=_read.text(root, f"{_BUYER}/ram:SpecifiedLegalOrganization/ram:ID"),
+        delivery_date=(
+            None
+            if delivery is None
+            else cii_date(delivery, _read.attribute(root, delivery_path, "format"), "BT-72")
+        ),
+        has_period=bool(
+            _read.nodes(root, f"{_SETTLEMENT}/{_PERIOD}") or _read.nodes(root, line_period)
+        ),
+        notes=tuple(_read.texts(root, f"{_DOCUMENT}/ram:IncludedNote/ram:Content")),
+        exemptions=read_exemptions(root),
     )
 
 
@@ -123,4 +190,5 @@ def read(root: etree._Element) -> ParsedInvoice:
             for group in _read.nodes(root, f"{_SETTLEMENT}/ram:ApplicableTradeTax")
         ),
         warnings=warnings,
+        tax=_tax_details(root),
     )

@@ -37,3 +37,4 @@ New ADRs start from the [template](ADR-000-template.md).
 | [ADR-030](ADR-030-postgres-job-queue-and-worker.md) | A PostgreSQL job queue and a worker process | Accepted |
 | [ADR-031](ADR-031-mail-inbox.md) | The mail inbox: IMAP polling in the worker, mails as untrusted data, samples on the demo | Accepted |
 | [ADR-032](ADR-032-archive-record.md) | An append-only archive record for every received file | Accepted |
+| [ADR-033](ADR-033-tax-rule-check-and-error-classes.md) | Tax-rule check and error classes | Accepted |

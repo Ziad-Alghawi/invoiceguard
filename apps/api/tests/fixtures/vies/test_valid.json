@@ -1,0 +1,9 @@
+{
+  "countryCode" : "DE",
+  "vatNumber" : "100",
+  "requestDate" : "2026-11-29T23:44:28.084Z",
+  "valid" : true,
+  "requestIdentifier" : "",
+  "name" : "John Doe",
+  "address" : "123 Main St, Anytown, UK"
+}

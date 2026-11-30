@@ -1,8 +1,10 @@
 import { useTranslations } from "next-intl";
 
 import { CheckStatusBadge } from "@/components/status-badge";
+import { TaxFindings } from "@/components/tax-findings";
 import { isCheckType } from "@/lib/codes";
 import type { InvoiceCheck } from "@/lib/invoices";
+import { TAX_CHECK_TYPE, taxEvidence } from "@/lib/tax";
 
 /** A check type's label in the UI language; an unknown type as the API sent it. */
 export function useCheckTypeLabel(): (type: string) => string {
@@ -31,6 +33,9 @@ export function CheckList({ checks }: { checks: InvoiceCheck[] }) {
           <p className="mt-1" lang="en">
             {check.message}
           </p>
+          {check.type === TAX_CHECK_TYPE && (
+            <TaxFindings evidence={taxEvidence(check.evidence)} />
+          )}
           {Object.keys(check.evidence).length > 0 && (
             <details className="mt-1">
               <summary className="cursor-pointer text-xs text-muted-foreground">

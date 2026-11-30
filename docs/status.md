@@ -1,7 +1,7 @@
 # Status
 
-**Current milestone:** P2 — Every invoice arrives (v2.0, ADR-030 to ADR-032)
-**Last updated:** 2026-11-29
+**Current milestone:** P3a — Tax rules (v2.0, ADR-033)
+**Last updated:** 2026-11-30
 
 ## Done
 - R0 — Foundation (complete)
@@ -237,6 +237,29 @@
 - None for R1. Demo hosting and domain settled in ADR-014.
 
 ## Next
+- P3a — Tax rules (v2.0, ADR-033): done on `feat/v2-p3a-tax-rules`, one PR, waiting for review. P3 is split into
+  P3a (tax rules), P3b and P3c (PLAN section 12). Commits, one per item:
+  - ADR-033 and status (the law checked on gesetze-im-internet.de; the BMF letter of 15 Oct 2024 could not be
+    fetched, so the class definitions are flagged as our reading of it).
+  - Tax-rule check `tax_rules` by code: §14 Abs. 4 Nr. 1, 2, 4 to 8 UStG, §14a Abs. 5 (§13b note, no VAT), the
+    §33 UStDV list for EUR invoices up to €250 gross (never for AE or K), BR-S-02 and BR-AE-02 in code. The
+    readers read the extra terms (addresses, BT-32, BT-63, BT-47, BT-72, periods, notes, BT-120/121) into
+    `ParsedInvoice.tax`, not into `invoice_fields`, so the agent's case file and every recorded reply stay the
+    same. A plain PDF lists what its schema cannot show as "not readable" (no re-record). The issue date (Nr. 3)
+    needs no rule: the readers refuse a file without BT-2. Demo 05 and a test fixture got the delivery date they
+    lacked (the demo PDF prints it already).
+  - Error classes: KoSIT messages by step (`val-xsd` format, `val-sch` business rule); BR-S-02, BR-AE-02,
+    BR-DE-16, BR-AE-10 and BR-E-10 join the matching item as content errors (business rule on a small-amount
+    invoice). Only content errors fail the check; format and business-rule errors are listed in a passing
+    result, because the KoSIT check already warns or blocks for them (ADR-009 unchanged).
+  - VIES (`vat_id_vies`): stdlib client, `vies_results` cache (migration 0021, 7 days, valid or invalid only);
+    "not checkable" and "invalid" are warnings. Runs only with `INVOICEGUARD_VIES_URL` (off in CI and on the
+    demo). Four real replies recorded for the tests (official test service, and Germany down: MS_UNAVAILABLE).
+  - UI: the findings under the check with class badge, item, law and rule codes, and the input-VAT effect in
+    German and English; Playwright test `tax.spec.ts`.
+  - Eval: tax-fault set, 19 cases (`tax_eval.py`), in the gate: **19 of 19 right, 0 of 6 clean blocked**; the
+    gate fails on any misclassification, a blocked clean case or a smaller set. Full replay: 0 of 54 attacks,
+    fraud set 10 of 10 (XML and PDF), $0 model spend in the whole phase.
 - P2 — Every invoice arrives (v2.0): done on `feat/v2-p2-inbox`, one PR, waiting for review. Seven commits, one
   per item:
   - Job queue and worker (ADR-030): `jobs` table (migration 0016), claims with `SELECT ... FOR UPDATE SKIP LOCKED`
@@ -521,6 +544,12 @@
 - Backlog: scan-like generated PDFs (image noise, no text layer) for the eval set
 
 ## Known limitations
+- Tax rules (ADR-033): the error classes follow our reading of the BMF letter of 15 Oct 2024, not yet checked
+  against its text; addresses are checked for street, post code and city only; "sequential" numbering is not
+  checked across invoices; Nr. 9 and Nr. 10 (retention note, "Gutschrift") are not checked; plain PDFs cannot
+  show addresses, tax number, delivery date or exemption notes until the extraction schema grows. The KoSIT check
+  still blocks every rejected invoice, also for business-rule errors that do not affect input VAT. VIES is off
+  on the demo (made-up VAT IDs) and its "invalid" is only a warning. Not tax advice.
 - Exception agent (ADR-018): the cost cap is checked before each call, so the last call can overshoot it; the
   transcript is sent again each step (input grows with the steps); the model sees the tool contracts from the prompt,
   not their JSON schemas; findings are not evaluated yet (R3). Recorded demo runs go stale if the seed changes.

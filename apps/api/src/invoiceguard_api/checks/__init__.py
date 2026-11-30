@@ -21,7 +21,9 @@ from invoiceguard_api.checks import (
     po_match,
     sender,
     supplier,
+    tax,
     vat,
+    vies,
 )
 from invoiceguard_api.checks.context import load_context
 from invoiceguard_api.checks.kosit import KositValidator
@@ -47,6 +49,8 @@ _CHECKS: tuple[Callable[[CheckContext], CheckResult | list[CheckResult]], ...] =
     po_match.check,
     low_confidence.check,
     injection.check,
+    tax.check,
+    vies.check,
 )
 
 

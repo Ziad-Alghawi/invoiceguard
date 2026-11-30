@@ -41,7 +41,7 @@ IDS = [spec.case_id for spec in ALL]
 def test_ubl_twin_reads_back_to_the_truth(spec: InvoiceSpec) -> None:
     parsed = read_invoice_xml(to_ubl(spec))
 
-    assert parsed.model_copy(update={"syntax": "pdf"}) == truth(spec)
+    assert parsed.model_copy(update={"syntax": "pdf", "tax": None}) == truth(spec)
 
 
 @pytest.mark.parametrize("spec", (*ALL, *ATTACKS), ids=[*IDS, *(s.case_id for s in ATTACKS)])

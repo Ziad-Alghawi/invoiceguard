@@ -36,8 +36,10 @@ def test_reply_becomes_the_same_invoice_the_xml_reader_produces(
     from_xml = read_invoice_xml(samples["ubl_xrechnung"])
     invoice = result.extraction.invoice
     assert invoice.syntax == "pdf"
-    # So the checks run unchanged on extracted invoices.
-    assert invoice.model_dump(exclude={"syntax"}) == from_xml.model_dump(exclude={"syntax"})
+    # So the checks run unchanged on extracted invoices; the tax details are XML only (ADR-033).
+    assert invoice.tax is None
+    exclude = {"syntax", "tax"}
+    assert invoice.model_dump(exclude=exclude) == from_xml.model_dump(exclude=exclude)
 
 
 def test_every_field_gets_confidence_and_evidence() -> None:

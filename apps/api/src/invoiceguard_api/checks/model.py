@@ -6,7 +6,7 @@ then a pure function of it, so checks are unit-tested without a database or netw
 
 import uuid
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any, Literal
 
@@ -90,6 +90,8 @@ class ValidationMessage:
     level: str
     code: str
     text: str
+    # The report's message id: "val-xsd.*" from the schema step, "val-sch.*" from Schematron.
+    id: str = ""
 
 
 @dataclass(frozen=True)
@@ -107,6 +109,21 @@ class Validation:
 
 
 @dataclass(frozen=True)
+class VatIdCheck:
+    """What VIES said about the seller's VAT ID (ADR-033)."""
+
+    vat_id: str
+    outcome: Literal["valid", "invalid", "not_checkable"]
+    checked_at: datetime
+    name: str | None = None
+    address: str | None = None
+    # Why VIES gave no answer, for "not_checkable".
+    reason: str | None = None
+    # True when the answer came from the cache (`vies_results`).
+    cached: bool = False
+
+
+@dataclass(frozen=True)
 class CheckContext:
     invoice: ParsedInvoice
     validation: Validation
@@ -120,3 +137,5 @@ class CheckContext:
     injection: InjectionScan | None = None
     # The mail the invoice came with; None for an upload.
     sender: MailSender | None = None
+    # VIES on the seller's VAT ID; None when VIES is not configured or there is no VAT ID.
+    vat_id_check: VatIdCheck | None = None

@@ -93,6 +93,7 @@ def _process(services: AppServices, job: ClaimedJob) -> None:
         services.validator,
         services.extractor,
         invoice_id,
+        vies=services.vies,
     )
     add_follow_ups(services, invoice_id)
 
@@ -110,9 +111,14 @@ def _extract(services: AppServices, job: ClaimedJob) -> None:
             services.validator,
             services.extractor,
             invoice_id,
+            vies=services.vies,
         )
     outcome = extract_invoice(
-        services.session_factory, services.storage, services.extractor, invoice_id
+        services.session_factory,
+        services.storage,
+        services.extractor,
+        invoice_id,
+        vies=services.vies,
     )
     if outcome == "deferred":
         raise Deferred(next_utc_midnight())

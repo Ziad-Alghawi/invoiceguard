@@ -93,6 +93,8 @@ def test_406_with_rule_errors_is_rejected(stub: tuple[str, Reply]) -> None:
         ("error", "BR-CO-16"),
     ]
     assert validation.messages[0].text.startswith("[BR-CO-15]-Invoice total amount with VAT")
+    # The id tells the Schematron step from the schema step (error classes, ADR-033).
+    assert [m.id for m in validation.messages] == ["val-sch.1.1", "val-sch.1.2"]
 
 
 def test_406_without_scenario_is_no_scenario(stub: tuple[str, Reply]) -> None:
