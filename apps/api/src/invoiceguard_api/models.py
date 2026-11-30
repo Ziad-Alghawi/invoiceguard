@@ -87,6 +87,8 @@ class SourceType(enum.StrEnum):
 class FieldSource(enum.StrEnum):
     XML = "xml"
     LLM = "llm"
+    # Calculated by code from values the LLM read (a unit price, ADR-010).
+    DERIVED = "derived"
 
 
 class ModelCallStatus(enum.StrEnum):

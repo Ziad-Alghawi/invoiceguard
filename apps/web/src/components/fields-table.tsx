@@ -80,6 +80,9 @@ function FieldRows({
                   confidence: confidencePercent(field.confidence) ?? "",
                 })}
               </span>
+              {field.source === "derived" && (
+                <span className="text-xs font-medium">{t("derived")}</span>
+              )}
               {field.evidence?.snippet && (
                 <span className="text-xs text-muted-foreground">
                   {t("snippet", {

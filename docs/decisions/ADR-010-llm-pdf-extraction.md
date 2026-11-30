@@ -95,6 +95,15 @@ strict schema; convert the reply into `ParsedInvoice` and run the normal checks.
   sent to it** (the demo seed, the ZUGFeRD corpus). Real invoices need a paid tier or the EU-hosted
   endpoint from ADR-004.
 
+### Amendment (2026-11-30): empty unit price
+
+A reply without a unit price (BT-146) no longer fails the invoice. Code calculates it as line total
+(BT-131) ÷ quantity (BT-129), rounded to 4 places, and stores the field with `source=derived`; the web
+says so. That is the price charged per unit, after line discounts and price base quantities, which is
+what the purchase-order match compares. It is not calculated for quantity 0, a negative result or numbers
+too extreme to divide: the field stays empty and `po_match` warns that the price was not compared. The
+prompt and schema are unchanged, and XML invoices must still state BT-146.
+
 ## Alternatives
 
 - **Extract the text locally (pypdf or pdfplumber) and send text:** fewer input tokens and works with

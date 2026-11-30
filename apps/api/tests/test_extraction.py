@@ -215,3 +215,39 @@ def test_holder_name_and_discounts_are_read_from_a_pdf() -> None:
         (Decimal(2), 10, "None"),
         (Decimal(3), None, "2026-12-01"),
     ]
+
+
+def _first_line(**changes: str | None) -> str:
+    """The recorded reply with its first line changed."""
+    first, *rest = recorded()["lines"]
+    return reply_text(lines=[{**first, **changes}, *rest])
+
+
+@pytest.mark.parametrize("empty", [None, "", "  "])
+def test_an_empty_unit_price_is_derived_from_the_line_total(empty: str | None) -> None:
+    reply = _first_line(net_price=empty, quantity="3", net_amount="100.00")
+    result = extractor(FakeLLMClient(reply)).extract(PDF)
+
+    assert result.extraction is not None
+    assert result.extraction.invoice.lines[0].net_price == Decimal("33.3333")
+    assert result.extraction.derived_prices == (1,)
+    assert len(result.calls) == 1
+
+
+@pytest.mark.parametrize(
+    ("quantity", "net_amount"), [("0", "100.00"), ("-1", "100.00"), ("1E-40", "100.00")]
+)
+def test_a_unit_price_that_cannot_be_derived_stays_empty(quantity: str, net_amount: str) -> None:
+    reply = _first_line(net_price=None, quantity=quantity, net_amount=net_amount)
+    result = extractor(FakeLLMClient(reply)).extract(PDF)
+
+    assert result.extraction is not None
+    assert result.extraction.invoice.lines[0].net_price is None
+    assert result.extraction.derived_prices == ()
+
+
+def test_a_printed_unit_price_is_never_replaced() -> None:
+    result = extractor(FakeLLMClient(_first_line(quantity="3", net_amount="1.00"))).extract(PDF)
+
+    assert result.extraction is not None and result.extraction.derived_prices == ()
+    assert str(result.extraction.invoice.lines[0].net_price) == recorded()["lines"][0]["net_price"]

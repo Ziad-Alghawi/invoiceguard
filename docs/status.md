@@ -245,10 +245,12 @@
   - "Payments" page, `invoiceguard_skonto_at_risk_eur`, payment proposal CSV for approvers (migration 0025).
   - Eval: payment-terms set in the gate, XML 9 of 9 and PDF 7 of 7. Extraction recordings and the model
     comparison renewed (the default model stays at 100 %). Model spend $0.88.
-  - Open: one corpus PDF (`EN16931_Innergemeinschaftliche_Lieferungen`) failed this time (the model left the
-    unit prices empty, as in some older recordings), so full-set field accuracy is 96.0 % against 99.6 % in
-    the baseline. The small set stays at 100 %. The full baseline is unchanged, so the nightly full gate
-    fails until this is decided.
+  - Fixed after the merge (`fix/eval-empty-unit-price`, ADR-010 amended, migration 0026): an empty unit price
+    no longer fails the invoice; it is calculated from line total and quantity and stored as `source=derived`,
+    or left empty with a `po_match` warning. Full replay: gate passes, line terms 100 %, 0 failed invoices, $0.
+  - Open: full-set field accuracy is 99.4 % against 99.6 % in the baseline (unchanged). The difference is one
+    field: `EN16931_Kraftfahrversicherung_Bruttopreise` prints type code 575, the reply recorded in P4a says 380.
+    A prompt change and re-record (about $0.90) is not yet decided.
   - Invoices processed before this change have no stored discounts until they are read again.
 - P3c-2 — Holder name check, fraud set, scan set, Gate 3: done on `feat/v2-p3c2-fraud-gate3`, one PR, waiting
   for review. Commits, one per item:

@@ -71,7 +71,8 @@ export type InvoiceField = {
   name: string;
   line_no: number | null;
   value: string;
-  source: "xml" | "llm";
+  /** "derived": calculated from other extracted values, not read. */
+  source: "xml" | "llm" | "derived";
   /** Decimal string such as "0.950"; null for values read from XML. */
   confidence: string | null;
   low_confidence: boolean;

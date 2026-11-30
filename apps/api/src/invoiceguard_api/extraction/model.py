@@ -28,6 +28,8 @@ class FieldConfidence:
 class Extraction:
     invoice: ParsedInvoice
     confidences: tuple[FieldConfidence, ...]
+    # Line numbers whose unit price was calculated, not read (ADR-010).
+    derived_prices: tuple[int, ...] = ()
 
 
 @dataclass(frozen=True)

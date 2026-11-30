@@ -10,7 +10,7 @@ values in those fields, and the checks decide what happens with them.
 import logging
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
 from pydantic import ValidationError
@@ -34,7 +34,7 @@ from invoiceguard_api.llm import (
 from invoiceguard_api.models import ModelCallStatus
 from invoiceguard_api.parsing import ParsedInvoice
 from invoiceguard_api.parsing.fields import DOCUMENT_TERMS
-from invoiceguard_api.parsing.model import SkontoTerm
+from invoiceguard_api.parsing.model import ParsedLine, SkontoTerm
 
 logger = logging.getLogger(__name__)
 
@@ -75,6 +75,8 @@ MAX_ATTEMPTS = 2
 # Enough for the reviewer and the retry; a broken reply can produce hundreds of errors.
 MAX_ERRORS = 10
 CONFIDENCE_SCALE = Decimal("0.001")
+# The scale of a unit price in the order data.
+PRICE_SCALE = Decimal("0.0001")
 
 
 def _confidence(value: float) -> Decimal:
@@ -102,6 +104,8 @@ def to_extraction(reply: str) -> Extraction:
             "lines": [
                 {
                     **line.model_dump(exclude={"confidence", "evidence"}),
+                    # An empty unit price costs that field only, not the invoice.
+                    "net_price": (line.net_price or "").strip() or None,
                     # The position, when the invoice prints no line number.
                     "line_id": line.line_id or str(position),
                 }
@@ -112,6 +116,7 @@ def to_extraction(reply: str) -> Extraction:
             ],
         }
     )
+    invoice, derived = _derive_unit_prices(invoice)
     confidences = [
         FieldConfidence(
             name,
@@ -134,7 +139,31 @@ def to_extraction(reply: str) -> Extraction:
         )
         for n, row in enumerate(data.vat_breakdown, start=1)
     ]
-    return Extraction(invoice, tuple(confidences))
+    return Extraction(invoice, tuple(confidences), derived)
+
+
+def _unit_price(line: ParsedLine) -> Decimal | None:
+    """Line total divided by quantity: what one unit is charged at, after line discounts and
+    price base quantities. None when that is not a price (no quantity, opposite signs, or
+    numbers too extreme to divide)."""
+    if line.quantity == 0:
+        return None
+    try:
+        price = (line.net_amount / line.quantity).quantize(PRICE_SCALE, ROUND_HALF_UP)
+    except ArithmeticError:
+        return None
+    return None if price < 0 else price
+
+
+def _derive_unit_prices(invoice: ParsedInvoice) -> tuple[ParsedInvoice, tuple[int, ...]]:
+    """Fill the missing unit prices that can be calculated, and say which lines those are."""
+    lines = list(invoice.lines)
+    derived = []
+    for n, line in enumerate(lines, start=1):
+        if line.net_price is None and (price := _unit_price(line)) is not None:
+            lines[n - 1] = line.model_copy(update={"net_price": price})
+            derived.append(n)
+    return invoice.model_copy(update={"lines": tuple(lines)}), tuple(derived)
 
 
 def _skonto(data: ExtractedInvoice) -> list[SkontoTerm]:

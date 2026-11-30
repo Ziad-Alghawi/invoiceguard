@@ -150,6 +150,21 @@ def test_plain_pdf_goes_from_received_to_ready_with_llm_fields(
 
 
 @pytest.mark.usefixtures("seeded")
+def test_an_empty_unit_price_is_stored_as_derived(
+    start_app: StartApp, samples: dict[str, bytes]
+) -> None:
+    lines = recorded()["lines"]
+    reply = reply_text(lines=[{**lines[0], "net_price": None}, *lines[1:]])
+
+    detail = upload(start_app(FakeLLMClient(reply)), samples["text_pdf"])
+
+    sources = {(f["code"], f["line_no"]): f["source"] for f in detail["fields"]}
+    assert sources.pop(("BT-146", 1)) == "derived"
+    assert set(sources.values()) == {"llm"}
+    assert _checks(detail)["po_match"] == "passed"
+
+
+@pytest.mark.usefixtures("seeded")
 def test_cost_is_logged_and_shown_in_the_detail(
     start_app: StartApp, samples: dict[str, bytes], db_session: Session
 ) -> None:

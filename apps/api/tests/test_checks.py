@@ -760,3 +760,12 @@ def test_vat_math_blocks_category_o_when_lines_do_not_match_the_row(clean: Parse
 
     assert result.status is CheckStatus.FAILED
     assert "line amounts at rate none% = taxable amount at that rate" in _broken_rules(result)
+
+
+def test_po_match_warns_about_an_unreadable_unit_price(clean: ParsedInvoice) -> None:
+    result = po_match.check(context(changed(clean, lines=line(clean, 0, net_price=None))))
+
+    assert result.status == CheckStatus.WARNING
+    assert "unit price is not readable" in result.message
+    assert "charges less" not in result.message
+    assert [d["what"] for d in result.evidence["differences"]] == ["unit price not readable"]

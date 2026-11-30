@@ -39,7 +39,8 @@ class ParsedLine(BaseModel):
     item_name: str
     quantity: Decimal
     unit_code: str
-    net_price: Decimal
+    # Required in XML; None when a PDF extraction neither read nor could derive it.
+    net_price: Decimal | None
     net_amount: Decimal
     vat_rate: Decimal | None
 
