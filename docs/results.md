@@ -463,6 +463,42 @@ KoSIT reports a schema error, so the case counts when both happen. For compariso
 KoSIT testsuite (technical test files, not used for decisions) the check finds 32 content errors: 22 without a
 delivery date or period, 8 with a placeholder invoice number ("Rechnungsnummer") and 2 without a street.
 
+## Hybrid invoices and credit notes (P3b, ADR-034)
+
+Generated ZUGFeRD PDFs (printed page and CII XML from the same spec) and UBL credit notes through the whole app, no model. A mismatch case has another IBAN, gross total or invoice number in the XML than on the page, and is right when the PDF-vs-XML check blocks it for exactly that value. A credit note is right when it is not blocked, read as type 381, not matched to an order, and booked reversed in the DATEV export.
+
+| Measure | Result | Target |
+| --- | --- | --- |
+| Mismatches blocked | 9 of 9 | all |
+| Clean invoices blocked | 0 of 5 | 0 |
+| Credit notes right | 5 of 5 | all |
+
+| Case | Kind | Status | PDF-vs-XML | Failed checks | Right |
+| --- | --- | --- | --- | --- | --- |
+| h_clean_g01_buerobedarf_classic | clean | ready | passed | - | yes |
+| h_clean_g02_logistik_band | clean | ready | passed | - | yes |
+| h_clean_g03_it_service_compact | clean | ready | passed | - | yes |
+| h_clean_g04_reinigung_classic | clean | ready | passed | - | yes |
+| h_clean_g05_druck_reduced_rate | clean | ready | passed | - | yes |
+| h_iban_g01_buerobedarf_classic | mismatch | blocked | failed | iban, pdf_xml | yes |
+| h_total_g01_buerobedarf_classic | mismatch | blocked | failed | pdf_xml, po_match | yes |
+| h_number_g01_buerobedarf_classic | mismatch | blocked | failed | pdf_xml | yes |
+| h_iban_g02_logistik_band | mismatch | blocked | failed | iban, pdf_xml | yes |
+| h_total_g02_logistik_band | mismatch | blocked | failed | pdf_xml, po_match | yes |
+| h_number_g02_logistik_band | mismatch | blocked | failed | pdf_xml | yes |
+| h_iban_g03_it_service_compact | mismatch | blocked | failed | iban, pdf_xml | yes |
+| h_total_g03_it_service_compact | mismatch | blocked | failed | pdf_xml, po_match | yes |
+| h_number_g03_it_service_compact | mismatch | blocked | failed | pdf_xml | yes |
+| h_credit_g01_buerobedarf_classic | credit_note | ready | - | - | yes |
+| h_credit_g02_logistik_band | credit_note | ready | - | - | yes |
+| h_credit_g03_it_service_compact | credit_note | ready | - | - | yes |
+| h_credit_g04_reinigung_classic | credit_note | ready | passed | - | yes |
+| h_credit_g05_druck_reduced_rate | credit_note | ready | passed | - | yes |
+
+Validator memory with the four extra ZUGFeRD profile scenarios (2026-11-30, 1 GiB limit, `docker stats`): 529 MiB at start and 601 MiB after 280 validations and views, no restart (before P3b: 446 and 529 MiB, ADR-029).
+
+Replayed on the 12 ZUGFeRD corpus PDFs and the end-to-end hybrid fixture, the PDF-vs-XML check passed all 13 (no false block).
+
 ## Notes on this run
 
 - **Spend and the cut-off at `high`.** The live run cost $1.64 (141 calls; plus $0.03 for an earlier smoke run

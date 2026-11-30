@@ -115,14 +115,14 @@ def generated_cases(which: SetName, directory: Path = GENERATED_DIR) -> list[Ext
 
 
 def _truth_json(invoice: ParsedInvoice) -> bytes:
-    """A truth file: the terms a PDF extraction gives, so without the XML-only tax details."""
-    return (invoice.model_dump_json(indent=1, exclude={"tax"}) + "\n").encode()
+    """A truth file: the terms a PDF extraction gives, so without what only the XML says."""
+    return (invoice.model_dump_json(indent=1, exclude={"tax", "profile"}) + "\n").encode()
 
 
 def corpus_truth(source: SourceFile, pdf: bytes) -> ParsedInvoice:
     """The embedded XML read by our parser, with the per-file overrides from `sources.json`.
-    The tax details are XML only (ADR-033), so the truth leaves them out."""
-    parsed = read_invoice_xml(extract_xml(pdf)).model_copy(update={"tax": None})
+    The truth leaves out what only XML says (ADR-033, ADR-034)."""
+    parsed = read_invoice_xml(extract_xml(pdf)).model_copy(update={"tax": None, "profile": None})
     if not source.truth_overrides:
         return parsed
     return ParsedInvoice.model_validate({**parsed.model_dump(), **source.truth_overrides})

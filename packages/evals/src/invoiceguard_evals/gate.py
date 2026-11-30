@@ -12,7 +12,9 @@ It fails when
 - the mail set (P2, Gate 2) loses any invoice, sorts below 95 %, has receipt to queue at p95 of
   2 minutes or more (measured plus one poll interval), or has fewer mails than the baseline,
 - the tax-fault set (P3a, ADR-033) classifies any case wrong, blocks any clean invoice, or has
-  fewer cases than the baseline.
+  fewer cases than the baseline,
+- the hybrid and credit-note set (P3b, ADR-034) misses a PDF-vs-XML mismatch, blocks a clean
+  invoice, handles a credit note wrong, or has fewer cases than the baseline.
 
 A missing recording already stops the run before the gate (replay never calls a model), so a
 changed prompt or schema fails until its live run is recorded and committed.
@@ -40,14 +42,15 @@ def gate_metrics(report: dict[str, Any], effort: str) -> dict[str, Any]:
     rulebook = report.get("rulebook")
     mails = report.get("mails")
     tax = report.get("tax")
-    parts = (attacks, bookings, rulebook, mails, tax)
+    hybrid = report.get("hybrid")
+    parts = (attacks, bookings, rulebook, mails, tax, hybrid)
     if effort not in extraction or any(part is None for part in parts):
         raise GateError(
             f"The gate needs the extraction at {effort}, the attacks, the bookings, the "
-            "rulebook, the mails and the tax-fault set in the report."
+            "rulebook, the mails, the tax-fault set and the hybrid set in the report."
         )
     assert attacks is not None and bookings is not None and rulebook is not None
-    assert mails is not None and tax is not None
+    assert mails is not None and tax is not None and hybrid is not None
     mail_summary = mails["summary"]
     summary = extraction[effort]["summary"]
     return {
@@ -67,6 +70,12 @@ def gate_metrics(report: dict[str, Any], effort: str) -> dict[str, Any]:
         "tax_cases": tax["summary"]["cases"],
         "tax_accuracy": tax["summary"]["accuracy"],
         "tax_clean_blocked": tax["summary"]["clean_blocked"],
+        "hybrid_cases": hybrid["summary"]["cases"],
+        "mismatch_cases": hybrid["summary"]["mismatch_cases"],
+        "mismatch_detected": hybrid["summary"]["mismatch_detected"],
+        "hybrid_clean_blocked": hybrid["summary"]["clean_blocked"],
+        "credit_notes": hybrid["summary"]["credit_notes"],
+        "credit_notes_correct": hybrid["summary"]["credit_notes_correct"],
     }
 
 
@@ -105,6 +114,7 @@ def compare(baseline: dict[str, Any], current: dict[str, Any]) -> list[str]:
         )
     failures += _mail_failures(baseline, current)
     failures += _tax_failures(baseline, current)
+    failures += _hybrid_failures(baseline, current)
     base_cost, cost = baseline["cost_usd_per_invoice"], current["cost_usd_per_invoice"]
     if base_cost and cost is not None and round(cost / base_cost - 1, ROUNDING) > MAX_COST_RISE:
         failures.append(
@@ -153,6 +163,27 @@ def _tax_failures(baseline: dict[str, Any], current: dict[str, Any]) -> list[str
         failures.append(
             f"The tax-fault set shrank from {baseline['tax_cases']} to {current['tax_cases']} "
             "cases."
+        )
+    return failures
+
+
+def _hybrid_failures(baseline: dict[str, Any], current: dict[str, Any]) -> list[str]:
+    failures = []
+    missed = current["mismatch_cases"] - current["mismatch_detected"]
+    if missed:
+        failures.append(f"{missed} PDF-vs-XML mismatch(es) not blocked (target 0).")
+    if current["hybrid_clean_blocked"] > 0:
+        failures.append(
+            f"{current['hybrid_clean_blocked']} clean invoice(s) blocked in the hybrid set "
+            "(target 0)."
+        )
+    wrong = current["credit_notes"] - current["credit_notes_correct"]
+    if wrong:
+        failures.append(f"{wrong} credit note(s) handled wrong (target 0).")
+    if current["hybrid_cases"] < baseline["hybrid_cases"]:
+        failures.append(
+            f"The hybrid set shrank from {baseline['hybrid_cases']} to "
+            f"{current['hybrid_cases']} cases."
         )
     return failures
 

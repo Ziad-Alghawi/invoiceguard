@@ -69,6 +69,7 @@ The full run cost about $0.45 in November 2026, most of it the pro model.
 | bookings | a booking history of 159 lines (written to the api package) and 62 held-out lines (`bookings.py`) | the item's SKR03 account, set by hand | embeddings |
 | rulebook | the sections of `docs/rulebook` and 20 questions, 10 English and 10 German (`rulebook_eval.py`) | the sections that answer each question, set by hand | embeddings |
 | tax-fault set | 19 changes of a clean generated XRechnung (`tax_eval.py`): one per §14 Abs. 4 UStG item, §33 UStDV, §13b, BR-AE-02, BR-S-02, clean controls, a format and a business-rule error | the expected content errors and error classes, by construction (ADR-033) | no (needs KoSIT) |
+| hybrid and credit-note set | 19 generated cases (`hybrid_eval.py`) through the app: 9 ZUGFeRD PDFs whose XML differs from the page (IBAN, total, number), 5 matching controls, 5 credit notes (UBL and ZUGFeRD) | page and XML from the same spec, so the mismatch is known by construction (ADR-034) | no (needs KoSIT and the eval database) |
 
 `--set small` takes the files tagged `small` (for quick runs and the CI gate).
 

@@ -8,6 +8,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- v2.0 phase P3b, hybrid invoices and credit notes (ADR-034):
+  - ZUGFeRD / Factur-X MINIMUM, BASIC WL, BASIC and EXTENDED are validated with their own XML schema and
+    Schematron (Factur-X 1.09.2, pinned in the validator image); the profile is shown, and MINIMUM and BASIC
+    WL are a format error.
+  - `pdf_xml` check: a hybrid PDF must print the XML's invoice number, gross total and payee IBAN; a
+    difference blocks, a PDF without a text layer is "not checkable".
+  - UBL credit notes; credit notes are marked "Gutschrift" in the queue and on the invoice page, skip the
+    purchase-order match and are booked reversed in the DATEV export.
+  - Eval: hybrid and credit-note set of 19 cases in the eval gate and `docs/results.md` (9 of 9 mismatches
+    blocked, 0 clean blocked, 5 of 5 credit notes).
 - v2.0 phase P3a, tax rules (ADR-033):
   - `tax_rules` check by code: the required details of §14 Abs. 4 UStG (names and addresses, tax number or VAT
     ID, invoice number, quantity and kind, delivery date or period, net amount by rate, rate and tax or
