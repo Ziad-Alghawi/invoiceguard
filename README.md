@@ -241,6 +241,8 @@ Measured with the eval harness and replayed in CI ([docs/results.md](docs/result
 - Fraud set: 25 of 25 fraud cases detected (IBAN swap, lookalike domain, account holder, PDF-vs-XML,
   duplicate with a changed amount, urgent wording with a new IBAN, amount far above the order), 0 of 8 clean
   controls blocked
+- Payment terms: Skonto read right in 9 of 9 XML cases (by code) and 7 of 7 plain PDF cases, which include the
+  account holder
 - Scan-like PDFs: 16 image-only invoices through the upload path, every field and line term right
   (generated scans, cleaner than many real ones)
 - Hybrid invoices and credit notes: 9 of 9 PDF-vs-XML mismatches (IBAN, total, number) blocked, 0 of 5
@@ -255,17 +257,18 @@ branch failed it ([run](https://github.com/Ziad-Alghawi/invoiceguard/actions/run
 ### Model comparison
 
 The app's PDF extraction with three Gemini models on 12 PDFs, one run each at reasoning effort `low`, recorded
-on 2026-11-21 ([full table](docs/evals/model-comparison.md), `make eval-models`):
+on 2026-11-30 ([full table](docs/evals/model-comparison.md), `make eval-models`):
 
 | Model | Fields | Line terms | p50 / p95 s | Cost / invoice |
 | --- | --- | --- | --- | --- |
-| `gemini-3.5-flash-lite` | 100.0 % | 99.4 % | 4.4 / 7.9 | $0.0050 |
-| `gemini-3.8-flash` (default) | 100.0 % | 100.0 % | 8.6 / 15.0 | $0.0053 |
-| `gemini-3.1-pro-preview` | 99.5 % | 100.0 % | 11.5 / 20.0 | $0.0249 |
+| `gemini-3.5-flash-lite` | 99.1 % | 96.9 % | 4.4 / 7.8 | $0.0052 |
+| `gemini-3.8-flash` (default) | 100.0 % | 100.0 % | 15.6 / 38.4 | $0.0050 |
+| `gemini-3.1-pro-preview` | 100.0 % | 99.4 % | 12.2 / 22.0 | $0.0300 |
 
 The default stays ([ADR-026](docs/decisions/ADR-026-default-extraction-model.md)): flash-lite is faster but not
-cheaper on these invoices (it writes more thinking tokens) and made one confident error, and pro costs almost
-five times as much without being more accurate. Twelve invoices are few: this shows that no model is clearly
+cheaper on these invoices and read fewer fields and line terms right, and pro costs six times as much without
+being more accurate. The default's latency was higher in this run than on 2026-11-21 (p50 8.6 s then).
+Twelve invoices are few: this shows that no model is clearly
 better, not a ranking.
 
 ## Run locally
