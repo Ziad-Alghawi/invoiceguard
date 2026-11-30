@@ -7,7 +7,8 @@
     "notFound": "Nicht gefunden · InvoiceGuard",
     "mails": "Mails · InvoiceGuard",
     "jobs": "Jobs · InvoiceGuard",
-    "suppliers": "Lieferanten · InvoiceGuard"
+    "suppliers": "Lieferanten · InvoiceGuard",
+    "payments": "Skonto und Fälligkeit"
   },
   "Common": {
     "loading": "Wird geladen…",
@@ -60,7 +61,8 @@
     "logout": "Abmelden",
     "mails": "Mails",
     "jobs": "Jobs",
-    "suppliers": "Lieferanten"
+    "suppliers": "Lieferanten",
+    "payments": "Zahlungen"
   },
   "Queue": {
     "title": "Rechnungseingang",
@@ -618,5 +620,17 @@
     "cancel": "Abbrechen",
     "confirmed": "IBAN {iban} bestätigt von {by} am {date}, nach Anruf bei {contact} unter {phone}.",
     "rejected": "Abgelehnt von {by} am {date}: {note}"
+  },
+  "Payments": {
+    "title": "Skonto und Fälligkeit",
+    "intro": "Freigegebene Rechnungen, die noch zu zahlen sind. InvoiceGuard zahlt nichts.",
+    "atStake": "Skonto auf dem Spiel (nur Euro)",
+    "invoice": "Rechnung",
+    "amountDue": "Zahlbetrag",
+    "skontoDate": "Skonto bis",
+    "skontoAmount": "Skonto",
+    "dueDate": "Fällig am",
+    "discount": "{amount} ({percent} %)",
+    "empty": "Keine freigegebene Rechnung wartet auf Zahlung."
   }
 }

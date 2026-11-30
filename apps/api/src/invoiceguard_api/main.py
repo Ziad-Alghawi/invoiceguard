@@ -27,6 +27,7 @@ from invoiceguard_api.llm import Embedder, LLMClient
 from invoiceguard_api.logging import configure_logging
 from invoiceguard_api.metrics import HttpMetricsMiddleware, make_registry
 from invoiceguard_api.metrics import router as metrics_router
+from invoiceguard_api.payment_routes import router as payments_router
 from invoiceguard_api.review import router as review_router
 from invoiceguard_api.security_events import router as security_events_router
 from invoiceguard_api.services import build_services
@@ -100,4 +101,5 @@ def create_app(
     app.include_router(jobs_router)
     app.include_router(mails_router)
     app.include_router(suppliers_router)
+    app.include_router(payments_router)
     return app

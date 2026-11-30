@@ -7,7 +7,8 @@
     "notFound": "Not found · InvoiceGuard",
     "mails": "Mails · InvoiceGuard",
     "jobs": "Jobs · InvoiceGuard",
-    "suppliers": "Suppliers · InvoiceGuard"
+    "suppliers": "Suppliers · InvoiceGuard",
+    "payments": "Skonto and due dates"
   },
   "Common": {
     "loading": "Loading…",
@@ -60,7 +61,8 @@
     "logout": "Log out",
     "mails": "Mails",
     "jobs": "Jobs",
-    "suppliers": "Suppliers"
+    "suppliers": "Suppliers",
+    "payments": "Payments"
   },
   "Queue": {
     "title": "Invoice queue",
@@ -618,5 +620,17 @@
     "cancel": "Cancel",
     "confirmed": "IBAN {iban} confirmed by {by} on {date}, after calling {contact} on {phone}.",
     "rejected": "Rejected by {by} on {date}: {note}"
+  },
+  "Payments": {
+    "title": "Skonto and due dates",
+    "intro": "Approved invoices that are still to be paid. InvoiceGuard pays nothing.",
+    "atStake": "Skonto at stake (euro only)",
+    "invoice": "Invoice",
+    "amountDue": "Amount due",
+    "skontoDate": "Discount until",
+    "skontoAmount": "Discount",
+    "dueDate": "Due date",
+    "discount": "{amount} ({percent} %)",
+    "empty": "No approved invoice is waiting to be paid."
   }
 }
