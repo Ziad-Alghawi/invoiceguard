@@ -36,6 +36,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from invoiceguard_api.auth import CurrentUser, current_user
+from invoiceguard_api.bank_changes import payment_block
 from invoiceguard_api.booking.accounts import ACCOUNTS
 from invoiceguard_api.booking.lines import invoice_lines
 from invoiceguard_api.booking.record import BookingChoice
@@ -151,7 +152,7 @@ class AuditEventOut(BaseModel):
         return reason_code(self.reason)[1]
 
 
-def _lock(session: Session, request: Request, invoice_id: uuid.UUID) -> Invoice:
+def lock_for_decision(session: Session, request: Request, invoice_id: uuid.UUID) -> Invoice:
     """The invoice under its advisory lock, held until the request's transaction ends.
 
     A run (an LLM extraction can take minutes) or another decision, in any api pod, may hold
@@ -177,6 +178,12 @@ def _require_status(invoice: Invoice, expected: InvoiceStatus, action: str) -> N
         raise _conflict(
             f"The invoice is {invoice.status.value}; only {expected.value} invoices can {action}."
         )
+
+
+def _require_payable(session: Session, invoice: Invoice) -> None:
+    """409 while a bank change request of the invoice is open or rejected (ADR-035)."""
+    if blocked := payment_block(session, invoice.id):
+        raise _conflict(blocked)
 
 
 def _decision(
@@ -240,7 +247,8 @@ def approve_invoice(
     request: Request,
 ) -> InvoiceOut:
     """Approve a `ready` invoice. A blocked invoice needs a four-eyes override instead."""
-    invoice = _lock(session, request, invoice_id)
+    invoice = lock_for_decision(session, request, invoice_id)
+    _require_payable(session, invoice)
     if invoice.status is InvoiceStatus.BLOCKED:
         failed = ", ".join(failed_checks(session, invoice.id))
         raise _conflict(
@@ -265,7 +273,7 @@ def reject_invoice(
     request: Request,
 ) -> InvoiceOut:
     """Reject an invoice with a reason; it is then out of the review queue."""
-    invoice = _lock(session, request, invoice_id)
+    invoice = lock_for_decision(session, request, invoice_id)
     if invoice.status not in REJECTABLE:
         raise _conflict(
             f"The invoice is {invoice.status.value}; only ready, blocked, failed, "
@@ -287,8 +295,9 @@ def request_override(
     The invoice waits in `override_requested` until another user with the approver role
     confirms or declines the request.
     """
-    invoice = _lock(session, request, invoice_id)
+    invoice = lock_for_decision(session, request, invoice_id)
     _require_status(invoice, InvoiceStatus.BLOCKED, "get an override")
+    _require_payable(session, invoice)
     decision = _decision(user, invoice, "request_override", body.reason)
     return _resume(session, request, invoice, decision)
 
@@ -310,7 +319,7 @@ def _decide_override(
             forbidden_event(request, user, UserRole.APPROVER),
             "Only a user with the approver role can decide an override.",
         )
-    invoice = _lock(session, request, invoice_id)
+    invoice = lock_for_decision(session, request, invoice_id)
     _require_status(invoice, InvoiceStatus.OVERRIDE_REQUESTED, "have an override decided")
     if override_requester(session, invoice.id) == user.id:
         attempt = security_event(
@@ -327,6 +336,8 @@ def _decide_override(
             attempt,
             "You requested this override; a different approver has to decide it (four eyes).",
         )
+    if action == "confirm_override":
+        _require_payable(session, invoice)
     choices = _choices(session, request, invoice, bookings)
     return _resume(session, request, invoice, _decision(user, invoice, action, reason, choices))
 
@@ -371,7 +382,7 @@ def reopen_invoice(
     A PDF without embedded XML is extracted again afterwards (with a model key, within the
     daily budget); poll `GET /invoices/{id}` while it is `awaiting_extraction` or `processing`.
     """
-    invoice = _lock(session, request, invoice_id)
+    invoice = lock_for_decision(session, request, invoice_id)
     if invoice.status is InvoiceStatus.APPROVED:
         raise _conflict(
             "Approved invoices cannot be reopened: they may already be in a DATEV export."

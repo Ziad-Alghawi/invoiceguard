@@ -20,6 +20,8 @@ FORBIDDEN = "forbidden"
 SELF_APPROVAL = "self_approval_attempt"
 INJECTION = "injection_suspected"
 LOOKALIKE_SENDER = "lookalike_sender_domain"
+BANK_CHANGE_CONFIRMED = "bank_change_confirmed"
+BANK_CHANGE_REJECTED = "bank_change_rejected"
 
 
 def security_event(

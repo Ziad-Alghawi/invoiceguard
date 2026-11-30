@@ -1,5 +1,6 @@
 /** Shapes of the InvoiceGuard API responses the review UI reads, and helpers for them. */
 
+import type { BankChange } from "@/lib/bank-changes";
 import type { MailType } from "@/lib/mails";
 import { TIME_ZONE } from "@/i18n/config";
 
@@ -33,6 +34,7 @@ export type Invoice = {
 
 /** An invoice in the queue (GET /invoices): the terms a reviewer sorts and picks by. */
 export type QueueItem = Invoice & {
+  bank_change_open: boolean;
   supplier: string | null;
   /** Decimal string such as "5137.23". */
   gross_total: string | null;
@@ -101,6 +103,7 @@ export type InvoiceMail = {
 };
 
 export type InvoiceDetail = Invoice & {
+  bank_changes: BankChange[];
   fields: InvoiceField[];
   checks: InvoiceCheck[];
   file_url: string;

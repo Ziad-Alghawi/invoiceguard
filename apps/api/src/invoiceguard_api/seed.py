@@ -2,7 +2,8 @@
 receipts.
 
 Every name, VAT ID and IBAN is fictitious (bank code 12345678, account numbers 1-5), but the
-checksums are valid, so the IBAN and VAT checks treat them like real data.
+checksums are valid, so the IBAN and VAT checks treat them like real data. The phone numbers
+are from a Berlin range the Bundesnetzagentur keeps free for fiction.
 
 Running the seed again resets the demo rows to these values (upsert on natural keys) and leaves
 other rows alone. Run with `make seed` or `uv run invoiceguard-seed`.
@@ -43,6 +44,7 @@ class SupplierSeed:
     postal_code: str
     city: str
     contact_email: str
+    phone: str
     iban: str
     iban_verified_since: date
 
@@ -82,26 +84,31 @@ SUPPLIERS = (
     SupplierSeed(
         "Muster Bürobedarf GmbH", "DE999000017", "Musterstraße 1", "10115", "Berlin",
         "buchhaltung@muster-buerobedarf.example",
+        "+49 30 23125 101",
         "DE17123456780000000001", date(2024, 3, 1),
     ),
     SupplierSeed(
         "Beispiel Logistik AG", "DE999000025", "Hafenweg 12", "20457", "Hamburg",
         "debitoren@beispiel-logistik.example",
+        "+49 30 23125 102",
         "DE87123456780000000002", date(2023, 11, 15),
     ),
     SupplierSeed(
         "Demo IT-Service GmbH", "DE999000033", "Testallee 5", "80331", "München",
         "buchhaltung@demo-it-service.example",
+        "+49 30 23125 103",
         "DE60123456780000000003", date(2025, 1, 10),
     ),
     SupplierSeed(
         "Fiktiv Gebäudereinigung GmbH", "DE999000041", "Probeweg 7", "50667", "Köln",
         "rechnungswesen@fiktiv-reinigung.example",
+        "+49 30 23125 104",
         "DE33123456780000000004", date(2024, 7, 22),
     ),
     SupplierSeed(
         "Exempel Druck & Medien GmbH", "DE999000050", "Platzhalterplatz 3", "70173", "Stuttgart",
         "buchhaltung@exempel-druck.example",
+        "+49 30 23125 105",
         "DE06123456780000000005", date(2025, 6, 2),
     ),
 )  # fmt: skip
@@ -173,6 +180,7 @@ def _upsert_supplier(session: Session, seed: SupplierSeed) -> uuid.UUID:
         "country_code": "DE",
         "contact_email": seed.contact_email,
         "email_domains": [seed.contact_email.rsplit("@", 1)[1]],
+        "phone": seed.phone,
     }
     statement = (
         insert(Supplier)

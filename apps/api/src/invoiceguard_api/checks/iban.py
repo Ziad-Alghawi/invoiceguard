@@ -65,8 +65,9 @@ def _registry_check(context: CheckContext, iban: str) -> CheckResult:
     if not verified:
         return CheckResult(
             CHECK_TYPE,
-            CheckStatus.WARNING,
-            f"{supplier.name} has no verified bank account in the registry.",
+            CheckStatus.FAILED,
+            f"{supplier.name} has no verified bank account in the registry; confirm this one "
+            "through a bank change request.",
             evidence,
         )
     if any(normalise_iban(account.iban) == iban for account in supplier.verified_ibans):
@@ -83,6 +84,17 @@ def _registry_check(context: CheckContext, iban: str) -> CheckResult:
         "fraud. Do not pay; confirm the account with the supplier through a known contact.",
         evidence,
     )
+
+
+def new_account(context: CheckContext) -> str | None:
+    """The payee IBAN when it is a possible account of a known supplier that the registry does
+    not have: what a bank change request asks about (ADR-035)."""
+    supplier = context.supplier
+    if supplier is None or context.invoice.payee_iban is None:
+        return None
+    iban = normalise_iban(context.invoice.payee_iban)
+    known = {normalise_iban(account.iban) for account in supplier.verified_ibans}
+    return iban if iban_checksum_ok(iban) and iban not in known else None
 
 
 def check(context: CheckContext) -> list[CheckResult]:

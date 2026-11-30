@@ -48,6 +48,7 @@ from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from invoiceguard_api.archive import archive_validation
+from invoiceguard_api.bank_changes import open_request, payment_block
 from invoiceguard_api.booking.record import BookingChoice, record_bookings
 from invoiceguard_api.checkpoints import (
     engine_of,
@@ -63,7 +64,9 @@ from invoiceguard_api.checks import (
     run_checks,
     summarise,
 )
-from invoiceguard_api.checks.model import PrintedValues, Validation
+from invoiceguard_api.checks.iban import CHECK_TYPE as IBAN_CHECK_TYPE
+from invoiceguard_api.checks.iban import new_account
+from invoiceguard_api.checks.model import CheckContext, PrintedValues, Validation
 from invoiceguard_api.checks.pdf_xml import read_printed
 from invoiceguard_api.checks.sender import DOMAIN_CHECK_TYPE
 from invoiceguard_api.extraction import Extraction, PdfExtractor
@@ -73,6 +76,8 @@ from invoiceguard_api.injection import scan as scan_injection
 from invoiceguard_api.jobs import enqueue
 from invoiceguard_api.models import (
     AuditEvent,
+    BankChangeRequest,
+    BankChangeStatus,
     Check,
     CheckStatus,
     FieldSource,
@@ -172,6 +177,8 @@ class Decision(TypedDict):
     bookings: NotRequired[list[BookingChoice]]
 
 
+# The decisions that lead to payment: refused while a bank change request blocks it.
+PAYING: frozenset[Action] = frozenset({"approve", "request_override", "confirm_override"})
 # The decisions that approve an invoice, and with it the accounts chosen for its lines.
 APPROVING: frozenset[Action] = frozenset({"approve", "confirm_override"})
 
@@ -231,6 +238,11 @@ class ReopenRefused(Exception):
 
 class RerunRefused(Exception):
     """The invoice may not be run again (see `rerun_refusal`); nothing was written."""
+
+
+class PaymentBlocked(Exception):
+    """A bank change request of the invoice is open or rejected (ADR-035); nothing was
+    written. The endpoints check this first; decide checks it again."""
 
 
 class ForbiddenDecision(Exception):
@@ -364,6 +376,31 @@ def _llm_fields(invoice_id: uuid.UUID, extraction: Extraction) -> list[InvoiceFi
     return rows
 
 
+def _request_bank_change(session: Session, invoice: Invoice, context: CheckContext) -> None:
+    """A new IBAN of a known supplier opens a bank change request; nothing is saved to the
+    registry (ADR-035)."""
+    iban = new_account(context)
+    if iban is None or context.supplier is None:
+        return
+    uploader = session.execute(
+        select(User.id, User.email)
+        .join(AuditEvent, AuditEvent.user_id == User.id)
+        .where(
+            AuditEvent.entity_type == "invoice",
+            AuditEvent.entity_id == str(invoice.id),
+            # invoices.RECEIVED_ACTION; invoices imports this module.
+            AuditEvent.action == "invoice.received",
+        )
+    ).first()
+    open_request(
+        session,
+        invoice.id,
+        context.supplier.id,
+        iban,
+        uploader=None if uploader is None else (uploader.id, uploader.email),
+    )
+
+
 def _check_and_finish(
     session: Session, invoice: Invoice, reading: Reading, vies: ViesClient | None
 ) -> None:
@@ -396,6 +433,7 @@ def _check_and_finish(
     )
     results = run_checks(context)
     replace_results(session, invoice.id, results)
+    _request_bank_change(session, invoice, context)
     archive_validation(session, invoice.id, invoice.mail_id, reading.validation)
     if reading.injection is not None and reading.injection.findings:
         session.add(
@@ -612,6 +650,8 @@ def _decide_node(state: RunState, runtime: Runtime[Services]) -> RunState:
             )
         if decision["action"] in ("confirm_override", "decline_override"):
             _check_override_decider(session, invoice, decision)
+        if decision["action"] in PAYING and (blocked := payment_block(session, invoice.id)):
+            raise PaymentBlocked(blocked)
         if decision["action"] == "reopen" and invoice.status is not InvoiceStatus.REJECTED:
             raise ReopenRefused(f"Invoice {invoice.id} is {invoice.status.value}")
         if decision["action"] == "rerun" and (refused := rerun_refusal(session, invoice)):
@@ -854,9 +894,23 @@ def rerun_refusal(session: Session, invoice: Invoice) -> str | None:
                 Check.status == CheckStatus.SKIPPED,
             )
         )
-        if skipped is not None:
+        if skipped is not None or _confirmed_since_checks(session, invoice.id):
             return None
     return RERUN_REFUSED
+
+
+def _confirmed_since_checks(session: Session, invoice_id: uuid.UUID) -> bool:
+    """The IBAN check still fails although a bank change request of the invoice is confirmed."""
+    failed = IBAN_CHECK_TYPE in failed_checks(session, invoice_id)
+    return failed and (
+        session.scalar(
+            select(BankChangeRequest.id).where(
+                BankChangeRequest.invoice_id == invoice_id,
+                BankChangeRequest.status == BankChangeStatus.CONFIRMED,
+            )
+        )
+        is not None
+    )
 
 
 def rerun_invoice(services: Services, invoice_id: uuid.UUID, decision: Decision) -> None:

@@ -31,7 +31,14 @@ test.beforeAll(async () => {
     "2026-IT-0816",
     fraud.number,
   );
-  expect(await upload(api, fraud.file, xml)).toBe("blocked");
+  // Wrong check digits: blocked, but no account a bank change request could confirm
+  // (ADR-035, bank-change.spec.ts), so the override still applies.
+  const wrong = xml
+    .toString("utf-8")
+    .replace("DE58876543210000000099", "DE59876543210000000099"); // pragma: allowlist secret
+  expect(await upload(api, fraud.file, Buffer.from(wrong, "utf-8"))).toBe(
+    "blocked",
+  );
   await api.dispose();
 });
 

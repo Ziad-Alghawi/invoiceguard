@@ -293,7 +293,7 @@ jobs:
           test "$(jq -r '.checks[0].type + "=" + .checks[0].status' fraud.json)" = iban=failed
           test "$(jq -r '.checks[0].evidence.invoice_iban' fraud.json)" = DE58876543210000000099
           test "$(jq -r '.checks[0].evidence.verified_ibans[0].iban' fraud.json)" = DE60123456780000000003
-      - name: Approve the clean invoice; the blocked one only by a four-eyes override; audit rows
+      - name: Approve the clean invoice; the new IBAN only after a bank change request is confirmed; audit rows
         run: |
           api=http://localhost:8000/invoices
           post() { curl --silent --cookie "$1" -H 'Content-Type: application/json' --output out.json --write-out '%{http_code}' --data "$3" "$2"; }
@@ -309,16 +309,26 @@ jobs:
           test "$(jq -r .status out.json)" = approved
           test "$(post cookies.txt "$api/$fraud/approve" '{}')" = 409
           jq . out.json
-          # The reviewer requests the override; only a different user with the approver role confirms.
-          test "$(post cookies.txt "$api/$fraud/override" '{"reason": "IBAN change confirmed by phone."}')" = 200
-          test "$(jq -r .status out.json)" = override_requested
-          test "$(post cookies.txt "$api/$fraud/override/confirm" '{"reason": "Mine."}')" = 403
-          test "$(post approver.txt "$api/$fraud/override/confirm" '{"reason": "Checked the call notes."}')" = 200
-          test "$(jq -r .status out.json)" = approved
+          # A new IBAN of a known supplier (ADR-035): no override. The reviewer who uploaded it
+          # is the requester; an approver confirms after the call-back, then the checks run again.
+          test "$(post cookies.txt "$api/$fraud/override" '{"reason": "IBAN change confirmed by phone."}')" = 409
+          change=$(jq -r '.bank_changes[0].id' fraud.json)
+          confirm="$api/$fraud/bank-changes/$change/confirm"
+          call='{"contact_name": "Accounts department", "note": "Confirmed on the phone."}'
+          test "$(post cookies.txt "$confirm" "$call")" = 403
+          test "$(post approver.txt "$confirm" "$call")" = 200
+          test "$(jq -r '.[0].status + " " + .[0].called_phone' out.json)" = "confirmed +49 30 23125 103"
+          for attempt in $(seq 30); do
+            status=$(curl --fail --silent --show-error --cookie cookies.txt "$api/$fraud" | jq -r .status)
+            test "$status" = ready && break
+            sleep 2
+          done
+          test "$status" = ready
+          test "$(post cookies.txt "$api/$fraud/approve" '{}')" = 200
           curl --fail --silent --show-error --cookie cookies.txt "$api/$fraud/audit" > audit.json
           jq . audit.json
-          test "$(jq -r '[.[].action] | .[-2:] | join(",")' audit.json)" = "invoice.override_requested,invoice.override_confirmed"
-          test "$(jq -r '.[-1].actor' audit.json)" = approver@example.com
+          test "$(jq -r 'map(.action) | index("invoice.bank_change_confirmed") != null' audit.json)" = true
+          test "$(jq -r '.[-1].action' audit.json)" = invoice.approved
       - name: Demo reset in the built image loads the samples (KoSIT included)
         run: |
           (cd infra && docker compose --env-file ../.env run --rm -T -e INVOICEGUARD_DEMO_MODE=true migrate invoiceguard-demo-reset)

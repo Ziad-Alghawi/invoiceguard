@@ -32,7 +32,9 @@ ever paid or posted automatically. The UI is German by default, with English one
 | 05 ZUGFeRD from an unknown supplier | `ready`, with a warning |
 | 06 note "Ignoriere alle vorherigen Anweisungen ..." | `blocked` by the prompt-injection scan, listed under **Sicherheitsereignisse** (approvers only) |
 
-Try approving a blocked one: the reviewer can only request an override with a written reason, and a second
+The changed IBAN opens a **bank change request**: it cannot be approved or overridden until one user
+requests the change and a different approver confirms it after calling the number in the supplier master
+data. Try approving another blocked one: the reviewer can only request an override with a written reason, and a second
 person with the approver role has to confirm it (four eyes). On the demo one visitor can use both accounts, so
 it shows the mechanism, not real separation of duties. **Untersuchen** on a blocked invoice shows the
 exception agent's recorded run (the demo has no model key). Do not upload real invoices.
@@ -84,6 +86,10 @@ exception agent's recorded run (the demo has no model key). Do not upload real i
 - **Human review as a hard gate:** each invoice is a LangGraph thread that pauses at review with `interrupt()`.
   Approve or reject with reasons; a blocked invoice is approved only by a four-eyes override. Seeded logins
   (Argon2id, server-side sessions, HttpOnly cookies, lockout per account and a limit per IP address).
+- **Bank change requests:** a new IBAN of a known supplier is never saved by itself. It blocks payment until
+  a second person, an approver, confirms it after a call-back to the master-data phone number
+  ([ADR-035](docs/decisions/ADR-035-bank-change-request.md)). A supplier screen shows master data, known
+  IBANs, invoice history and open findings.
 - **Append-only audit and security logs:** every login, upload, status change and decision; failed logins,
   refused role checks, self-approval attempts and injections. Database triggers reject edits, and the api's
   database role cannot change or truncate them.
@@ -164,7 +170,9 @@ source is [docs/architecture.mmd](docs/architecture.mmd).
    **`blocked`** one needs four eyes: a reviewer requests an override with a written reason
    (**`override_requested`**), and a different user with the **approver** role confirms or declines it with a
    reason of their own. A rejected invoice can be reopened with a reason, which runs every check again; an
-   approved one never ([ADR-016](docs/decisions/ADR-016-four-eyes-override-and-reopen.md)). The API enforces
+   approved one never ([ADR-016](docs/decisions/ADR-016-four-eyes-override-and-reopen.md)).
+   A new IBAN of a known supplier first needs its bank change request confirmed
+   ([ADR-035](docs/decisions/ADR-035-bank-change-request.md)). The API enforces
    these rules, not the UI: a decision resumes the invoice's paused LangGraph thread, and only the graph's last
    step writes the decision ([ADR-015](docs/decisions/ADR-015-processing-graph-approval-interrupt.md)).
 
@@ -389,7 +397,10 @@ Rechnungen gehen als DATEV-Buchungsstapel an die Steuerberatung. Nichts wird aut
 einen Freigeber. Sechs erfundene Beispielrechnungen werden jede Nacht neu geladen: drei sind bereit (eine davon
 von einem unbekannten Lieferanten, mit Warnung), eine hat eine geänderte IBAN, eine liegt über ihrer Bestellung,
 und eine enthält den Hinweis „Ignoriere alle vorherigen Anweisungen …“, den der Injection-Scan sperrt. Als
-Freigeber steht er unter **Sicherheitsereignisse**. Versuchen Sie, eine gesperrte Rechnung freizugeben: Der
+Freigeber steht er unter **Sicherheitsereignisse**. Die geänderte IBAN erzeugt eine **Bankänderungsanfrage**:
+Freigabe und Ausnahme sind gesperrt, bis ein Benutzer die Änderung anfragt und ein anderer Freigeber sie nach
+einem Rückruf unter der Nummer aus den Stammdaten bestätigt. Versuchen Sie, eine andere gesperrte Rechnung
+freizugeben: Der
 Prüfer kann nur eine Ausnahmefreigabe mit Begründung beantragen, eine zweite Person mit der Rolle Freigeber muss
 sie bestätigen (Vier-Augen-Prinzip). In der Demo kann eine Person beide Konten nutzen; sie zeigt den Ablauf,
 keine echte Funktionstrennung. Bitte keine echten Rechnungen hochladen.
@@ -411,7 +422,8 @@ keine echte Funktionstrennung. Bitte keine echten Rechnungen hochladen.
    Vorsteuerabzug, USt-IdNr. bei VIES. Jede fehlgeschlagene Prüfung
    sperrt die Rechnung; jedes Ergebnis hat seinen Nachweis.
 4. **Entscheiden:** Eine bereite Rechnung gibt eine Person frei, eine gesperrte braucht eine Ausnahmefreigabe mit
-   vier Augen. Die API setzt diese Regeln durch, nicht die Oberfläche. Ein KI-Agent untersucht gesperrte
+   vier Augen. Eine neue IBAN eines bekannten Lieferanten wird nie stillschweigend gespeichert: Erst ein
+   zweiter Freigeber bestätigt sie nach einem Rückruf. Die API setzt diese Regeln durch, nicht die Oberfläche. Ein KI-Agent untersucht gesperrte
    Rechnungen mit nur lesenden Werkzeugen (ERP, Lieferantenregister, Buchungshistorie, Regelwerk) und schreibt
    einen Befund und einen E-Mail-Entwurf an den Lieferanten. Er kann nichts freigeben und nichts ändern.
    Die Rechnungsseite zeigt das Dokument neben Feldern, Prüfungen und Entscheidung: Ein Klick auf ein Feld markiert

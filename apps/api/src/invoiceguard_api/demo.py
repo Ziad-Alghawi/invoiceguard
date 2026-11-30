@@ -40,6 +40,7 @@ from invoiceguard_api.models import (
     DatevExport,
     Invoice,
     MailMessage,
+    SupplierBankAccount,
 )
 from invoiceguard_api.processing import delete_threads, process_invoice
 from invoiceguard_api.rulebook import chunks as rulebook_chunks
@@ -97,6 +98,8 @@ def _clear(
             },
         )
     )
+    # Accounts confirmed through bank change requests go: the demo starts from its seed.
+    session.execute(delete(SupplierBankAccount))
     seed_demo_data(session)
     import_packaged(session, embedding_model)
     session.commit()

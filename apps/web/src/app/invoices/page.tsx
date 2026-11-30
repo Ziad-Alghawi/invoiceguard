@@ -181,6 +181,11 @@ async function Queue({ searchParams }: { searchParams: SearchParams }) {
                   </td>
                   <td className="py-2">
                     <StatusBadge status={invoice.status} />
+                    {invoice.bank_change_open && (
+                      <span className="ml-2 inline-flex rounded-md border border-destructive/30 bg-destructive/10 px-2 py-0.5 text-xs font-medium text-destructive">
+                        {t("bankChange")}
+                      </span>
+                    )}
                   </td>
                 </tr>
               ))}

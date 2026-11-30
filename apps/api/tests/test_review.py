@@ -50,7 +50,7 @@ def blocked_id(
     client: TestClient, finished: FinishedInvoice, samples: dict[str, bytes], seeded: None
 ) -> str:
     """The same supplier with a changed IBAN: `blocked` by the failed iban check."""
-    return upload(client, finished, "betrug.xml", samples["ubl_fraud_iban"])
+    return upload(client, finished, "betrug.xml", samples["ubl_invalid_iban"])
 
 
 @pytest.fixture

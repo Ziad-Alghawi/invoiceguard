@@ -1,6 +1,7 @@
 # ADR-016: Four-eyes override of blocked invoices, and reopening rejected invoices
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by [ADR-035](ADR-035-bank-change-request.md) (no override while a bank
+  change request is open or rejected)
 - **Date:** 2026-11-16 (updated 2026-11-17 with R2-3: confirm needs a reason too, one audit row per step,
   how the graph and the endpoints enforce it, seeding; updated 2026-11-18 with R2-7: how reopening is enforced)
 

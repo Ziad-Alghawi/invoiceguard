@@ -1,6 +1,6 @@
 # Status
 
-**Current milestone:** P3b — ZUGFeRD profiles, PDF-vs-XML check, credit notes (v2.0, ADR-034)
+**Current milestone:** P3c-1 — supplier screen and bank change request (v2.0, ADR-035)
 **Last updated:** 2026-11-30
 
 ## Done
@@ -237,6 +237,20 @@
 - None for R1. Demo hosting and domain settled in ADR-014.
 
 ## Next
+- P3c-1 — Supplier screen and bank change request (v2.0, ADR-035): done on
+  `feat/v2-p3c1-supplier-bank-change`, one PR, waiting for review. P3c is split: P3c-2 is the fraud set (about 30
+  cases), at least 15 scan-like PDFs and Gate 3. Commits, one per item:
+  - ADR-035 and status.
+  - Supplier screen: `GET /suppliers`, `GET` and `PUT /suppliers/{id}` (approvers, audited `supplier.updated`),
+    `suppliers.phone` (migration 0022, demo numbers from a range kept free for fiction), web pages.
+  - Bank change request (`bank_change_requests`, migration 0023, with a four-eyes check constraint): created by
+    the checks, blocks approve and override (endpoints and decide node), `submit` / `confirm` / `reject`, confirm
+    adds the account and queues "run again". The demo reset now restores the seeded bank accounts only.
+  - UI: banner, queue badge, dialogs; Playwright `bank-change.spec.ts`; `override.spec.ts` now uses an IBAN with
+    wrong check digits.
+  - Pytest for the rules (`test_bank_changes.py`). $0 model spend.
+  - Open: account holder name on verified accounts (PLAN P3) is in neither prompt yet; `docs/rulebook/iban.md`
+    still describes an override of a blocked IBAN (changing it needs new embeddings and agent recordings).
 - P3b — ZUGFeRD profiles, PDF-vs-XML check, credit notes (v2.0, ADR-034): done on
   `feat/v2-p3b-zugferd-pdf-xml`, one PR, waiting for review. Commits, one per item:
   - ADR-034 and status.

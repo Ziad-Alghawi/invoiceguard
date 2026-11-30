@@ -31,7 +31,7 @@ def blocked_id(
     client: TestClient, finished: FinishedInvoice, samples: dict[str, bytes], seeded: None
 ) -> str:
     response = client.post(
-        "/invoices", files={"file": ("betrug.xml", samples["ubl_fraud_iban"], "text/plain")}
+        "/invoices", files={"file": ("betrug.xml", samples["ubl_invalid_iban"], "text/plain")}
     )
     invoice_id: str = finished(response.headers["location"])["id"]
     return invoice_id

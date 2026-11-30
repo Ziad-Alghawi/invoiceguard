@@ -67,7 +67,7 @@ test("reject the fraud invoice, approve a clean one, export it to DATEV", async 
   // The changed IBAN blocks the invoice; the reviewer rejects it with a reason.
   await page.getByRole("link", { name: fraud.file }).click();
   await expect(
-    page.getByText(/Gesperrt durch fehlgeschlagene Prüfungen: IBAN\./),
+    page.getByText(/Wegen der Bankänderung ist keine Freigabe möglich/),
   ).toBeVisible();
   const reason = "IBAN is not the supplier's verified account.";
   await page.getByLabel("Grund der Ablehnung").fill(reason);

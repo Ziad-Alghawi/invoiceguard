@@ -50,6 +50,7 @@ APP_TABLES = (
     "model_calls",
     "datev_exports",
     "vies_results",
+    "bank_change_requests",
 )
 HISTORY_VIEWS = ("history_lines", "history_invoices", "invoice_item_names")
 ROLES = (ERP_ROLE, REGISTRY_ROLE, HISTORY_ROLE)
