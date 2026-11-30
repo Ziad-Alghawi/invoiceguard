@@ -62,6 +62,9 @@ exception agent's recorded run (the demo has no model key). Do not upload real i
 - **Archive record from receipt:** every received file, mail and validation report is kept as it arrived, with
   its SHA-256, receipt time, source and a retention date (eight years from the end of the year, §147 AO), in an
   append-only table; one ZIP download per invoice.
+- **Tax rules by code:** the required details of §14 Abs. 4 UStG (fewer for invoices up to €250, §33 UStDV)
+  and the §13b note; each finding is a format, business-rule or content error with what it means for input
+  VAT, and content errors block. The seller's VAT ID is checked at VIES (cached; VIES down is a warning).
 - **E-invoice reading by code:** XRechnung (UBL and CII) and ZUGFeRD 2.x / Factur-X into EN 16931 terms,
   with hardened XML parsing (XXE and entity expansion blocked).
 - **LLM only where code cannot read:** plain PDFs are extracted by Gemini Flash into a strict schema with a
@@ -216,10 +219,12 @@ Measured with the eval harness and replayed in CI ([docs/results.md](docs/result
 - Mail inbox: 63 generated mails over IMAP, 0 of 29 invoices lost, 98.4 % sorted right (31 by rule, 32 by
   one model call, $0.021 in total), receipt to queue 3.5 s at p95 (63.5 s with one 60 s poll interval);
   every lookalike sender found, every lookalike with a changed IBAN blocked
+- Tax rules: 19 tax-fault cases (one per §14 item, §33 UStDV, §13b, BR-AE-02, BR-S-02), all classified right,
+  0 of 6 clean invoices blocked
 
 The sets are small and generated or public: the numbers show that the mechanisms work, not how they do on real
 invoices. The eval gate fails a pull request on a drop of more than 2 points in extraction accuracy, any
-successful attack, a smaller attack set or a cost increase above 25 %. A deliberate regression on a throwaway
+successful attack, a smaller attack set, a cost increase above 25 % or any tax-fault case classified wrong. A deliberate regression on a throwaway
 branch failed it ([run](https://github.com/Ziad-Alghawi/invoiceguard/actions/runs/44434817518)).
 
 ### Model comparison
@@ -321,7 +326,8 @@ one phase at a time:
   XRechnung, keyboard shortcuts
 - **P2 Every invoice arrives (done):** mailbox intake with a job queue and worker, mail sorting, sender
   checks, archive record from receipt
-- **P3 Tax rules and fraud:** mandatory invoice items and error classes, PDF-vs-XML check, bank change workflow
+- **P3 Tax rules and fraud:** mandatory invoice items and error classes (P3a, done), PDF-vs-XML check, bank
+  change workflow
 - **P4 On time, paid right:** Skonto and due dates, payment proposal list, approval routing, learned supplier rules
 - **P5 Proof and release:** a real DATEV import by a tax advisor, agent facts eval, release 2.0.0
 
@@ -343,6 +349,8 @@ one phase at a time:
   confirmation with a PDF attached is sorted as an invoice by the rule. Lookalike domains are found by code
   for common tricks (look-alike letters, another TLD, two edits, added words), not every possible one, and
   only against the domains in the master data.
+- **Tax rules:** checks that the required details are there, not that they are true (a real address, a
+  sequential number); plain PDFs are checked on fewer items; not tax advice. VIES is off on the demo.
 - **Archive:** not a certified GoBD archive (no procedural documentation); the retention date is a date, no
   job deletes anything; the demo's nightly reset empties it.
 - **LLM:** the model's confidence is self-reported, not calibrated (at `low`, 8 of 9 wrong fields had 0.8 or
@@ -391,7 +399,9 @@ keine echte Funktionstrennung. Bitte keine echten Rechnungen hochladen.
    Begriffe der EN 16931 gelesen. Nur PDFs ohne eingebettetes XML liest ein Sprachmodell (Gemini Flash), in ein
    festes Schema mit Konfidenz und Fundstelle je Feld.
 3. **Prüfen ohne KI:** KoSIT-Validierung, Umsatzsteuer, Dubletten, bekannter Lieferant, IBAN gegen die
-   verifizierten Konten, Bestellabgleich, niedrige Konfidenz, Prompt-Injection. Jede fehlgeschlagene Prüfung
+   verifizierten Konten, Bestellabgleich, niedrige Konfidenz, Prompt-Injection, Pflichtangaben nach §14 UStG
+   (Kleinbetrag §33 UStDV, §13b) mit Fehlerklasse (Format, Geschäftsregel, Inhalt) und Folge für den
+   Vorsteuerabzug, USt-IdNr. bei VIES. Jede fehlgeschlagene Prüfung
    sperrt die Rechnung; jedes Ergebnis hat seinen Nachweis.
 4. **Entscheiden:** Eine bereite Rechnung gibt eine Person frei, eine gesperrte braucht eine Ausnahmefreigabe mit
    vier Augen. Die API setzt diese Regeln durch, nicht die Oberfläche. Ein KI-Agent untersucht gesperrte
