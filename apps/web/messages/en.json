@@ -260,7 +260,8 @@
       "selfApproval": "Tried to decide their own override request ({action})",
       "injection": "Prompt injection suspected in the invoice text: {rules}",
       "injectionMail": "Prompt injection suspected in a mail's text: {rules}",
-      "lookalike": "Mail from {domain}, which imitates the supplier's domain {imitates}"
+      "lookalike": "Mail from {domain}, which imitates the supplier's domain {imitates}",
+      "bankChange": "IBAN {iban}"
     }
   },
   "Audit": {
@@ -347,7 +348,10 @@
         "reopened": "Reopened",
         "rerun": "Run again",
         "rerun_requested": "Run again requested",
-        "status_changed": "Status changed"
+        "status_changed": "Status changed",
+        "bank_change_requested": "Bank change requested",
+        "bank_change_confirmed": "Bank change confirmed",
+        "bank_change_rejected": "Bank change rejected"
       },
       "user": {
         "created": "User created",
@@ -367,7 +371,9 @@
       "login_failed": "Failed login",
       "login_rate_limited": "Login limit reached",
       "lookalike_sender_domain": "Lookalike sender domain",
-      "self_approval_attempt": "Self-approval attempt"
+      "self_approval_attempt": "Self-approval attempt",
+      "bank_change_confirmed": "Bank change confirmed",
+      "bank_change_rejected": "Bank change rejected"
     },
     "field": {
       "invoice_number": "Invoice number",

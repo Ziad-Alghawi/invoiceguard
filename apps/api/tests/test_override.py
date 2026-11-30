@@ -56,7 +56,7 @@ def blocked_id(
     client: TestClient, finished: FinishedInvoice, samples: dict[str, bytes], seeded: None
 ) -> str:
     response = client.post(
-        "/invoices", files={"file": ("betrug.xml", samples["ubl_fraud_iban"], "text/plain")}
+        "/invoices", files={"file": ("betrug.xml", samples["ubl_invalid_iban"], "text/plain")}
     )
     assert response.status_code == 202, response.text
     detail = finished(response.headers["location"])
@@ -353,7 +353,7 @@ def test_the_approver_decides_after_an_api_restart(
     with serving(create_app(settings)) as first:
         first.cookies.set(SESSION_COOKIE, session_token)
         response = first.post(
-            "/invoices", files={"file": ("betrug.xml", samples["ubl_fraud_iban"], "text/plain")}
+            "/invoices", files={"file": ("betrug.xml", samples["ubl_invalid_iban"], "text/plain")}
         )
         invoice_id = poll_until_done(first, response.headers["location"])["id"]
         first.post(f"/invoices/{invoice_id}/override", json={"reason": REASON})

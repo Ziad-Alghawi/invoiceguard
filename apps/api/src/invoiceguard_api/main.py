@@ -13,6 +13,7 @@ from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
 from invoiceguard_api.agent.tools import AgentTools
 from invoiceguard_api.auth import router as auth_router
+from invoiceguard_api.bank_change_routes import router as bank_changes_router
 from invoiceguard_api.body_limit import ContentLengthLimitMiddleware
 from invoiceguard_api.booking.routes import router as bookings_router
 from invoiceguard_api.checkpoints import engine_of
@@ -91,6 +92,7 @@ def create_app(
     app.include_router(auth_router)
     app.include_router(invoices_router)
     app.include_router(review_router)
+    app.include_router(bank_changes_router)
     app.include_router(bookings_router)
     app.include_router(investigations_router)
     app.include_router(exports_router)

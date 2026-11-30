@@ -34,6 +34,7 @@ TABLES = {
     "mail_attachments",
     "archive_records",
     "vies_results",
+    "bank_change_requests",
 }
 
 

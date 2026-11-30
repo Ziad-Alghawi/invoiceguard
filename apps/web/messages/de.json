@@ -260,7 +260,8 @@
       "selfApproval": "Versuch, den eigenen Antrag auf Ausnahmefreigabe zu entscheiden ({action})",
       "injection": "Verdacht auf Prompt-Injection im Rechnungstext: {rules}",
       "injectionMail": "Verdacht auf Prompt-Injection im Text einer Mail: {rules}",
-      "lookalike": "Mail von {domain}, die die Domain {imitates} des Lieferanten nachahmt"
+      "lookalike": "Mail von {domain}, die die Domain {imitates} des Lieferanten nachahmt",
+      "bankChange": "IBAN {iban}"
     }
   },
   "Audit": {
@@ -347,7 +348,10 @@
         "reopened": "Wieder geöffnet",
         "rerun": "Erneut ausgeführt",
         "rerun_requested": "Erneute Ausführung angefordert",
-        "status_changed": "Status geändert"
+        "status_changed": "Status geändert",
+        "bank_change_requested": "Bankänderung angefragt",
+        "bank_change_confirmed": "Bankänderung bestätigt",
+        "bank_change_rejected": "Bankänderung abgelehnt"
       },
       "user": {
         "created": "Benutzer angelegt",
@@ -367,7 +371,9 @@
       "login_failed": "Fehlgeschlagene Anmeldung",
       "login_rate_limited": "Anmeldelimit erreicht",
       "lookalike_sender_domain": "Nachgeahmte Absender-Domain",
-      "self_approval_attempt": "Versuchte Selbstfreigabe"
+      "self_approval_attempt": "Versuchte Selbstfreigabe",
+      "bank_change_confirmed": "Bankänderung bestätigt",
+      "bank_change_rejected": "Bankänderung abgelehnt"
     },
     "field": {
       "invoice_number": "Rechnungsnummer",

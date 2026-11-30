@@ -70,6 +70,9 @@ export const AUDIT_ACTIONS = [
   "auth.logout",
   "demo.reset",
   "invoice.approved",
+  "invoice.bank_change_confirmed",
+  "invoice.bank_change_rejected",
+  "invoice.bank_change_requested",
   "invoice.exported",
   "invoice.extraction_deferred",
   "invoice.override_confirmed",
@@ -96,6 +99,8 @@ export const SECURITY_EVENT_TYPES = [
   "login_rate_limited",
   "lookalike_sender_domain",
   "self_approval_attempt",
+  "bank_change_confirmed",
+  "bank_change_rejected",
 ] as const;
 
 /** EN 16931 business terms by the API's field name (parsing/fields.py). */

@@ -27,6 +27,11 @@ from sqlalchemy.orm import Session
 
 from invoiceguard_api.archive import archive_file, archive_zip, records_for
 from invoiceguard_api.auth import CurrentUser, current_user
+from invoiceguard_api.bank_changes import (
+    BankChangeOut,
+    invoice_requests,
+    open_request_invoices,
+)
 from invoiceguard_api.db import DbSession
 from invoiceguard_api.filetype import safe_filename, source_type_for
 from invoiceguard_api.jobs import enqueue
@@ -104,6 +109,8 @@ class QueueItemOut(InvoiceOut):
     due_date: date | None
     # "381" is a credit note (ADR-034).
     type_code: str | None
+    # A bank change request of it waits for a decision (ADR-035).
+    bank_change_open: bool
 
 
 QueueSort = Literal["received", "due_date", "-due_date"]
@@ -167,6 +174,8 @@ class InvoiceDetailOut(InvoiceOut):
     can_rerun: bool
     # Download path of the archive record (ADR-032), relative to the API root.
     archive_url: str
+    # New bank accounts the invoice asked for (ADR-035), oldest first.
+    bank_changes: list[BankChangeOut]
 
 
 # The order a reviewer reads check results in.
@@ -533,7 +542,8 @@ def list_invoices(
         .order_by(*order, Invoice.id.desc())
         .limit(limit)
         .offset(offset)
-    )
+    ).all()
+    waiting = open_request_invoices(session, [row[0].id for row in rows])
     return [
         QueueItemOut.model_validate(
             {
@@ -543,6 +553,7 @@ def list_invoices(
                 "currency": currency_code,
                 "due_date": _date(due_date),
                 "type_code": type_code_value,
+                "bank_change_open": invoice.id in waiting,
             }
         )
         for invoice, supplier_name, gross_total, currency_code, due_date, type_code_value in rows
@@ -598,6 +609,7 @@ def get_invoice(invoice_id: uuid.UUID, session: DbSession, request: Request) -> 
             else InvoiceMailOut.model_validate(session.get(MailMessage, invoice.mail_id)),
             "can_rerun": rerun_refusal(session, invoice) is None,
             "archive_url": request.app.url_path_for("get_invoice_archive", invoice_id=invoice_id),
+            "bank_changes": invoice_requests(session, invoice_id),
         }
     )
 

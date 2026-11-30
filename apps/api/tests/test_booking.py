@@ -414,7 +414,7 @@ def test_the_approver_chooses_the_accounts_when_confirming_an_override(
     db_session: Session,
     approver: User,
 ) -> None:
-    blocked_id = upload(client, finished, "betrug.xml", samples["ubl_fraud_iban"])
+    blocked_id = upload(client, finished, "betrug.xml", samples["ubl_invalid_iban"])
     assert client.post(
         f"/invoices/{blocked_id}/override", json={"reason": "Telefonisch"}
     ).is_success

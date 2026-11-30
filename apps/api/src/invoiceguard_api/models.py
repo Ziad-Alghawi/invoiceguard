@@ -71,6 +71,14 @@ class UserRole(enum.StrEnum):
     APPROVER = "approver"
 
 
+class BankChangeStatus(enum.StrEnum):
+    """A bank change request (ADR-035)."""
+
+    OPEN = "open"
+    CONFIRMED = "confirmed"
+    REJECTED = "rejected"
+
+
 class SourceType(enum.StrEnum):
     XML = "xml"
     PDF = "pdf"
@@ -327,6 +335,43 @@ class GoodsReceiptLine(Base):
     goods_receipt: Mapped[GoodsReceipt] = relationship(back_populates="lines")
 
     __table_args__ = (UniqueConstraint("goods_receipt_id", "po_line_no"),)
+
+
+class BankChangeRequest(Base):
+    """A new IBAN a known supplier's invoice names (P3c, ADR-035). While it is open or rejected
+    the invoice cannot be paid; only confirming it adds the account to the registry."""
+
+    __tablename__ = "bank_change_requests"
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    # Requests go with their invoice (the demo reset deletes invoices); the audit log stays.
+    invoice_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("invoices.id", ondelete="CASCADE"))
+    supplier_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("suppliers.id", ondelete="CASCADE"))
+    iban: Mapped[str] = mapped_column(String(34))
+    status: Mapped[BankChangeStatus] = mapped_column(
+        _str_enum(BankChangeStatus, "bank_change_status")
+    )
+    # The supplier's number when the request was made, so a later edit does not change it.
+    master_phone: Mapped[str | None] = mapped_column(String(30))
+    # Who asks for the account: the uploader, or whoever took the request on. Never the
+    # one who confirms it.
+    requested_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    decided_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # The call-back: who was called, on which number (from the master data).
+    contact_name: Mapped[str | None] = mapped_column(String(255))
+    called_phone: Mapped[str | None] = mapped_column(String(30))
+    note: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = _created_at()
+
+    __table_args__ = (
+        UniqueConstraint("invoice_id", "iban"),
+        CheckConstraint(
+            "status <> 'confirmed' OR (requested_by IS NOT NULL AND decided_by <> requested_by)",
+            name="four_eyes",
+        ),
+        Index("ix_bank_change_requests_supplier_id", "supplier_id"),
+    )
 
 
 class Check(Base):

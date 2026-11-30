@@ -524,12 +524,12 @@ def test_iban_of_an_unknown_supplier_warns(clean: ParsedInvoice) -> None:
     assert "not in the registry" in result.message
 
 
-def test_iban_without_verified_accounts_warns(clean: ParsedInvoice) -> None:
+def test_iban_without_verified_accounts_fails(clean: ParsedInvoice) -> None:
     unverified = KnownSupplier(_supplier_id(IT_SERVICE_VAT_ID), "Demo", IT_SERVICE_VAT_ID, ())
 
     (result,) = _iban(clean, supplier=unverified)
 
-    assert result.status is CheckStatus.WARNING
+    assert result.status is CheckStatus.FAILED
     assert "no verified bank account" in result.message
 
 

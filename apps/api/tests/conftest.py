@@ -368,6 +368,12 @@ def samples() -> dict[str, bytes]:
     xml = {path.stem: path.read_bytes() for path in FIXTURES.glob("*.xml")}
     return {
         **xml,
+        # The changed IBAN with wrong check digits: blocked, but no account a bank change
+        # request could confirm (ADR-035), so a four-eyes override still applies.
+        "ubl_invalid_iban": xml["ubl_fraud_iban"].replace(
+            b"DE58876543210000000099",  # pragma: allowlist secret
+            b"DE59876543210000000099",  # pragma: allowlist secret
+        ),
         # factur-x attaches the XML and writes the Factur-X metadata, as invoicing software does.
         "zugferd2_pdf": generate_from_binary(_pdf(), xml["zugferd2_basic"], check_xsd=False),
         # ZUGFeRD 1.0 used the attachment name ZUGFeRD-invoice.xml.

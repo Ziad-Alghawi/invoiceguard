@@ -20,6 +20,8 @@ from invoiceguard_api.db import DbSession
 from invoiceguard_api.invoices import ErrorOut
 from invoiceguard_api.models import (
     AuditEvent,
+    BankChangeRequest,
+    BankChangeStatus,
     Check,
     CheckStatus,
     Invoice,
@@ -133,12 +135,22 @@ class FindingOut(BaseModel):
     message: str
 
 
+class OpenBankChangeOut(BaseModel):
+    """A bank change request waiting for a decision (ADR-035)."""
+
+    invoice_id: uuid.UUID
+    invoice_number: str | None
+    iban: str
+    created_at: datetime
+
+
 class SupplierDetailOut(SupplierOut):
     bank_accounts: list[BankAccountOut]
     invoice_count: int
     # Newest first, at most `HISTORY_LIMIT`.
     invoices: list[SupplierInvoiceOut]
     findings: list[FindingOut]
+    bank_changes: list[OpenBankChangeOut]
 
 
 def _seller_vat_id() -> Any:
@@ -217,6 +229,37 @@ def _findings(session: Session, invoices: list[SupplierInvoiceOut]) -> list[Find
     ]
 
 
+def _bank_changes(session: Session, supplier_id: uuid.UUID) -> list[OpenBankChangeOut]:
+    number = (
+        select(InvoiceField.value)
+        .where(
+            InvoiceField.invoice_id == BankChangeRequest.invoice_id,
+            InvoiceField.code == "BT-1",
+            InvoiceField.line_no.is_(None),
+        )
+        .scalar_subquery()
+    )
+    rows = session.execute(
+        select(BankChangeRequest, number)
+        .join(Invoice, Invoice.id == BankChangeRequest.invoice_id)
+        .where(
+            BankChangeRequest.supplier_id == supplier_id,
+            BankChangeRequest.status == BankChangeStatus.OPEN,
+            Invoice.status != InvoiceStatus.REJECTED,
+        )
+        .order_by(BankChangeRequest.created_at, BankChangeRequest.id)
+    )
+    return [
+        OpenBankChangeOut(
+            invoice_id=change.invoice_id,
+            invoice_number=invoice_number,
+            iban=change.iban,
+            created_at=change.created_at,
+        )
+        for change, invoice_number in rows
+    ]
+
+
 @router.get("")
 def list_suppliers(session: DbSession) -> list[SupplierListItemOut]:
     """Every supplier of the master data by name, with the number of its invoices."""
@@ -247,6 +290,7 @@ def _detail(session: Session, supplier: Supplier) -> SupplierDetailOut:
         invoice_count=count,
         invoices=invoices,
         findings=_findings(session, invoices),
+        bank_changes=_bank_changes(session, supplier.id),
     )
 
 

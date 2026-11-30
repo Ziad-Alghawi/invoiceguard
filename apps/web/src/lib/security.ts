@@ -24,7 +24,8 @@ export type EventDescription = {
     | "selfApproval"
     | "injection"
     | "injectionMail"
-    | "lookalike";
+    | "lookalike"
+    | "bankChange";
   values: Record<string, string>;
 };
 
@@ -88,6 +89,9 @@ export function describeEvent(event: SecurityEvent): EventDescription | null {
           imitates: text(details.imitates),
         },
       };
+    case "bank_change_confirmed":
+    case "bank_change_rejected":
+      return { key: "bankChange", values: { iban: text(details.iban) } };
     default:
       return null;
   }

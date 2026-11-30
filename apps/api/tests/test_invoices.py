@@ -203,6 +203,7 @@ def test_detail_returns_the_invoice(client: TestClient, finished: FinishedInvoic
     # An upload, failed: no mail, and an approver may run it again.
     assert (detail.pop("mail"), detail.pop("can_rerun")) == (None, True)
     assert detail.pop("archive_url") == f"/invoices/{created['id']}/archive"
+    assert detail.pop("bank_changes") == []
     created.pop("status")
     created.pop("status_reason")
     assert detail == created
