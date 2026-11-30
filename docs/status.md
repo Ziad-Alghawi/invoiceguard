@@ -1,6 +1,6 @@
 # Status
 
-**Current milestone:** P3c-2 — holder name check, fraud set, scan set, Gate 3 (v2.0)
+**Current milestone:** P4a — payment terms, Skonto view and payment list (v2.0, ADR-036)
 **Last updated:** 2026-11-30
 
 ## Done
@@ -237,7 +237,9 @@
 - None for R1. Demo hosting and domain settled in ADR-014.
 
 ## Next
-- P4 — On time, paid right (PLAN section 11), after the P3c-2 PR is merged.
+- P4 — On time, paid right (PLAN section 11), split: P4a payment terms, Skonto view and payment CSV (in work on
+  `feat/v2-p4a-skonto`); P4b approval routing and Skonto reminder; P4c learned supplier rules, PO line matching and
+  Gate 4.
 - P3c-2 — Holder name check, fraud set, scan set, Gate 3: done on `feat/v2-p3c2-fraud-gate3`, one PR, waiting
   for review. Commits, one per item:
   - Status.

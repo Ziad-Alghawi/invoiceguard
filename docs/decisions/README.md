@@ -40,3 +40,4 @@ New ADRs start from the [template](ADR-000-template.md).
 | [ADR-033](ADR-033-tax-rule-check-and-error-classes.md) | Tax-rule check and error classes | Accepted |
 | [ADR-034](ADR-034-zugferd-profiles-pdf-xml-and-credit-notes.md) | ZUGFeRD profiles, the PDF-vs-XML check and credit notes | Accepted |
 | [ADR-035](ADR-035-bank-change-request.md) | Bank change request for a new supplier IBAN | Accepted |
+| [ADR-036](ADR-036-payment-terms-skonto-and-payment-list.md) | Payment terms, Skonto and the payment proposal list | Accepted |
