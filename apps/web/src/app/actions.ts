@@ -18,6 +18,7 @@ import {
 } from "@/lib/invoices";
 import { isSampleName } from "@/lib/mails";
 import { parseSessionCookie, SESSION_COOKIE } from "@/lib/session";
+import { supplierFromForm } from "@/lib/suppliers";
 
 export type ActionState = { error: string | null };
 
@@ -296,6 +297,30 @@ export async function sendSampleMail(
     return { error: (await getTranslations("Errors"))("notFound") };
   }
   const response = await apiFetch(`/mails/samples/${name}`, { method: "POST" });
+  if (!response.ok) {
+    return { error: await errorMessage(response) };
+  }
+  refresh();
+  return { error: null };
+}
+
+/** Approver only: saves a supplier's master data; bank accounts are not part of it. */
+export async function saveSupplier(
+  supplierId: string,
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  if (!isInvoiceId(supplierId)) {
+    return { error: (await getTranslations("Errors"))("notFound") };
+  }
+  const response = await apiFetch(`/suppliers/${supplierId}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(supplierFromForm(formData)),
+  });
+  if (response.status === 422) {
+    return { error: (await getTranslations("Errors"))("supplierFields") };
+  }
   if (!response.ok) {
     return { error: await errorMessage(response) };
   }

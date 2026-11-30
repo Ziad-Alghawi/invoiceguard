@@ -232,6 +232,9 @@ class Supplier(Base):
     email_domains: Mapped[list[str]] = mapped_column(
         ARRAY(String(255)), server_default=text("'{}'"), default=list
     )
+    # The number to call back before a new bank account is accepted (ADR-035). Master
+    # data only: never taken from an invoice or a mail.
+    phone: Mapped[str | None] = mapped_column(String(30))
     created_at: Mapped[datetime] = _created_at()
 
     bank_accounts: Mapped[list["SupplierBankAccount"]] = relationship(back_populates="supplier")

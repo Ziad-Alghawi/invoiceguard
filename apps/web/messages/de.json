@@ -6,7 +6,8 @@
     "security": "Sicherheitsereignisse · InvoiceGuard",
     "notFound": "Nicht gefunden · InvoiceGuard",
     "mails": "Mails · InvoiceGuard",
-    "jobs": "Jobs · InvoiceGuard"
+    "jobs": "Jobs · InvoiceGuard",
+    "suppliers": "Lieferanten · InvoiceGuard"
   },
   "Common": {
     "loading": "Wird geladen…",
@@ -58,7 +59,8 @@
     "user": "{name} · {role}",
     "logout": "Abmelden",
     "mails": "Mails",
-    "jobs": "Jobs"
+    "jobs": "Jobs",
+    "suppliers": "Lieferanten"
   },
   "Queue": {
     "title": "Rechnungseingang",
@@ -272,7 +274,8 @@
     "reasonAndAccounts": "Geben Sie eine Begründung ein und wählen Sie für jede Position ein Konto.",
     "confirmChecked": "Bestätigen Sie, dass Sie die fehlgeschlagenen Prüfungen kontrolliert haben.",
     "apiStatus": "Die API antwortete mit {status}.",
-    "notFound": "Nicht gefunden"
+    "notFound": "Nicht gefunden",
+    "supplierFields": "Prüfen Sie die Eingaben: E-Mail-Adresse, Telefonnummer, Ländercode und Domains."
   },
   "Codes": {
     "invoiceStatus": {
@@ -352,6 +355,9 @@
       },
       "job": {
         "retried": "Job erneut eingereiht"
+      },
+      "supplier": {
+        "updated": "Stammdaten geändert"
       }
     },
     "securityEvent": {
@@ -545,5 +551,38 @@
       "schema": "XML-Schema",
       "business_rule": "EN-16931-Geschäftsregel"
     }
+  },
+  "Suppliers": {
+    "title": "Lieferanten",
+    "empty": "Keine Lieferanten in den Stammdaten.",
+    "back": "← Alle Lieferanten",
+    "name": "Name",
+    "vatId": "USt-IdNr.",
+    "vatIdLine": "USt-IdNr. {vatId}",
+    "invoiceCount": "Rechnungen",
+    "masterData": "Stammdaten",
+    "readOnly": "Nur Freigeber können die Stammdaten ändern.",
+    "street": "Straße",
+    "postal_code": "Postleitzahl",
+    "city": "Ort",
+    "country_code": "Ländercode",
+    "contact_email": "Kontakt-E-Mail",
+    "phone": "Telefon (für Rückrufe)",
+    "email_domains": "E-Mail-Domains (durch Komma getrennt)",
+    "save": "Speichern",
+    "saving": "Wird gespeichert …",
+    "bankAccounts": "Bekannte IBANs",
+    "bankAccountsHint": "Nur lesbar. Eine neue IBAN gelangt nur über eine Bankänderungsanfrage in die Stammdaten.",
+    "noBankAccounts": "Kein Bankkonto hinterlegt.",
+    "verifiedSince": "geprüft seit {date} ({by})",
+    "unverifiedSince": "ungeprüft, erfasst am {date}",
+    "findings": "Offene Befunde",
+    "noFindings": "Keine offenen Befunde.",
+    "history": "Rechnungen ({count})",
+    "noInvoices": "Noch keine Rechnungen.",
+    "invoiceNumber": "Rechnungsnummer",
+    "issueDate": "Rechnungsdatum",
+    "gross": "Brutto",
+    "status": "Status"
   }
 }

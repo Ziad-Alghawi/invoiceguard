@@ -30,6 +30,7 @@ from invoiceguard_api.review import router as review_router
 from invoiceguard_api.security_events import router as security_events_router
 from invoiceguard_api.services import build_services
 from invoiceguard_api.settings import Settings, get_settings
+from invoiceguard_api.suppliers import router as suppliers_router
 from invoiceguard_api.visualization import Visualizer
 
 logger = logging.getLogger(__name__)
@@ -96,4 +97,5 @@ def create_app(
     app.include_router(security_events_router)
     app.include_router(jobs_router)
     app.include_router(mails_router)
+    app.include_router(suppliers_router)
     return app

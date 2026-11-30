@@ -6,7 +6,8 @@
     "security": "Security events · InvoiceGuard",
     "notFound": "Not found · InvoiceGuard",
     "mails": "Mails · InvoiceGuard",
-    "jobs": "Jobs · InvoiceGuard"
+    "jobs": "Jobs · InvoiceGuard",
+    "suppliers": "Suppliers · InvoiceGuard"
   },
   "Common": {
     "loading": "Loading…",
@@ -58,7 +59,8 @@
     "user": "{name} · {role}",
     "logout": "Log out",
     "mails": "Mails",
-    "jobs": "Jobs"
+    "jobs": "Jobs",
+    "suppliers": "Suppliers"
   },
   "Queue": {
     "title": "Invoice queue",
@@ -272,7 +274,8 @@
     "reasonAndAccounts": "Enter a reason and choose an account for every line.",
     "confirmChecked": "Confirm that you checked the failed checks.",
     "apiStatus": "The API answered {status}.",
-    "notFound": "Not found"
+    "notFound": "Not found",
+    "supplierFields": "Check the entries: email address, phone number, country code and domains."
   },
   "Codes": {
     "invoiceStatus": {
@@ -352,6 +355,9 @@
       },
       "job": {
         "retried": "Job queued again"
+      },
+      "supplier": {
+        "updated": "Master data changed"
       }
     },
     "securityEvent": {
@@ -545,5 +551,38 @@
       "schema": "XML schema",
       "business_rule": "EN 16931 business rule"
     }
+  },
+  "Suppliers": {
+    "title": "Suppliers",
+    "empty": "No suppliers in the master data.",
+    "back": "← All suppliers",
+    "name": "Name",
+    "vatId": "VAT ID",
+    "vatIdLine": "VAT ID {vatId}",
+    "invoiceCount": "Invoices",
+    "masterData": "Master data",
+    "readOnly": "Only approvers can change the master data.",
+    "street": "Street",
+    "postal_code": "Postal code",
+    "city": "City",
+    "country_code": "Country code",
+    "contact_email": "Contact email",
+    "phone": "Phone (for call-backs)",
+    "email_domains": "Email domains (comma-separated)",
+    "save": "Save",
+    "saving": "Saving…",
+    "bankAccounts": "Known IBANs",
+    "bankAccountsHint": "Read-only. A new IBAN enters the master data only through a bank change request.",
+    "noBankAccounts": "No bank account on file.",
+    "verifiedSince": "verified since {date} ({by})",
+    "unverifiedSince": "not verified, recorded {date}",
+    "findings": "Open findings",
+    "noFindings": "No open findings.",
+    "history": "Invoices ({count})",
+    "noInvoices": "No invoices yet.",
+    "invoiceNumber": "Invoice number",
+    "issueDate": "Invoice date",
+    "gross": "Gross",
+    "status": "Status"
   }
 }

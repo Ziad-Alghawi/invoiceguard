@@ -84,6 +84,7 @@ export const AUDIT_ACTIONS = [
   "job.retried",
   "user.created",
   "user.updated",
+  "supplier.updated",
 ] as const;
 
 /** The security log's event types (the API's security.py). */
