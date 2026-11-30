@@ -67,6 +67,7 @@ function panel(
   return renderWithIntl(
     <DecisionPanel
       status={status}
+      paymentBlocked={false}
       failedChecks={status === "ready" ? [] : ["iban"]}
       override={override}
       bookings={BOOKINGS}
@@ -180,6 +181,23 @@ describe("DecisionPanel", () => {
     expect(calls.approve).not.toHaveBeenCalled();
   });
 
+  it("offers only reject while a bank change blocks payment", () => {
+    renderWithIntl(
+      <DecisionPanel
+        status="blocked"
+        paymentBlocked
+        failedChecks={["iban"]}
+        override={NO_REQUEST}
+        bookings={BOOKINGS}
+        actions={actions()}
+      />,
+    );
+
+    expect(screen.getByText(/The bank change blocks approval/)).toBeTruthy();
+    expect(screen.queryByLabelText("Override reason")).toBeNull();
+    expect(screen.getByRole("button", { name: "Reject" })).toBeTruthy();
+  });
+
   it("offers only reject for a failed invoice and nothing after a decision", () => {
     const { rerender } = panel("failed");
     expect(screen.queryByRole("button", { name: /Approve/ })).toBeNull();
@@ -188,6 +206,7 @@ describe("DecisionPanel", () => {
     rerender(
       <DecisionPanel
         status="approved"
+        paymentBlocked={false}
         failedChecks={[]}
         override={NO_REQUEST}
         bookings={BOOKINGS}

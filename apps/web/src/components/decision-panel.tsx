@@ -129,12 +129,15 @@ function AccountFields({ bookings }: { bookings: Bookings }) {
 export function DecisionPanel({
   status,
   failedChecks,
+  paymentBlocked,
   override,
   bookings,
   actions,
 }: {
   status: InvoiceStatus;
   failedChecks: string[];
+  /** A bank change request is open or rejected (ADR-035). */
+  paymentBlocked: boolean;
   override: OverrideRequest;
   bookings: Bookings;
   actions: DecisionActions;
@@ -227,7 +230,8 @@ export function DecisionPanel({
 
   return (
     <div className="flex flex-col gap-4">
-      {canApprove(status) && (
+      {paymentBlocked && <p className="text-sm">{t("bankChangeBlocks")}</p>}
+      {canApprove(status) && !paymentBlocked && (
         <form
           ref={approveForm}
           action={approveAction}
@@ -270,7 +274,7 @@ export function DecisionPanel({
           </dialog>
         </form>
       )}
-      {canRequestOverride(status) && (
+      {canRequestOverride(status) && !paymentBlocked && (
         <form
           action={requestAction}
           aria-label={t("requestForm")}

@@ -42,6 +42,13 @@ export type SupplierDetail = Supplier & {
     status: CheckStatus;
     message: string;
   }[];
+  /** Open bank change requests (ADR-035). */
+  bank_changes: {
+    invoice_id: string;
+    invoice_number: string | null;
+    iban: string;
+    created_at: string;
+  }[];
 };
 
 /** The master data an approver edits, as `PUT /suppliers/{id}` takes it. */

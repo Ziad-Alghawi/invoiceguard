@@ -6,16 +6,20 @@ import { Suspense } from "react";
 
 import {
   approve,
+  confirmBankChange,
   confirmOverride,
   declineOverride,
   reopen,
   investigate,
   reject,
+  rejectBankChange,
   requestOverride,
   rerunInvoice,
+  submitBankChange,
 } from "@/app/actions";
 import { ActionButton } from "@/components/action-button";
 import { AuditHistory } from "@/components/audit-history";
+import { BankChangeBanner } from "@/components/bank-change-banner";
 import { CheckList } from "@/components/check-list";
 import { CreditNoteBadge } from "@/components/credit-note-badge";
 import { DecisionPanel } from "@/components/decision-panel";
@@ -28,6 +32,7 @@ import { InvestigationPanel } from "@/components/investigation-panel";
 import { StatusBadge } from "@/components/status-badge";
 import { StatusReason } from "@/components/status-reason";
 import { apiGet, ApiError } from "@/lib/api";
+import { blocksPayment } from "@/lib/bank-changes";
 import type { Bookings } from "@/lib/bookings";
 import type { Investigation } from "@/lib/investigations";
 import type { Locations } from "@/lib/locations";
@@ -176,6 +181,16 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
               </div>
             )}
           </div>
+          {invoice.bank_changes.map((change) => (
+            <BankChangeBanner
+              key={change.id}
+              change={change}
+              user={user}
+              submit={submitBankChange.bind(null, invoice.id, change.id)}
+              confirm={confirmBankChange.bind(null, invoice.id, change.id)}
+              reject={rejectBankChange.bind(null, invoice.id, change.id)}
+            />
+          ))}
           {invoice.mail && (
             <Section title={t("source")}>
               <MailSource mail={invoice.mail} />
@@ -205,6 +220,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
               <DecisionPanel
                 status={invoice.status}
                 failedChecks={failedChecks}
+                paymentBlocked={blocksPayment(invoice.bank_changes)}
                 override={{
                   requestedBy,
                   blocker: overrideBlocker(user, requestedBy),

@@ -88,7 +88,8 @@
     "dueSortedAsc": "Fällig am ↑",
     "dueSortedDesc": "Fällig am ↓",
     "age": "Alter",
-    "ageDays": "{days, plural, =0 {heute} one {# Tag} other {# Tage}}"
+    "ageDays": "{days, plural, =0 {heute} one {# Tag} other {# Tage}}",
+    "bankChange": "Bankänderung offen"
   },
   "Invoice": {
     "received": "{source} · eingegangen am {date}",
@@ -105,7 +106,7 @@
     "archive": "Archivdatensatz (ZIP)",
     "rerun": "Erneut ausführen",
     "rerunning": "Wird eingereiht…",
-    "rerunHint": "Die KoSIT-Prüfung wurde übersprungen oder die Verarbeitung ist fehlgeschlagen: erneut ausführen, sobald die Ursache behoben ist.",
+    "rerunHint": "Die KoSIT-Prüfung wurde übersprungen, die Verarbeitung ist fehlgeschlagen oder seit den Prüfungen wurde eine Bankänderung bestätigt: erneut ausführen.",
     "source": "Per Mail erhalten"
   },
   "Document": {
@@ -167,7 +168,8 @@
     "rejectReason": "Grund der Ablehnung",
     "reject": "Ablehnen",
     "confirmApprove": "Diese Rechnung freigeben?",
-    "cancel": "Abbrechen"
+    "cancel": "Abbrechen",
+    "bankChangeBlocks": "Wegen der Bankänderung ist keine Freigabe möglich; die Rechnung kann nur abgelehnt werden, solange die Anfrage nicht bestätigt ist."
   },
   "Investigation": {
     "intro": "Der Agent liest ERP und Lieferantenregister (nur lesend) und schlägt eine Erklärung und eine E-Mail vor. Er kann die Rechnung weder freigeben noch ändern.",
@@ -276,7 +278,8 @@
     "confirmChecked": "Bestätigen Sie, dass Sie die fehlgeschlagenen Prüfungen kontrolliert haben.",
     "apiStatus": "Die API antwortete mit {status}.",
     "notFound": "Nicht gefunden",
-    "supplierFields": "Prüfen Sie die Eingaben: E-Mail-Adresse, Telefonnummer, Ländercode und Domains."
+    "supplierFields": "Prüfen Sie die Eingaben: E-Mail-Adresse, Telefonnummer, Ländercode und Domains.",
+    "bankChangeFields": "Geben Sie an, wer angerufen wurde, und eine Notiz."
   },
   "Codes": {
     "invoiceStatus": {
@@ -589,6 +592,30 @@
     "invoiceNumber": "Rechnungsnummer",
     "issueDate": "Rechnungsdatum",
     "gross": "Brutto",
-    "status": "Status"
+    "status": "Status",
+    "openBankChanges": "Offene Bankänderungen"
+  },
+  "BankChange": {
+    "title": "Neue Bankverbindung – Zahlung gesperrt",
+    "rejectedTitle": "Bankänderung abgelehnt – Zahlung gesperrt",
+    "account": "IBAN {iban} ist nicht hinterlegt für",
+    "call": "Rückruf unter {phone} (Nummer aus den Stammdaten, nie von der Rechnung).",
+    "noPhone": "In den Stammdaten steht keine Telefonnummer. Ohne sie kann nicht bestätigt werden.",
+    "requestedBy": "Angefragt von {requester}.",
+    "notRequested": "Noch hat niemand die Änderung angefragt.",
+    "needsApprover": "Ein Freigeber muss die Anfrage bestätigen oder ablehnen.",
+    "fourEyes": "Sie haben die Änderung angefragt; bestätigen muss ein anderer Freigeber (Vier-Augen-Prinzip).",
+    "submit": "Änderung anfragen",
+    "submitting": "Wird angefragt …",
+    "confirm": "Bestätigen",
+    "confirmTitle": "Rückruf dokumentieren",
+    "contactName": "Wer wurde angerufen?",
+    "note": "Notiz zum Anruf",
+    "reject": "Ablehnen",
+    "rejectTitle": "Bankänderung ablehnen",
+    "rejectReason": "Grund der Ablehnung",
+    "cancel": "Abbrechen",
+    "confirmed": "IBAN {iban} bestätigt von {by} am {date}, nach Anruf bei {contact} unter {phone}.",
+    "rejected": "Abgelehnt von {by} am {date}: {note}"
   }
 }

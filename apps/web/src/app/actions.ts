@@ -327,3 +327,64 @@ export async function saveSupplier(
   refresh();
   return { error: null };
 }
+
+/**
+ * Takes on, confirms or rejects a bank change request (ADR-035). The phone number is never
+ * sent: the API takes it from the supplier master data.
+ */
+async function bankChange(
+  invoiceId: string,
+  requestId: string,
+  path: "submit" | "confirm" | "reject",
+  body?: Record<string, string>,
+): Promise<ActionState> {
+  if (!isInvoiceId(invoiceId) || !isInvoiceId(requestId)) {
+    return { error: (await getTranslations("Errors"))("unknownInvoice") };
+  }
+  const response = await apiFetch(
+    `/invoices/${invoiceId}/bank-changes/${requestId}/${path}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: body && JSON.stringify(body),
+    },
+  );
+  if (response.status === 422) {
+    return { error: (await getTranslations("Errors"))("bankChangeFields") };
+  }
+  if (!response.ok) {
+    return { error: await errorMessage(response) };
+  }
+  refresh();
+  return { error: null };
+}
+
+export async function submitBankChange(
+  invoiceId: string,
+  requestId: string,
+): Promise<ActionState> {
+  return bankChange(invoiceId, requestId, "submit");
+}
+
+export async function confirmBankChange(
+  invoiceId: string,
+  requestId: string,
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  return bankChange(invoiceId, requestId, "confirm", {
+    contact_name: text(formData, "contact_name"),
+    note: text(formData, "note"),
+  });
+}
+
+export async function rejectBankChange(
+  invoiceId: string,
+  requestId: string,
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  return bankChange(invoiceId, requestId, "reject", {
+    reason: text(formData, "reason"),
+  });
+}

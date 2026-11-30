@@ -88,7 +88,8 @@
     "dueSortedAsc": "Due date ↑",
     "dueSortedDesc": "Due date ↓",
     "age": "Age",
-    "ageDays": "{days, plural, =0 {today} one {# day} other {# days}}"
+    "ageDays": "{days, plural, =0 {today} one {# day} other {# days}}",
+    "bankChange": "Bank change open"
   },
   "Invoice": {
     "received": "{source} · received {date}",
@@ -105,7 +106,7 @@
     "archive": "Archive record (ZIP)",
     "rerun": "Run again",
     "rerunning": "Queuing…",
-    "rerunHint": "The KoSIT check was skipped or processing failed: run it again once the cause is fixed.",
+    "rerunHint": "The KoSIT check was skipped, processing failed, or a bank change was confirmed since the checks ran: run it again.",
     "source": "Received by mail"
   },
   "Document": {
@@ -167,7 +168,8 @@
     "rejectReason": "Reject reason",
     "reject": "Reject",
     "confirmApprove": "Approve this invoice?",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "bankChangeBlocks": "The bank change blocks approval; until the request is confirmed, the invoice can only be rejected."
   },
   "Investigation": {
     "intro": "The agent reads the ERP and the supplier registry (read only) and proposes an explanation and an email. It cannot approve or change the invoice.",
@@ -276,7 +278,8 @@
     "confirmChecked": "Confirm that you checked the failed checks.",
     "apiStatus": "The API answered {status}.",
     "notFound": "Not found",
-    "supplierFields": "Check the entries: email address, phone number, country code and domains."
+    "supplierFields": "Check the entries: email address, phone number, country code and domains.",
+    "bankChangeFields": "Enter who was called and a note."
   },
   "Codes": {
     "invoiceStatus": {
@@ -589,6 +592,30 @@
     "invoiceNumber": "Invoice number",
     "issueDate": "Invoice date",
     "gross": "Gross",
-    "status": "Status"
+    "status": "Status",
+    "openBankChanges": "Open bank changes"
+  },
+  "BankChange": {
+    "title": "New bank account – payment blocked",
+    "rejectedTitle": "Bank change rejected – payment blocked",
+    "account": "IBAN {iban} is not on file for",
+    "call": "Call back on {phone} (the number from the master data, never one from the invoice).",
+    "noPhone": "The master data has no phone number. Without one, nothing can be confirmed.",
+    "requestedBy": "Requested by {requester}.",
+    "notRequested": "Nobody has requested this change yet.",
+    "needsApprover": "An approver has to confirm or reject the request.",
+    "fourEyes": "You requested this change; a different approver has to confirm it (four eyes).",
+    "submit": "Request change",
+    "submitting": "Requesting…",
+    "confirm": "Confirm",
+    "confirmTitle": "Record the call-back",
+    "contactName": "Who was called?",
+    "note": "Note on the call",
+    "reject": "Reject",
+    "rejectTitle": "Reject bank change",
+    "rejectReason": "Why it is rejected",
+    "cancel": "Cancel",
+    "confirmed": "IBAN {iban} confirmed by {by} on {date}, after calling {contact} on {phone}.",
+    "rejected": "Rejected by {by} on {date}: {note}"
   }
 }

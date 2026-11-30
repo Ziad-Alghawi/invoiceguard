@@ -101,6 +101,23 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
           </ul>
         )}
       </Section>
+      {supplier.bank_changes.length > 0 && (
+        <Section title={t("openBankChanges")}>
+          <ul className="flex flex-col gap-1 text-sm">
+            {supplier.bank_changes.map((change) => (
+              <li key={`${change.invoice_id}-${change.iban}`}>
+                <Link
+                  href={`/invoices/${change.invoice_id}`}
+                  className="font-medium underline underline-offset-4"
+                >
+                  {change.invoice_number ?? change.invoice_id}
+                </Link>{" "}
+                <span className="tabular-nums">{change.iban}</span>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
       <Section title={t("findings")}>
         {supplier.findings.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t("noFindings")}</p>

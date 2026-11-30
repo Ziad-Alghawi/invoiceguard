@@ -44,6 +44,7 @@ function panel(status: InvoiceStatus) {
   renderWithIntl(
     <DecisionPanel
       status={status}
+      paymentBlocked={false}
       failedChecks={status === "ready" ? [] : ["iban"]}
       override={{ requestedBy: null, blocker: null }}
       bookings={{ accounts: [], default_account: "4900", lines: [] }}
