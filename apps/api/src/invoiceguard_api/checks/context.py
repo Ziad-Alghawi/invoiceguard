@@ -14,6 +14,7 @@ from invoiceguard_api.checks.model import (
     Order,
     OrderLine,
     OtherInvoice,
+    PrintedValues,
     Validation,
     VatIdCheck,
     VerifiedIban,
@@ -154,6 +155,7 @@ def load_context(
     confidence_threshold: Decimal = Decimal(1),
     injection: InjectionScan | None = None,
     vat_id_check: VatIdCheck | None = None,
+    printed: PrintedValues | None = None,
 ) -> CheckContext:
     """The context for one invoice; `extraction` only for fields extracted by an LLM."""
     return CheckContext(
@@ -167,4 +169,5 @@ def load_context(
         confidence_threshold=confidence_threshold,
         sender=_sender(session, invoice_id),
         vat_id_check=vat_id_check,
+        printed=printed,
     )

@@ -60,5 +60,6 @@ note for the full amount of an invoice is not reported as its duplicate.
 - A hybrid PDF that prints a value in a form the patterns do not know is blocked wrongly; the eval counts
   blocked clean invoices.
 - The PDF check proves that the XML values are printed somewhere, not that they are printed as the total or
-  as the account to pay. A PDF that prints both the XML's IBAN and a second one passes.
+  as the account to pay. A PDF that prints both the XML's IBAN and a second one passes, and so does
+  a PDF that hides the XML's values in invisible text.
 - Upgrading `factur-x` and the profile files stays one step: the Dockerfile and `pyproject.toml` together.

@@ -124,6 +124,18 @@ class VatIdCheck:
 
 
 @dataclass(frozen=True)
+class PrintedValues:
+    """Which values of a hybrid invoice's XML its PDF prints (ADR-034)."""
+
+    has_text: bool
+    number: bool = False
+    gross_total: bool = False
+    iban: bool = False
+    # Valid IBANs the PDF prints besides the XML's payee IBAN.
+    other_ibans: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
 class CheckContext:
     invoice: ParsedInvoice
     validation: Validation
@@ -139,3 +151,5 @@ class CheckContext:
     sender: MailSender | None = None
     # VIES on the seller's VAT ID; None when VIES is not configured or there is no VAT ID.
     vat_id_check: VatIdCheck | None = None
+    # Set for a PDF with embedded XML only (ADR-034).
+    printed: PrintedValues | None = None
