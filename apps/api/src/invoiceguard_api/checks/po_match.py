@@ -7,7 +7,8 @@ line reference (BT-132) is the planned improvement (README, known limitations).
 
 Severity: charging more than ordered (higher total, price, quantity, or lines not on the order)
 or an order of another supplier → failed. Charging less (partial delivery, lower price) or a
-missing or unknown order reference → warning. A credit note charges nothing: skipped (ADR-034).
+missing or unknown order reference, or a
+unit price that could not be read → warning. A credit note charges nothing: skipped (ADR-034).
 """
 
 from decimal import ROUND_HALF_UP, Decimal
@@ -19,6 +20,7 @@ from invoiceguard_api.parsing import CREDIT_NOTE_TYPE, ParsedInvoice
 
 CHECK_TYPE = "po_match"
 CENT = Decimal("0.01")
+UNREADABLE_PRICE = "unit price not readable"
 
 
 def _order_net(order: Order) -> Decimal:
@@ -69,10 +71,18 @@ def _line_differences(invoice: ParsedInvoice, order: Order) -> list[dict[str, An
             differences.append(
                 _difference(CheckStatus.FAILED, "unit", line_no, ordered.unit_code, line.unit_code)
             )
+        if line.net_price is None:
+            differences.append(
+                _difference(
+                    CheckStatus.WARNING, UNREADABLE_PRICE, line_no, ordered.unit_price, None
+                )
+            )
         for what, ordered_value, invoiced_value, tolerance in (
             ("unit price", ordered.unit_price, line.net_price, TOLERANCE),
             ("quantity", ordered.quantity, line.quantity, Decimal("0")),
         ):
+            if invoiced_value is None:
+                continue
             if invoiced_value - ordered_value > tolerance:
                 severity = CheckStatus.FAILED
             elif ordered_value - invoiced_value > tolerance:
@@ -155,13 +165,18 @@ def check(context: CheckContext) -> CheckResult:
             evidence,
         )
     if differences:
-        what = ", ".join(dict.fromkeys(d["what"] for d in differences))
-        return CheckResult(
-            CHECK_TYPE,
-            CheckStatus.WARNING,
-            f"The invoice charges less than order {reference} (partial delivery?): {what}.",
-            evidence,
-        )
+        less = dict.fromkeys(d["what"] for d in differences if d["what"] != UNREADABLE_PRICE)
+        messages = []
+        if less:
+            messages.append(
+                f"The invoice charges less than order {reference} (partial delivery?): "
+                f"{', '.join(less)}."
+            )
+        if any(d["what"] == UNREADABLE_PRICE for d in differences):
+            messages.append(
+                f"A unit price is not readable, so it was not compared with order {reference}."
+            )
+        return CheckResult(CHECK_TYPE, CheckStatus.WARNING, " ".join(messages), evidence)
     return CheckResult(
         CHECK_TYPE, CheckStatus.PASSED, f"The invoice matches order {reference}.", evidence
     )

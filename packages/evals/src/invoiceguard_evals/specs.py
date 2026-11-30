@@ -419,8 +419,8 @@ def demo_spec(case_id: str, invoice: ParsedInvoice, look: int) -> InvoiceSpec:
     layout, font = DEMO_LOOKS[look % len(DEMO_LOOKS)]
     lines = []
     for line in invoice.lines:
-        if line.vat_rate is None:
-            raise ValueError(f"{case_id}: line {line.line_id} has no VAT rate")
+        if line.vat_rate is None or line.net_price is None:
+            raise ValueError(f"{case_id}: line {line.line_id} has no VAT rate or unit price")
         lines.append(
             Line(line.item_name, line.quantity, line.unit_code, line.net_price, line.vat_rate)
         )

@@ -52,6 +52,25 @@ describe("FieldsTable", () => {
     expect(within(number).getByText("LLM 95 %")).toBeTruthy();
   });
 
+  it("marks a calculated unit price", () => {
+    renderWithIntl(
+      <FieldsTable
+        fields={[
+          field({
+            code: "BT-146",
+            name: "net_price",
+            line_no: 1,
+            value: "100.0000",
+            source: "derived",
+            confidence: "0.950",
+          }),
+        ]}
+      />,
+    );
+
+    expect(screen.getByText("Calculated: line total ÷ quantity")).toBeTruthy();
+  });
+
   it("groups line fields by line and marks XML values", () => {
     renderWithIntl(
       <FieldsTable

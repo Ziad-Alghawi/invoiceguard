@@ -99,7 +99,7 @@ from invoiceguard_api.parsing import (
     invoice_xml,
     read_invoice_xml,
 )
-from invoiceguard_api.parsing.fields import to_field_rows
+from invoiceguard_api.parsing.fields import LINE_TERMS, to_field_rows
 from invoiceguard_api.parsing.payment_terms import skonto_steps
 from invoiceguard_api.security import INJECTION, LOOKALIKE_SENDER, security_event
 from invoiceguard_api.status_reasons import (
@@ -203,6 +203,8 @@ class Reading:
     validation: Validation
     # Set for LLM extraction only: a confidence per field (ADR-010).
     confidences: tuple[FieldConfidence, ...] | None = None
+    # Set with the confidences: lines whose unit price was calculated.
+    derived_prices: tuple[int, ...] = ()
     confidence_threshold: Decimal = Decimal(1)
     # Added to the audit event of the final status (the extraction's model and cost).
     details: dict[str, Any] | None = None
@@ -370,7 +372,9 @@ def _llm_fields(invoice_id: uuid.UUID, extraction: Extraction) -> list[InvoiceFi
                 code=row.code,
                 line_no=row.line_no,
                 value=row.value,
-                source=FieldSource.LLM,
+                source=FieldSource.DERIVED
+                if row.code == LINE_TERMS["net_price"] and row.line_no in extraction.derived_prices
+                else FieldSource.LLM,
                 confidence=field.confidence,
                 evidence=field.evidence,
             )
@@ -414,7 +418,11 @@ def _check_and_finish(
         if vies is None or parsed.seller_vat_id is None
         else check_vat_id(session, vies, parsed.seller_vat_id, datetime.now(UTC))
     )
-    extraction = None if reading.confidences is None else Extraction(parsed, reading.confidences)
+    extraction = (
+        None
+        if reading.confidences is None
+        else Extraction(parsed, reading.confidences, reading.derived_prices)
+    )
     fields = (
         _xml_fields(invoice.id, parsed)
         if extraction is None
@@ -547,6 +555,7 @@ def _extract(
         result.extraction.invoice,
         NO_XML,
         result.extraction.confidences,
+        result.extraction.derived_prices,
         extractor.confidence_threshold,
         {"extraction": summary},
         scan_injection(pdf=pdf),

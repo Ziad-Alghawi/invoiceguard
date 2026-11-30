@@ -135,6 +135,7 @@
     "xml": "XML",
     "llm": "LLM {confidence}",
     "llmLow": "LLM {confidence} – niedrige Konfidenz, PDF prüfen",
+    "derived": "Berechnet: Zeilenbetrag ÷ Menge",
     "snippet": "S. {page}: „{snippet}“",
     "unknownPage": "?",
     "show": "{field} im Dokument zeigen",

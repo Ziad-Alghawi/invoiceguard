@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- A PDF extraction without a unit price no longer fails the whole invoice: the price is calculated from the
+  line total and quantity and marked as derived (migration 0026), or left empty with a `po_match` warning.
+
 ### Added
 - v2.0 phase P4a, payment terms, Skonto and the payment proposal list (ADR-036):
   - Skonto terms read by code from the `#SKONTO#` lines (BT-20, UBL and CII) and CII discount terms, stored per

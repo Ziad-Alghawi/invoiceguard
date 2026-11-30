@@ -135,6 +135,7 @@
     "xml": "XML",
     "llm": "LLM {confidence}",
     "llmLow": "LLM {confidence} – low confidence, check the PDF",
+    "derived": "Calculated: line total ÷ quantity",
     "snippet": "p. {page}: “{snippet}”",
     "unknownPage": "?",
     "show": "Show {field} in the document",
