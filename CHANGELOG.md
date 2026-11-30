@@ -8,6 +8,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- v2.0 phase P3c-1, supplier screen and bank change request (ADR-035):
+  - Suppliers list and detail page (German and English): master data with a new phone number, known IBANs,
+    email domains, invoice history, open findings and open bank change requests. Approvers edit the master
+    data (audited); reviewers only read.
+  - A new IBAN of a known supplier opens a bank change request and is never saved by itself. While it is open
+    or rejected, the invoice cannot be approved or overridden. An approver who is not the requester confirms it
+    after calling the master-data number, or rejects it; both write an audit row and a security event.
+  - Banner on the invoice page, badge in the queue, confirm and reject dialogs.
+  - Changed: a known supplier without any verified account now fails the IBAN check (was a warning), and a
+    changed IBAN can no longer be approved through the four-eyes override alone.
 - v2.0 phase P3b, hybrid invoices and credit notes (ADR-034):
   - ZUGFeRD / Factur-X MINIMUM, BASIC WL, BASIC and EXTENDED are validated with their own XML schema and
     Schematron (Factur-X 1.09.2, pinned in the validator image); the profile is shown, and MINIMUM and BASIC
