@@ -1,6 +1,6 @@
 # Status
 
-**Current milestone:** P3b — ZUGFeRD profiles, PDF-vs-XML check, credit notes (v2.0, ADR-034)
+**Current milestone:** P3c-1 — supplier screen and bank change request (v2.0, ADR-035)
 **Last updated:** 2026-11-30
 
 ## Done
@@ -237,6 +237,8 @@
 - None for R1. Demo hosting and domain settled in ADR-014.
 
 ## Next
+- P3c-1 — Supplier screen and bank change request (v2.0, ADR-035): on `feat/v2-p3c1-supplier-bank-change`.
+  P3c is split: P3c-2 is the fraud set (about 30 cases), at least 15 scan-like PDFs and Gate 3.
 - P3b — ZUGFeRD profiles, PDF-vs-XML check, credit notes (v2.0, ADR-034): done on
   `feat/v2-p3b-zugferd-pdf-xml`, one PR, waiting for review. Commits, one per item:
   - ADR-034 and status.
