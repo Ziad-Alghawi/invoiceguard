@@ -1,6 +1,6 @@
 # Status
 
-**Current milestone:** P3c-1 — supplier screen and bank change request (v2.0, ADR-035)
+**Current milestone:** P3c-2 — holder name check, fraud set, scan set, Gate 3 (v2.0)
 **Last updated:** 2026-11-30
 
 ## Done
@@ -238,7 +238,7 @@
 
 ## Next
 - P3c-1 — Supplier screen and bank change request (v2.0, ADR-035): done on
-  `feat/v2-p3c1-supplier-bank-change`, one PR, waiting for review. P3c is split: P3c-2 is the fraud set (about 30
+  `feat/v2-p3c1-supplier-bank-change`, one PR, merged (#47). P3c is split: P3c-2 is the fraud set (about 30
   cases), at least 15 scan-like PDFs and Gate 3. Commits, one per item:
   - ADR-035 and status.
   - Supplier screen: `GET /suppliers`, `GET` and `PUT /suppliers/{id}` (approvers, audited `supplier.updated`),
