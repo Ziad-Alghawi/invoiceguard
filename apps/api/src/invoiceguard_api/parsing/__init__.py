@@ -6,6 +6,7 @@ Pure functions with no database access. Invoice content is untrusted data throug
 from invoiceguard_api.models import SourceType
 from invoiceguard_api.parsing import cii, ubl
 from invoiceguard_api.parsing.model import (
+    CREDIT_NOTE_TYPE,
     Address,
     Exemption,
     InvalidInvoice,
@@ -26,6 +27,7 @@ ZUGFERD_1_TAG = "{urn:ferd:CrossIndustryDocument:invoice:1p0}CrossIndustryDocume
 MAX_TAG_IN_REASON = 120
 
 __all__ = [
+    "CREDIT_NOTE_TYPE",
     "NOT_AN_INVOICE",
     "Address",
     "Exemption",
@@ -60,10 +62,8 @@ def read_invoice_xml(xml: bytes) -> ParsedInvoice:
     root = parse_xml(xml)
     if root.tag == cii.ROOT_TAG:
         return cii.read(root)
-    if root.tag == ubl.ROOT_TAG:
+    if root.tag in (ubl.ROOT_TAG, ubl.CREDIT_NOTE_TAG):
         return ubl.read(root)
-    if root.tag == ubl.CREDIT_NOTE_TAG:
-        raise UnsupportedFormat("UBL credit notes are not supported yet.")
     if root.tag == ZUGFERD_1_TAG:
         raise UnsupportedFormat(
             "ZUGFeRD 1.0 is not supported (superseded by ZUGFeRD 2 in 2019). "

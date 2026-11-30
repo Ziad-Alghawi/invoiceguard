@@ -17,7 +17,7 @@ class ParseError(Exception):
 
 
 class UnsupportedFormat(ParseError):
-    """Well-formed XML, but not a syntax we read (ZUGFeRD 1.0, UBL credit note, anything else)."""
+    """Well-formed XML, but not a syntax we read (ZUGFeRD 1.0, anything else)."""
 
 
 class InvalidInvoice(ParseError):
@@ -26,6 +26,10 @@ class InvalidInvoice(ParseError):
 
 class NoEmbeddedXml(Exception):
     """A PDF without an e-invoice attachment; it needs LLM extraction instead (ADR-010)."""
+
+
+# UNTDID 1001 (BT-3): a credit note (Gutschrift).
+CREDIT_NOTE_TYPE = "381"
 
 
 class ParsedLine(BaseModel):

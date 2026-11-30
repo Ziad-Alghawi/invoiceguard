@@ -144,10 +144,6 @@ def test_zugferd1_is_unsupported(
     [
         (b'<Order xmlns="urn:example:order"/>', r"root element \{urn:example:order\}Order"),
         (b"<Rechnung/>", "root element Rechnung"),
-        (
-            b'<CreditNote xmlns="urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2"/>',
-            "UBL credit notes are not supported",
-        ),
     ],
 )
 def test_unknown_xml_is_unsupported(xml: bytes, reason: str) -> None:

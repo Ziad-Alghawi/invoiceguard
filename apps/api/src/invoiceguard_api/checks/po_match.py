@@ -7,7 +7,7 @@ line reference (BT-132) is the planned improvement (README, known limitations).
 
 Severity: charging more than ordered (higher total, price, quantity, or lines not on the order)
 or an order of another supplier → failed. Charging less (partial delivery, lower price) or a
-missing or unknown order reference → warning.
+missing or unknown order reference → warning. A credit note charges nothing: skipped (ADR-034).
 """
 
 from decimal import ROUND_HALF_UP, Decimal
@@ -15,7 +15,7 @@ from typing import Any
 
 from invoiceguard_api.checks.model import TOLERANCE, CheckContext, CheckResult, Order
 from invoiceguard_api.models import CheckStatus
-from invoiceguard_api.parsing import ParsedInvoice
+from invoiceguard_api.parsing import CREDIT_NOTE_TYPE, ParsedInvoice
 
 CHECK_TYPE = "po_match"
 CENT = Decimal("0.01")
@@ -86,6 +86,13 @@ def _line_differences(invoice: ParsedInvoice, order: Order) -> list[dict[str, An
 def check(context: CheckContext) -> CheckResult:
     invoice = context.invoice
     reference = invoice.order_reference
+    if invoice.type_code == CREDIT_NOTE_TYPE:
+        return CheckResult(
+            CHECK_TYPE,
+            CheckStatus.SKIPPED,
+            "A credit note charges nothing, so it is not matched to an order.",
+            {} if reference is None else {"order_reference": reference},
+        )
     if reference is None:
         return CheckResult(
             CHECK_TYPE,

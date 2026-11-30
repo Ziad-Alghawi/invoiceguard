@@ -1,8 +1,9 @@
-"""UBL 2.1 Invoice reader (XRechnung UBL). UBL credit notes are not read yet.
+"""UBL 2.1 Invoice and CreditNote reader (XRechnung UBL).
 
 One explicit path per EN 16931 business term (ADR-005).
 """
 
+from dataclasses import dataclass
 from decimal import Decimal
 
 from lxml import etree
@@ -21,6 +22,28 @@ from invoiceguard_api.parsing.values import ValueReader, first_payee_iban, iso_d
 INVOICE_NS = "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
 ROOT_TAG = f"{{{INVOICE_NS}}}Invoice"
 CREDIT_NOTE_TAG = "{urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2}CreditNote"
+
+
+@dataclass(frozen=True)
+class _Document:
+    """The element names in which a CreditNote differs from an Invoice."""
+
+    type_code: str
+    line: str
+    quantity: str
+    due_date: str
+
+
+_INVOICE = _Document(
+    "cbc:InvoiceTypeCode", "cac:InvoiceLine", "cbc:InvoicedQuantity", "cbc:DueDate"
+)
+# A CreditNote has no DueDate of its own; it sits with the payment means.
+_CREDIT_NOTE = _Document(
+    "cbc:CreditNoteTypeCode",
+    "cac:CreditNoteLine",
+    "cbc:CreditedQuantity",
+    "cac:PaymentMeans/cbc:PaymentDueDate",
+)
 
 _read = ValueReader(
     {
@@ -80,7 +103,7 @@ def _address(root: etree._Element, party: str) -> Address | None:
     )
 
 
-def _tax_details(root: etree._Element) -> TaxDetails:
+def _tax_details(root: etree._Element, document: _Document) -> TaxDetails:
     delivery = _read.text(root, "cac:Delivery/cbc:ActualDeliveryDate")
     return TaxDetails(
         seller_address=_address(root, _SELLER),
@@ -92,19 +115,19 @@ def _tax_details(root: etree._Element) -> TaxDetails:
         buyer_legal_id=_read.text(root, f"{_BUYER}/cac:PartyLegalEntity/cbc:CompanyID"),
         delivery_date=None if delivery is None else iso_date(delivery, "BT-72"),
         has_period=bool(
-            _read.nodes(root, _PERIOD) or _read.nodes(root, f"cac:InvoiceLine/{_PERIOD}")
+            _read.nodes(root, _PERIOD) or _read.nodes(root, f"{document.line}/{_PERIOD}")
         ),
         notes=tuple(_read.texts(root, "cbc:Note")),
         exemptions=read_exemptions(root),
     )
 
 
-def _line(node: etree._Element) -> ParsedLine:
+def _line(node: etree._Element, quantity: str) -> ParsedLine:
     return ParsedLine(
         line_id=_read.required_text(node, "cbc:ID", "BT-126"),
         item_name=_read.required_text(node, "cac:Item/cbc:Name", "BT-153"),
-        quantity=_read.required_decimal(node, "cbc:InvoicedQuantity", "BT-129"),
-        unit_code=_read.required_attribute(node, "cbc:InvoicedQuantity", "unitCode", "BT-130"),
+        quantity=_read.required_decimal(node, quantity, "BT-129"),
+        unit_code=_read.required_attribute(node, quantity, "unitCode", "BT-130"),
         net_price=_read.required_decimal(node, "cac:Price/cbc:PriceAmount", "BT-146"),
         net_amount=_read.required_decimal(node, "cbc:LineExtensionAmount", "BT-131"),
         vat_rate=_read.decimal(node, "cac:Item/cac:ClassifiedTaxCategory/cbc:Percent", "BT-152"),
@@ -112,8 +135,9 @@ def _line(node: etree._Element) -> ParsedLine:
 
 
 def read(root: etree._Element) -> ParsedInvoice:
+    document = _CREDIT_NOTE if root.tag == CREDIT_NOTE_TAG else _INVOICE
     currency = _read.required_text(root, "cbc:DocumentCurrencyCode", "BT-5")
-    due_date = _read.text(root, "cbc:DueDate")
+    due_date = _read.text(root, document.due_date)
     # Direct debit (code 59) carries the buyer's account in PaymentMandate, not here (BT-91).
     payee_iban, warnings = first_payee_iban(
         _read.texts(root, "cac:PaymentMeans/cac:PayeeFinancialAccount/cbc:ID")
@@ -122,7 +146,7 @@ def read(root: etree._Element) -> ParsedInvoice:
         syntax="ubl",
         invoice_number=_read.required_text(root, "cbc:ID", "BT-1"),
         issue_date=iso_date(_read.required_text(root, "cbc:IssueDate", "BT-2"), "BT-2"),
-        type_code=_read.required_text(root, "cbc:InvoiceTypeCode", "BT-3"),
+        type_code=_read.required_text(root, document.type_code, "BT-3"),
         currency=currency,
         due_date=None if due_date is None else iso_date(due_date, "BT-9"),
         seller_name=_read.required_text(root, f"{_SELLER}/{_NAME}", "BT-27"),
@@ -138,12 +162,12 @@ def read(root: etree._Element) -> ParsedInvoice:
         tax_total=_tax_total(root, currency),
         gross_total=_read.required_decimal(root, f"{_TOTALS}/cbc:TaxInclusiveAmount", "BT-112"),
         amount_due=_read.required_decimal(root, f"{_TOTALS}/cbc:PayableAmount", "BT-115"),
-        lines=tuple(_line(line) for line in _read.nodes(root, "cac:InvoiceLine")),
+        lines=tuple(_line(line, document.quantity) for line in _read.nodes(root, document.line)),
         # Only the TaxTotal in the invoice currency has the breakdown (BG-23).
         vat_breakdown=tuple(
             _vat_breakdown(group) for group in _read.nodes(root, "cac:TaxTotal/cac:TaxSubtotal")
         ),
         warnings=warnings,
-        tax=_tax_details(root),
+        tax=_tax_details(root, document),
         profile=detect_profile(_read.text(root, "cbc:CustomizationID")),
     )

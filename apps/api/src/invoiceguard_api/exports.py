@@ -34,6 +34,7 @@ from invoiceguard_api.models import (
     User,
 )
 from invoiceguard_api.models import Booking as ChosenAccount
+from invoiceguard_api.parsing import CREDIT_NOTE_TYPE
 from invoiceguard_api.settings import Settings
 
 router = APIRouter(prefix="/exports/datev", tags=["exports"], dependencies=[Depends(current_user)])
@@ -57,8 +58,6 @@ DOCUMENT_CODES = (
     TAX_TOTAL,
 )
 LINE_CODES = (LINE_ID, LINE_NET, LINE_VAT_RATE)
-# UNTDID 1001 code 381: credit note.
-CREDIT_NOTE_TYPE = "381"
 MEDIA_TYPE = "text/csv; charset=windows-1252"
 
 

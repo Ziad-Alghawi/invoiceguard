@@ -369,6 +369,7 @@ def other(
         issue_date=issue_date,
         gross_total=Decimal(gross),
         status="ready",
+        type_code="380",
     )
 
 

@@ -525,3 +525,21 @@ def test_without_chosen_accounts_the_invoice_keeps_one_row(
     assert (body["without_tax_key"], body["without_account_split"]) == (1, 0)
     [row] = booking_rows(csv)
     assert (row[0], row[7], row[8]) == ("212,16", "4900", '""')
+
+
+def test_an_uploaded_ubl_credit_note_is_booked_the_other_way(
+    client: TestClient, finished: FinishedInvoice, samples: dict[str, bytes], seeded: None
+) -> None:
+    upload = client.post(
+        "/invoices", files={"file": ("g.xml", samples["ubl_credit_note"], "text/xml")}
+    )
+    invoice_id = finished(upload.headers["location"])["id"]
+    assert client.post(f"/invoices/{invoice_id}/approve", json={}).status_code == 200
+
+    [item] = client.get("/invoices").json()
+    _, csv = export(client)
+
+    assert (item["type_code"], item["gross_total"]) == ("381", "5137.23")
+    [row] = booking_rows(csv)
+    # "S" debits the supplier: the payable goes down. An invoice is "H".
+    assert row[:2] == ["5137,23", '"S"']

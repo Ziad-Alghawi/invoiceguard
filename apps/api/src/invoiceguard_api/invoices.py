@@ -97,11 +97,13 @@ class InvoiceOut(BaseModel):
 class QueueItemOut(InvoiceOut):
     """An invoice in the queue, with the terms a reviewer sorts and picks by (P1)."""
 
-    # BT-27, BT-112, BT-5 and BT-9 as stored; null until read, or when the invoice has none.
+    # BT-27, BT-112, BT-5, BT-9 and BT-3 as stored; null until read, or when the invoice has none.
     supplier: str | None
     gross_total: Decimal | None
     currency: str | None
     due_date: date | None
+    # "381" is a credit note (ADR-034).
+    type_code: str | None
 
 
 QueueSort = Literal["received", "due_date", "-due_date"]
@@ -505,13 +507,14 @@ def list_invoices(
     first; invoices without a due date come last either way. The `X-Total-Count` header holds
     the number of matching invoices, for paging.
     """
-    supplier, gross, currency, due = (
+    supplier, gross, currency, due, type_code = (
         _document_term(code).label(name)
         for code, name in (
             ("BT-27", "supplier"),
             ("BT-112", "gross_total"),
             ("BT-5", "currency"),
             ("BT-9", "due_date"),
+            ("BT-3", "type_code"),
         )
     )
     query = select(Invoice)
@@ -526,7 +529,7 @@ def list_invoices(
         "-due_date": [due.desc().nulls_last(), Invoice.created_at.desc()],
     }[sort]
     rows = session.execute(
-        query.add_columns(supplier, gross, currency, due)
+        query.add_columns(supplier, gross, currency, due, type_code)
         .order_by(*order, Invoice.id.desc())
         .limit(limit)
         .offset(offset)
@@ -539,9 +542,10 @@ def list_invoices(
                 "gross_total": _decimal(gross_total),
                 "currency": currency_code,
                 "due_date": _date(due_date),
+                "type_code": type_code_value,
             }
         )
-        for invoice, supplier_name, gross_total, currency_code, due_date in rows
+        for invoice, supplier_name, gross_total, currency_code, due_date, type_code_value in rows
     ]
 
 

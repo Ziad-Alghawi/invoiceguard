@@ -83,6 +83,7 @@ class OtherInvoice:
     issue_date: date
     gross_total: Decimal
     status: str
+    type_code: str
 
 
 @dataclass(frozen=True)
