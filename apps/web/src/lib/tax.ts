@@ -23,8 +23,20 @@ export const TAX_ITEMS = [
   "reverse_charge_vat",
   "schema",
   "business_rule",
+  "profile",
 ] as const;
 export type TaxItem = (typeof TAX_ITEMS)[number];
+
+/** The `Profile` values of the API (`parsing/profile.py`). */
+export const PROFILES = [
+  "minimum",
+  "basic_wl",
+  "basic",
+  "en16931",
+  "extended",
+  "xrechnung",
+] as const;
+export type Profile = (typeof PROFILES)[number];
 
 export type TaxFinding = {
   item: string;
@@ -36,6 +48,8 @@ export type TaxFinding = {
 
 export type TaxEvidence = {
   smallAmount: boolean;
+  /** The guideline ID's profile (ADR-034); null when unknown or not from XML. */
+  profile: Profile | null;
   findings: TaxFinding[];
   notReadable: string[];
 };
@@ -46,6 +60,10 @@ function isErrorClass(value: unknown): value is ErrorClass {
 
 export function isTaxItem(value: string): value is TaxItem {
   return (TAX_ITEMS as readonly string[]).includes(value);
+}
+
+function profile(value: unknown): Profile | null {
+  return PROFILES.find((known) => known === value) ?? null;
 }
 
 function strings(value: unknown): string[] {
@@ -82,6 +100,7 @@ export function taxEvidence(evidence: Record<string, unknown>): TaxEvidence {
     : [];
   return {
     smallAmount: evidence.regime === "small_amount",
+    profile: profile(evidence.profile),
     findings,
     notReadable: strings(evidence.not_readable),
   };

@@ -17,6 +17,7 @@ import {
 import { ActionButton } from "@/components/action-button";
 import { AuditHistory } from "@/components/audit-history";
 import { CheckList } from "@/components/check-list";
+import { CreditNoteBadge } from "@/components/credit-note-badge";
 import { DecisionPanel } from "@/components/decision-panel";
 import { FieldsTable } from "@/components/fields-table";
 import { InvoiceDocument } from "@/components/invoice-document";
@@ -118,6 +119,11 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
                 {invoice.original_filename}
               </h1>
               <StatusBadge status={invoice.status} />
+              <CreditNoteBadge
+                typeCode={
+                  invoice.fields.find((field) => field.code === "BT-3")?.value
+                }
+              />
             </div>
             {statusReason && (
               <p className="text-sm">

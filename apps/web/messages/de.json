@@ -297,6 +297,7 @@
       "iban": "IBAN",
       "kosit": "KoSIT-Validierung",
       "low_confidence": "Niedrige Konfidenz",
+      "pdf_xml": "PDF passt zum XML",
       "po_match": "Bestellabgleich",
       "prompt_injection": "Prompt-Injection",
       "sender_authentication": "Absender-Authentifizierung (SPF, DKIM, DMARC)",
@@ -491,7 +492,32 @@
     "retry": "Erneut ausführen",
     "retrying": "Wird eingereiht…"
   },
+  "CreditNote": {
+    "label": "Gutschrift"
+  },
+  "PdfXml": {
+    "notCheckable": "Nicht prüfbar: Das PDF hat keine Textebene. Vergleichen Sie die Seite selbst mit dem XML.",
+    "match": "Das PDF zeigt dasselbe wie das XML: {terms}.",
+    "mismatch": "PDF und XML weichen ab. Das XML ist rechtlich führend; eine Abweichung ist ein Betrugssignal. Nicht zahlen, bevor Sie beim Lieferanten nachgefragt haben.",
+    "xml": "XML (rechtlich führend): {value}",
+    "pdf": "Im PDF steht: {value}",
+    "notPrinted": "Das PDF zeigt diesen Wert nicht.",
+    "term": {
+      "BT-1": "Rechnungsnummer",
+      "BT-112": "Bruttobetrag",
+      "BT-84": "IBAN des Empfängers"
+    }
+  },
   "TaxFindings": {
+    "profile": "E-Rechnungs-Profil: {name}",
+    "profileName": {
+      "minimum": "ZUGFeRD MINIMUM",
+      "basic_wl": "ZUGFeRD BASIC WL",
+      "basic": "ZUGFeRD BASIC",
+      "en16931": "EN 16931",
+      "extended": "ZUGFeRD EXTENDED",
+      "xrechnung": "XRechnung"
+    },
     "smallAmount": "Kleinbetragsrechnung bis 250 € (§33 UStDV): weniger Pflichtangaben.",
     "notReadable": "Aus einem PDF nicht lesbar und daher nicht geprüft: {items}.",
     "class": {
@@ -505,6 +531,7 @@
       "content": "Kein Vorsteuerabzug aus dieser Rechnung, bis der Lieferant eine berichtigte Rechnung schickt. Die Freigabe ist gesperrt."
     },
     "item": {
+      "profile": "E-Rechnungs-Profil",
       "parties": "Name und Anschrift",
       "tax_id": "Steuernummer oder USt-IdNr.",
       "invoice_number": "Rechnungsnummer",

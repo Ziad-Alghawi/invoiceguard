@@ -51,6 +51,7 @@ export const CHECK_TYPES = [
   "iban",
   "kosit",
   "low_confidence",
+  "pdf_xml",
   "po_match",
   "prompt_injection",
   "sender_authentication",

@@ -297,6 +297,7 @@
       "iban": "IBAN",
       "kosit": "KoSIT validation",
       "low_confidence": "Low confidence",
+      "pdf_xml": "PDF matches XML",
       "po_match": "Purchase order match",
       "prompt_injection": "Prompt injection",
       "sender_authentication": "Sender authentication (SPF, DKIM, DMARC)",
@@ -491,7 +492,32 @@
     "retry": "Run again",
     "retrying": "Queuing…"
   },
+  "CreditNote": {
+    "label": "Credit note"
+  },
+  "PdfXml": {
+    "notCheckable": "Not checkable: the PDF has no text layer. Compare the printed page with the XML by eye.",
+    "match": "The PDF prints the same as the XML: {terms}.",
+    "mismatch": "The PDF and the XML differ. The XML is legally leading; a difference is a fraud signal. Do not pay before you have asked the supplier.",
+    "xml": "XML (legally leading): {value}",
+    "pdf": "The PDF prints: {value}",
+    "notPrinted": "The PDF does not print this value.",
+    "term": {
+      "BT-1": "Invoice number",
+      "BT-112": "Gross total",
+      "BT-84": "Payee IBAN"
+    }
+  },
   "TaxFindings": {
+    "profile": "E-invoice profile: {name}",
+    "profileName": {
+      "minimum": "ZUGFeRD MINIMUM",
+      "basic_wl": "ZUGFeRD BASIC WL",
+      "basic": "ZUGFeRD BASIC",
+      "en16931": "EN 16931",
+      "extended": "ZUGFeRD EXTENDED",
+      "xrechnung": "XRechnung"
+    },
     "smallAmount": "Small-amount invoice up to €250 (§33 UStDV): fewer required details.",
     "notReadable": "Not readable from a PDF, so not checked: {items}.",
     "class": {
@@ -505,6 +531,7 @@
       "content": "No input VAT deduction from this invoice until the supplier sends a corrected invoice. Approval is blocked."
     },
     "item": {
+      "profile": "E-invoice profile",
       "parties": "Name and address",
       "tax_id": "Tax number or VAT ID",
       "invoice_number": "Invoice number",
