@@ -39,6 +39,7 @@ TABLES = {
     "payment_lists",
     "approval_rules",
     "deputies",
+    "skonto_reminders",
 }
 
 

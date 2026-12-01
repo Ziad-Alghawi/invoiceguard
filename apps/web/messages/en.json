@@ -357,6 +357,7 @@
         "reopened": "Reopened",
         "rerun": "Run again",
         "rerun_requested": "Run again requested",
+        "skonto_reminded": "Skonto reminder sent",
         "status_changed": "Status changed",
         "bank_change_requested": "Bank change requested",
         "bank_change_confirmed": "Bank change confirmed",
@@ -440,7 +441,8 @@
       "embed": "Booking vectors",
       "investigate": "Exception agent",
       "rerun": "Run again",
-      "sort_mail": "Mail sorting"
+      "sort_mail": "Mail sorting",
+      "skonto_reminder": "Skonto reminder"
     }
   },
   "Shortcuts": {

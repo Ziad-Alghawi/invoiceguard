@@ -525,6 +525,19 @@ class Deputy(Base):
     )
 
 
+class SkontoReminder(Base):
+    """A reminder mail that was sent (ADR-038): one per invoice and discount deadline."""
+
+    __tablename__ = "skonto_reminders"
+
+    invoice_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("invoices.id", ondelete="CASCADE"), primary_key=True
+    )
+    deadline: Mapped[date] = mapped_column(Date, primary_key=True)
+    recipient: Mapped[str] = mapped_column(String(255))
+    sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class AuditEvent(Base):
     """Append-only log of who did what to which entity.
 
@@ -842,6 +855,8 @@ class JobKind(enum.StrEnum):
     RERUN = "rerun"
     # The model call that sorts a mail the rules cannot place (ADR-031).
     SORT_MAIL = "sort_mail"
+    # The day's Skonto reminder mails (ADR-038).
+    SKONTO_REMINDER = "skonto_reminder"
 
 
 class JobStatus(enum.StrEnum):

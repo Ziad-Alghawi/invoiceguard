@@ -87,6 +87,7 @@ export const AUDIT_ACTIONS = [
   "invoice.reopened",
   "invoice.rerun",
   "invoice.rerun_requested",
+  "invoice.skonto_reminded",
   "invoice.status_changed",
   "job.retried",
   "user.created",

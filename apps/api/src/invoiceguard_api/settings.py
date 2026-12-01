@@ -9,6 +9,7 @@ from pydantic import AnyHttpUrl, Field, PostgresDsn, SecretStr, UrlConstraints, 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from invoiceguard_api.llm import ReasoningEffort
+from invoiceguard_api.mailer import SmtpSecurity
 
 Environment = Literal["dev", "test", "prod"]
 LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR"]
@@ -126,6 +127,19 @@ class Settings(BaseSettings):
     # "Send sample mail" (ADR-031): packaged sample mails go through the same inbox code. On
     # the demo, which runs no mail server.
     mail_samples: bool = False
+    # Outgoing mail to the app's own users (ADR-038): the daily Skonto reminder. Unset host:
+    # nothing is sent. "none" is for the local test mail server and is refused in prod.
+    smtp_host: str | None = None
+    smtp_port: int = Field(default=587, ge=1, le=65535)
+    smtp_security: SmtpSecurity = "starttls"
+    smtp_user: str | None = None
+    smtp_password: SecretStr | None = None
+    smtp_timeout_seconds: float = Field(default=30.0, gt=0)
+    mail_from: str | None = None
+    # The web app's address, for the link in a reminder; unset: no link.
+    web_url: AnyHttpUrl | None = None
+    # A discount that ends within this many days is worth a reminder.
+    skonto_reminder_days: int = Field(default=3, ge=0, le=60)
     # Login sessions (ADR-011): fixed lifetime, then log in again.
     session_ttl_minutes: int = Field(default=8 * 60, gt=0)
     # This many failed logins in a row lock the account for `login_lockout_minutes`.
@@ -173,6 +187,18 @@ class Settings(BaseSettings):
             raise ValueError("INVOICEGUARD_IMAP_HOST needs INVOICEGUARD_IMAP_USER and _PASSWORD.")
         if self.imap_security == "none" and self.env == "prod":
             raise ValueError("INVOICEGUARD_IMAP_SECURITY=none sends the password in clear text.")
+        return self
+
+    @model_validator(mode="after")
+    def _smtp_complete(self) -> "Settings":
+        if self.smtp_host is None:
+            return self
+        if self.mail_from is None:
+            raise ValueError("INVOICEGUARD_SMTP_HOST needs INVOICEGUARD_MAIL_FROM.")
+        if (self.smtp_user is None) != (self.smtp_password is None):
+            raise ValueError("Set INVOICEGUARD_SMTP_USER and _PASSWORD together, or neither.")
+        if self.smtp_security == "none" and self.env == "prod":
+            raise ValueError("INVOICEGUARD_SMTP_SECURITY=none sends mail in clear text.")
         return self
 
     @property

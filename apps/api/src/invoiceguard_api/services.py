@@ -20,6 +20,7 @@ from invoiceguard_api.extraction import PdfExtractor
 from invoiceguard_api.inbox.sorting import MailSorter
 from invoiceguard_api.jobs import QueueSettings, enqueue
 from invoiceguard_api.llm import Embedder, LLMClient
+from invoiceguard_api.mailer import Mailer, SmtpMailer
 from invoiceguard_api.metrics_rows import count_committed_rows
 from invoiceguard_api.models import Invoice, InvoiceStatus, JobKind
 from invoiceguard_api.processing import Services
@@ -105,6 +106,23 @@ def make_agent(
     )
 
 
+def make_mailer(settings: Settings) -> Mailer | None:
+    """The SMTP mailer, or None without a server: no reminders are sent (ADR-038)."""
+    if settings.smtp_host is None or settings.mail_from is None:
+        return None
+    login = None
+    if settings.smtp_user is not None and settings.smtp_password is not None:
+        login = (settings.smtp_user, settings.smtp_password.get_secret_value())
+    return SmtpMailer(
+        settings.smtp_host,
+        settings.smtp_port,
+        settings.smtp_security,
+        settings.mail_from,
+        login,
+        settings.smtp_timeout_seconds,
+    )
+
+
 @dataclass(frozen=True)
 class AppServices:
     settings: Settings
@@ -119,6 +137,8 @@ class AppServices:
     mail_sorter: MailSorter | None
     # The seller's VAT ID at VIES (ADR-033); None without INVOICEGUARD_VIES_URL.
     vies: ViesClient | None = None
+    # Sends the Skonto reminders (ADR-038); None without INVOICEGUARD_SMTP_HOST.
+    mailer: Mailer | None = None
 
     @property
     def processing(self) -> Services:
@@ -167,6 +187,7 @@ def build_services(
             settings.mail_sorting_model or settings.extraction_model,
             settings.mail_sorting_reasoning_effort,
         ),
+        mailer=make_mailer(settings),
         vies=None
         if settings.vies_url is None
         else ViesClient(

@@ -357,6 +357,7 @@
         "reopened": "Wieder geöffnet",
         "rerun": "Erneut ausgeführt",
         "rerun_requested": "Erneute Ausführung angefordert",
+        "skonto_reminded": "Skonto-Erinnerung gesendet",
         "status_changed": "Status geändert",
         "bank_change_requested": "Bankänderung angefragt",
         "bank_change_confirmed": "Bankänderung bestätigt",
@@ -440,7 +441,8 @@
       "embed": "Buchungsvektoren",
       "investigate": "Ausnahme-Agent",
       "rerun": "Erneut ausführen",
-      "sort_mail": "Mail-Einsortierung"
+      "sort_mail": "Mail-Einsortierung",
+      "skonto_reminder": "Skonto-Erinnerung"
     }
   },
   "Shortcuts": {
