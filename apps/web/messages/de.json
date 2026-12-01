@@ -556,7 +556,7 @@
       "content": "Inhaltlicher Fehler"
     },
     "effect": {
-      "format": "Keine gültige E-Rechnung. In der Übergangszeit (bis Ende 2026, für kleine Lieferanten 2027) gilt sie als sonstige Rechnung: Vorsteuerabzug möglich, wenn alle Pflichtangaben vorhanden sind; danach eine korrigierte E-Rechnung anfordern.",
+      "format": "Keine gültige E-Rechnung, nur eine sonstige Rechnung. Bis Ende 2026 (kleine Lieferanten: 2027) und bis 250 € immer: Vorsteuerabzug möglich, wenn alle Pflichtangaben vorhanden sind. Besteht E-Rechnungspflicht, ist er dem Grunde nach ausgeschlossen, bis eine E-Rechnung als Berichtigung vorliegt.",
       "business_rule": "Der Vorsteuerabzug ist nicht betroffen. Den Lieferanten bitten, den Fehler künftig zu beheben.",
       "content": "Kein Vorsteuerabzug aus dieser Rechnung, bis der Lieferant eine berichtigte Rechnung schickt. Die Freigabe ist gesperrt."
     },

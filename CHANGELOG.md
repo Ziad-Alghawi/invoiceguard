@@ -12,6 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (GHSA-g3hv-75wg-m249, moderate), the latter through typescript-eslint 8.73.0 and shadcn 4.23.1.
 
 ### Fixed
+- Tax-rule check against the BMF letter of 15 October 2025 (ADR-033): KoSIT rules for a required detail are
+  content errors, no longer also listed as "input VAT is not affected"; the format-error effect names the
+  EUR 250 case and the lost deduction where an e-invoice is required.
 - The validator image build retries the XRechnung configuration download, still accepts only the pinned SHA-256,
   and prints the received size and hash on a mismatch (ADR-009). CI runners had twice received wrong bytes.
 

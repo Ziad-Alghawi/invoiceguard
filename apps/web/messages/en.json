@@ -556,7 +556,7 @@
       "content": "Content error"
     },
     "effect": {
-      "format": "Not a valid e-invoice. During the transition (to the end of 2026, 2027 for small suppliers) it counts as another invoice: input VAT is deductible if every required detail is there; after that, ask for a corrected e-invoice.",
+      "format": "Not a valid e-invoice, only another invoice. Until the end of 2026 (small suppliers: 2027), and always up to €250: input VAT is deductible if every required detail is there. Where an e-invoice is required, there is in principle no deduction until one arrives as a correction.",
       "business_rule": "Input VAT is not affected. Ask the supplier to fix it for next time.",
       "content": "No input VAT deduction from this invoice until the supplier sends a corrected invoice. Approval is blocked."
     },
