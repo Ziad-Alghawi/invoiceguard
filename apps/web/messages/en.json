@@ -642,7 +642,9 @@
     "skontoAmount": "Discount",
     "dueDate": "Due date",
     "discount": "{amount} ({percent} %)",
-    "empty": "No approved invoice is waiting to be paid."
+    "empty": "No approved invoice is waiting to be paid.",
+    "waiting": "Waiting for approval",
+    "waitingIntro": "Their discount runs while nobody has approved them."
   },
   "PaymentList": {
     "button": "Create payment list (CSV)",

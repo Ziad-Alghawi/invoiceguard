@@ -642,7 +642,9 @@
     "skontoAmount": "Skonto",
     "dueDate": "Fällig am",
     "discount": "{amount} ({percent} %)",
-    "empty": "Keine freigegebene Rechnung wartet auf Zahlung."
+    "empty": "Keine freigegebene Rechnung wartet auf Zahlung.",
+    "waiting": "Wartet auf Freigabe",
+    "waitingIntro": "Ihr Skonto läuft, solange niemand sie freigegeben hat."
   },
   "PaymentList": {
     "button": "Zahlungsvorschlag erstellen (CSV)",

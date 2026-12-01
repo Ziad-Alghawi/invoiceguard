@@ -26,6 +26,8 @@ export type DueList = {
   /** Open discounts on euro invoices: lost if they are paid late. */
   at_stake_eur: string;
   invoices: DueInvoice[];
+  /** Not approved yet, with an open discount. */
+  waiting: DueInvoice[];
 };
 
 /** Why an open invoice is not on a payment list (payment_list.py). */

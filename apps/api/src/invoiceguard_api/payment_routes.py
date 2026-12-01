@@ -55,6 +55,8 @@ class DueOut(BaseModel):
     # Open discounts on euro invoices: lost if they are paid late.
     at_stake_eur: Decimal
     invoices: list[DueInvoiceOut]
+    # Not approved yet, with an open discount; not part of `at_stake_eur`.
+    waiting: list[DueInvoiceOut]
 
 
 def _order(sort: DueSort, invoice: payments.OpenInvoice) -> tuple[date, date, str]:
@@ -65,28 +67,33 @@ def _order(sort: DueSort, invoice: payments.OpenInvoice) -> tuple[date, date, st
     return first, second, invoice.number
 
 
+def _due_out(invoice: payments.OpenInvoice) -> DueInvoiceOut:
+    discount = invoice.discount
+    return DueInvoiceOut(
+        id=invoice.id,
+        supplier=invoice.supplier,
+        invoice_number=invoice.number,
+        currency=invoice.currency,
+        amount_due=invoice.amount_due,
+        due_date=invoice.due_date,
+        skonto_date=discount.until if discount else None,
+        skonto_percent=discount.percent if discount else None,
+        skonto_amount=discount.amount if discount else None,
+    )
+
+
 @router.get("/due")
 def due_invoices(session: DbSession, sort: DueSort = "skonto") -> DueOut:
-    """Open approved invoices, the soonest discount or due date first."""
+    """Open approved invoices, the soonest discount or due date first, and those still waiting
+    for approval while their discount is open."""
     day = payments.today()
     invoices = sorted(payments.open_invoices(session, day), key=lambda i: _order(sort, i))
+    waiting = sorted(payments.waiting_invoices(session, day), key=lambda i: _order("skonto", i))
     return DueOut(
         today=day,
         at_stake_eur=payments.at_stake_eur(invoices),
-        invoices=[
-            DueInvoiceOut(
-                id=i.id,
-                supplier=i.supplier,
-                invoice_number=i.number,
-                currency=i.currency,
-                amount_due=i.amount_due,
-                due_date=i.due_date,
-                skonto_date=i.discount.until if i.discount else None,
-                skonto_percent=i.discount.percent if i.discount else None,
-                skonto_amount=i.discount.amount if i.discount else None,
-            )
-            for i in invoices
-        ],
+        invoices=[_due_out(invoice) for invoice in invoices],
+        waiting=[_due_out(invoice) for invoice in waiting],
     )
 
 

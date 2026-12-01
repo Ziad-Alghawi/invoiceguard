@@ -34,6 +34,7 @@ const LIST: DueList = {
       skonto_amount: null,
     },
   ],
+  waiting: [],
 };
 
 describe("DueTable", () => {
@@ -76,5 +77,15 @@ describe("DueTable", () => {
 
   it("accepts only known sort orders", () => {
     expect([isDueSort("due"), isDueSort("amount")]).toEqual([true, false]);
+  });
+});
+
+describe("DueTable waiting list", () => {
+  it("lists the discounts that run while the invoice waits for approval", () => {
+    const waiting = [{ ...LIST.invoices[0], id: "w1", invoice_number: "W-9" }];
+    renderWithIntl(<DueTable list={{ ...LIST, waiting }} sort="skonto" />);
+
+    const table = screen.getByRole("table", { name: "Waiting for approval" });
+    expect(within(table).getByRole("link", { name: "W-9" })).toBeTruthy();
   });
 });

@@ -16,9 +16,10 @@ URL.
 import logging
 import sys
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime, timedelta
 from importlib.resources import files
 from pathlib import Path
+from string import Template
 
 from sqlalchemy import delete, func, select, text
 from sqlalchemy.orm import Session, sessionmaker
@@ -45,6 +46,7 @@ from invoiceguard_api.models import (
     PaymentList,
     SupplierBankAccount,
 )
+from invoiceguard_api.payments import today
 from invoiceguard_api.processing import delete_threads, process_invoice
 from invoiceguard_api.rulebook import chunks as rulebook_chunks
 from invoiceguard_api.rulebook import index as rulebook_index
@@ -57,12 +59,29 @@ logger = logging.getLogger(__name__)
 
 DEMO_ACTOR = "demo-reset"
 SAMPLES = files("invoiceguard_api") / "demo_invoices"
+# A sample whose dates are set at each reset, so its Skonto is about to end. Not one of the
+# fixed samples: the evals and their recordings use those.
+SKONTO_SAMPLE = "07_it_service_skonto.xml"
+# Issued this long ago, with 10 days of Skonto: 3 days are left, within the reminder's window.
+SKONTO_ISSUED_DAYS_AGO = 7
 
 
 def sample_invoices() -> list[tuple[str, bytes]]:
     """The demo sample files (name, content), in the order they are loaded."""
     samples = [entry for entry in SAMPLES.iterdir() if entry.name.endswith((".xml", ".pdf"))]
     return [(entry.name, entry.read_bytes()) for entry in sorted(samples, key=lambda e: e.name)]
+
+
+def skonto_sample(day: date) -> tuple[str, bytes]:
+    """The Skonto sample (name, content) as of `day`."""
+    issued = day - timedelta(days=SKONTO_ISSUED_DAYS_AGO)
+    template = Template((SAMPLES / f"{SKONTO_SAMPLE}.template").read_text(encoding="utf-8"))
+    content = template.substitute(
+        issue_date=issued.isoformat(),
+        delivery_date=(issued - timedelta(days=2)).isoformat(),
+        due_date=(issued + timedelta(days=30)).isoformat(),
+    )
+    return SKONTO_SAMPLE, content.encode("utf-8")
 
 
 def _clear(
@@ -135,7 +154,7 @@ def reset_demo(
         invoices, exports = _clear(session_factory, session, storage, embedding_model, rulebook_dir)
         logger.info("Deleted %d invoices and %d DATEV exports", invoices, exports)
         ids = []
-        for name, content in sample_invoices():
+        for name, content in [*sample_invoices(), skonto_sample(today())]:
             source_type = source_type_for(name, content)
             if source_type is None:
                 raise ValueError(f"Demo sample {name} is not an XML or PDF invoice")
