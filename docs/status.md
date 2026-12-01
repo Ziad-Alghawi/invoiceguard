@@ -1,6 +1,6 @@
 # Status
 
-**Current milestone:** P4c — learned supplier rules, PO line matching, Gate 4 (v2.0, ADR-039)
+**Current milestone:** P5a — agent facts eval, tax error classes checked against the BMF letter (PLAN v2.0, P5)
 **Last updated:** 2026-12-01
 
 ## Done
