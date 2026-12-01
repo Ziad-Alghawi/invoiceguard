@@ -581,6 +581,25 @@ The scan files were recorded once, live, for $0.079 (16 calls).
 | pdf_holder_same | - | passed | yes |
 | pdf_holder_other | - | warning | yes |
 
+## Purchase-order lines (P4c, ADR-039)
+
+12 generated XML invoices against the seed orders, through the upload path, by code. A case is right when the check's status and every row of the line table are as expected: 12 of 12 right, 0 false differences, 6 cases without any difference (also reordered, split and reworded lines). A mechanism test: real orders and wording vary more.
+
+| Case | Status | Differences (invoice line→order line) | Right |
+| --- | --- | --- | --- |
+| clean | passed | all matched | yes |
+| clean_it | passed | all matched | yes |
+| clean_cii | passed | all matched | yes |
+| reordered | passed | all matched | yes |
+| split | passed | all matched | yes |
+| reworded | passed | all matched | yes |
+| price_higher | failed | 1→1 price | yes |
+| price_higher_cii | failed | 1→1 price | yes |
+| quantity_more | failed | 1→1 quantity | yes |
+| quantity_less | warning | 1→1 quantity | yes |
+| extra_line | failed | 3→- not_on_order | yes |
+| missing_line | warning | -→2 not_invoiced | yes |
+
 ## Extraction after the P4a schema change
 
 The extraction schema gained `payment_terms` and `payee_name`, so every extraction reply was recorded again on

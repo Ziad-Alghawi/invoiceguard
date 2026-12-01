@@ -28,5 +28,8 @@
  "fraud_clean_alarms": 0,
  "terms_cases": 16,
  "terms_xml_wrong": 0,
- "terms_pdf_right": 7
+ "terms_pdf_right": 7,
+ "po_cases": 12,
+ "po_wrong": 0,
+ "po_false_differences": 0
 }

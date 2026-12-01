@@ -40,6 +40,9 @@ BASE = {
     "terms_cases": 16,
     "terms_xml_wrong": 0,
     "terms_pdf_right": 7,
+    "po_cases": 12,
+    "po_wrong": 0,
+    "po_false_differences": 0,
 }
 
 
@@ -175,6 +178,7 @@ def _report(path: Path, accuracy: float, succeeded: int) -> Path:
             }
         },
         "terms": {"summary": {"cases": 16, "xml_cases": 9, "xml_right": 9, "pdf_right": 7}},
+        "po": {"summary": {"cases": 12, "right": 12, "false_differences": 0}},
     }
     path.write_text(json.dumps(report), "utf-8")
     return path
@@ -230,4 +234,16 @@ def test_a_worse_fraud_set_fails(changed: dict[str, int], reason: str) -> None:
     ],
 )
 def test_a_worse_terms_set_fails(changed: dict[str, int], reason: str) -> None:
+    assert compare(BASE, _with(**changed)) == [reason]
+
+
+@pytest.mark.parametrize(
+    ("changed", "reason"),
+    [
+        ({"po_wrong": 1}, "1 PO-line case(s) wrong (target 0)."),
+        ({"po_false_differences": 2}, "2 false PO-line difference(s) (target 0)."),
+        ({"po_cases": 11}, "The PO-line set shrank from 12 to 11 cases."),
+    ],
+)
+def test_a_worse_po_line_set_fails(changed: dict[str, int], reason: str) -> None:
     assert compare(BASE, _with(**changed)) == [reason]
