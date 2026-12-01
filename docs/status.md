@@ -1,7 +1,7 @@
 # Status
 
-**Current milestone:** P4a — payment terms, Skonto view and payment list (v2.0, ADR-036)
-**Last updated:** 2026-11-30
+**Current milestone:** P4b — approval routing, deputies and Skonto reminder (v2.0, ADR-037)
+**Last updated:** 2026-12-01
 
 ## Done
 - R0 — Foundation (complete)
