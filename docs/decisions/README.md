@@ -43,3 +43,4 @@ New ADRs start from the [template](ADR-000-template.md).
 | [ADR-036](ADR-036-payment-terms-skonto-and-payment-list.md) | Payment terms, Skonto and the payment proposal list | Accepted |
 | [ADR-037](ADR-037-approval-routing-and-deputies.md) | Approval routing by cost centre and amount, deputies | Accepted |
 | [ADR-038](ADR-038-skonto-reminder-mail.md) | Skonto reminder mail | Accepted |
+| [ADR-039](ADR-039-learned-supplier-rules-and-po-line-matching.md) | Learned supplier rules and PO line matching | Accepted |

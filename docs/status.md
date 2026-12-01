@@ -1,6 +1,6 @@
 # Status
 
-**Current milestone:** P4b — approval routing, deputies and Skonto reminder (v2.0, ADR-037)
+**Current milestone:** P4c — learned supplier rules, PO line matching, Gate 4 (v2.0, ADR-039)
 **Last updated:** 2026-12-01
 
 ## Done
