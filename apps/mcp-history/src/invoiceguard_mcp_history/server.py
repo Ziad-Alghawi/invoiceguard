@@ -240,7 +240,7 @@ def build_server(database: Database, embedding_model: str) -> MCPServer:
     server = MCPServer(
         name="invoiceguard-mcp-history",
         instructions="Read-only booking history of approved invoices, and the AP rulebook.",
-        version="0.1.0",
+        version="2.0.0",
     )
 
     @server.tool(annotations=READ_ONLY)
