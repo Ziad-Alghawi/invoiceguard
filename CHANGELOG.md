@@ -17,8 +17,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     on the order and not invoiced (migration 0031). The rulebook says the same.
   - PO-line eval set in the gate (12 cases), end-to-end Skonto reminder test, and two more demo samples for
     trying a rule (nine in total).
-
-### Added
 - v2.0 phase P4b, approval routing and Skonto reminder (ADR-037, ADR-038):
   - Approval rules by the supplier's cost centre and the gross amount, with one or two approvers; cost centre on
     the supplier master data (migration 0027). Four eyes and the bank change block apply as before.
