@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+- Web lockfile: cross-spawn 7.0.6 to 7.1.2 (GHSA-ghv9-86vm-4v8m, critical) and minimatch 10.2.6 to 11.0.9
+  (GHSA-g3hv-75wg-m249, moderate), the latter through typescript-eslint 8.73.0 and shadcn 4.23.1.
+
 ### Fixed
 - The validator image build retries the XRechnung configuration download, still accepts only the pinned SHA-256,
   and prints the received size and hash on a mismatch (ADR-009). CI runners had twice received wrong bytes.
