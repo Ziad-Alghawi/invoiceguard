@@ -9,6 +9,7 @@ the whole app (`POST /invoices` on a throwaway database). Results: [`docs/result
 ```bash
 make dev        # PostgreSQL and the KoSIT validator
 make eval       # fetch the pinned sources once, then replay every recorded model reply
+make results    # the same replay, then rewrite docs/results.md (reports/full-v2.json + full-v2.notes.md)
 ```
 
 `make eval` reads `INVOICEGUARD_EVAL_DATABASE_URL` (a database ending in `_eval`, dropped and recreated) and

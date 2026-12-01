@@ -19,6 +19,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and prints the received size and hash on a mismatch (ADR-009). CI runners had twice received wrong bytes.
 
 ### Added
+- v2.0 phase P5b: `make results` rebuilds `docs/results.md` from the recorded replies and starts it with every set
+  against its target; short README in English and German (the long version is `docs/reference.md`); screenshots
+  of the invoice list, findings, Skonto, supplier rules and PO match.
 - v2.0 phase P5a: agent facts eval, judged by code (ADR-040), in the eval gate and `docs/results.md`.
 - v2.0 phase P4c, learned supplier rules and PO line matching (ADR-039):
   - A booking account corrected on approved invoices of one supplier and item is suggested as a rule. An

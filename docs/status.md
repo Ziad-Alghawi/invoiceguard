@@ -1,6 +1,6 @@
 # Status
 
-**Current milestone:** P5a — agent facts eval, tax error classes checked against the BMF letter (PLAN v2.0, P5)
+**Current milestone:** P5b — results v2, README EN + DE, screenshots (PLAN v2.0, P5)
 **Last updated:** 2026-12-01
 
 ## Done
@@ -237,6 +237,13 @@
 - None for R1. Demo hosting and domain settled in ADR-014.
 
 ## Next
+- P5b — Results v2, READMEs, screenshots (v2.0): done on `docs/v2-p5b-results-readme`, one PR. Model spend $0.
+  - `make results` rebuilds `docs/results.md` from the recorded replies (`reports/full-v2.json` and
+    `full-v2.notes.md`), now opening with every set against its target. Gate passes on it.
+  - README.md (English) and README.de.md (German), short; the long version moved to `docs/reference.md`.
+  - Screenshots in `docs/images/`: invoice list, findings, Skonto, supplier rules, PO match (local demo data, German).
+  - Open: field accuracy 99.4 % against 99.6 % in the gate's baseline (type code 575 read as 380, about $0.90 to
+    re-record). Still open for P5c: one real DATEV import by a tax advisor, video v2, release 2.0.0.
 - P5a — Agent facts eval and tax error classes (v2.0, ADR-040): done on `feat/v2-p5a-agent-facts-eval`, one PR.
   - Agent facts 20 of 20 on the recorded set (first live pass 19 of 20, one timeout; target 90 %). Live spend $0.12.
   - ADR-033 classes checked against the BMF letter of 15 October 2025; two mismatches fixed.
