@@ -1,7 +1,9 @@
-"""The approval rules and who has to approve an invoice (ADR-037). Every user reads them; only
-approvers change them. Every change is an audit row."""
+"""The approval rules, deputies and who has to approve an invoice (ADR-037). Every user reads
+them; only approvers change the rules, and each approver sets their own deputy. Every change is an
+audit row."""
 
 import uuid
+from datetime import date
 from decimal import Decimal
 from typing import Annotated, Any
 
@@ -14,9 +16,11 @@ from sqlalchemy.orm import Session
 from invoiceguard_api.auth import CurrentUser, current_user
 from invoiceguard_api.db import DbSession
 from invoiceguard_api.invoices import ErrorOut, get_invoice_or_404
-from invoiceguard_api.models import ApprovalRule, AuditEvent, Supplier, User, UserRole
+from invoiceguard_api.models import ApprovalRule, AuditEvent, Deputy, Supplier, User, UserRole
+from invoiceguard_api.payments import today
 from invoiceguard_api.routing import (
     RoutingRefused,
+    active_deputies,
     approval_steps,
     invoice_scope,
     plan_approval,
@@ -68,8 +72,34 @@ class RulesOut(BaseModel):
     cost_centres: list[str]
 
 
+class DeputyIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    deputy_id: uuid.UUID
+    # Both days included.
+    starts_on: date
+    ends_on: date
+
+    @model_validator(mode="after")
+    def _date_order(self) -> "DeputyIn":
+        if self.ends_on < self.starts_on:
+            raise ValueError("The last day must not be before the first.")
+        return self
+
+
+class DeputyOut(BaseModel):
+    approver: PersonOut
+    deputy: PersonOut
+    starts_on: date
+    ends_on: date
+    # Whether it applies today.
+    active: bool
+
+
 class StepOut(BaseModel):
     approver: PersonOut
+    # Who acts for the approver today; only for an open step.
+    deputy: PersonOut | None
     approved_by: PersonOut | None
 
 
@@ -91,12 +121,14 @@ def _people(session: Session) -> dict[uuid.UUID, PersonOut]:
     }
 
 
-def _require_approver(session: Session, user: User, request: Request) -> None:
+def _require_approver(
+    session: Session, user: User, request: Request, action: str = "change the approval rules"
+) -> None:
     if user.role is not UserRole.APPROVER:
         raise refuse(
             session,
             forbidden_event(request, user, UserRole.APPROVER),
-            "Only a user with the approver role can change the approval rules.",
+            f"Only a user with the approver role can {action}.",
         )
 
 
@@ -207,6 +239,78 @@ def delete_rule(
     session.commit()
 
 
+def _deputy_out(setting: Deputy, people: dict[uuid.UUID, PersonOut], day: date) -> DeputyOut:
+    return DeputyOut(
+        approver=people[setting.user_id],
+        deputy=people[setting.deputy_id],
+        starts_on=setting.starts_on,
+        ends_on=setting.ends_on,
+        active=setting.starts_on <= day <= setting.ends_on,
+    )
+
+
+def _deputy_event(user: User, action: str, setting: Deputy) -> AuditEvent:
+    return AuditEvent(
+        actor=user.email,
+        user_id=user.id,
+        action=action,
+        entity_type="user",
+        entity_id=str(user.id),
+        details={
+            "deputy_id": str(setting.deputy_id),
+            "starts_on": setting.starts_on.isoformat(),
+            "ends_on": setting.ends_on.isoformat(),
+        },
+    )
+
+
+@router.get("/deputies")
+def list_deputies(session: DbSession) -> list[DeputyOut]:
+    """Every approver's deputy setting that has not ended."""
+    day, people = today(), _people(session)
+    settings = session.scalars(
+        select(Deputy).where(Deputy.ends_on >= day).order_by(Deputy.starts_on, Deputy.user_id)
+    )
+    return [_deputy_out(setting, people, day) for setting in settings]
+
+
+@router.put(
+    "/deputy",
+    responses={
+        **FORBIDDEN,
+        status.HTTP_422_UNPROCESSABLE_CONTENT: {"description": "Not another approver, or past"},
+    },
+)
+def set_deputy(
+    body: DeputyIn, session: DbSession, user: CurrentUser, request: Request
+) -> DeputyOut:
+    """Approver only: set your own deputy for a date range; it replaces your earlier setting."""
+    _require_approver(session, user, request, "set a deputy")
+    person = session.get(User, body.deputy_id)
+    if person is None or person.id == user.id or person.role is not UserRole.APPROVER:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            "The deputy is another user with the approver role.",
+        )
+    if body.ends_on < today():
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "The date range is over.")
+    setting = session.merge(Deputy(user_id=user.id, **body.model_dump()))
+    session.add(_deputy_event(user, "deputy.set", setting))
+    session.commit()
+    return _deputy_out(setting, _people(session), today())
+
+
+@router.delete("/deputy", status_code=status.HTTP_204_NO_CONTENT, responses=FORBIDDEN)
+def remove_deputy(session: DbSession, user: CurrentUser, request: Request) -> None:
+    """Approver only: remove your own deputy setting, if there is one."""
+    _require_approver(session, user, request, "set a deputy")
+    setting = session.get(Deputy, user.id)
+    if setting is not None:
+        session.add(_deputy_event(user, "deputy.removed", setting))
+        session.delete(setting)
+        session.commit()
+
+
 @router.get(
     "/invoices/{invoice_id}/routing",
     responses={status.HTTP_404_NOT_FOUND: {"model": ErrorOut, "description": "Unknown invoice"}},
@@ -215,13 +319,18 @@ def invoice_routing(invoice_id: uuid.UUID, session: DbSession, user: CurrentUser
     """Who has to approve the invoice under the current rules, and whether you may."""
     get_invoice_or_404(session, invoice_id)
     people = _people(session)
-    steps = [
-        StepOut(
-            approver=people[step.approver_id],
-            approved_by=None if step.approved_by is None else people[step.approved_by],
+    deputies = active_deputies(session, today())
+    steps = []
+    for step in approval_steps(session, invoice_id):
+        done = step.approved_by
+        deputy = deputies.get(step.approver_id) if done is None else None
+        steps.append(
+            StepOut(
+                approver=people[step.approver_id],
+                deputy=None if deputy is None else people[deputy],
+                approved_by=None if done is None else people[done],
+            )
         )
-        for step in approval_steps(session, invoice_id)
-    ]
     refusal, final = None, False
     try:
         final = plan_approval(session, invoice_id, user).final

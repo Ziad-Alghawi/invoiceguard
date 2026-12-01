@@ -197,7 +197,16 @@ def _route(session: Session, invoice: Invoice, user: User, bookings: list[Bookin
     try:
         plan = plan_approval(session, invoice.id, user)
     except RoutingRefused as error:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, str(error)) from None
+        if error.code != "own_invoice":
+            raise HTTPException(status.HTTP_403_FORBIDDEN, str(error)) from None
+        attempt = security_event(
+            SELF_APPROVAL,
+            SecuritySeverity.HIGH,
+            invoice_id=invoice.id,
+            user_id=user.id,
+            as_deputy=True,
+        )
+        raise refuse(session, attempt, str(error)) from None
     if not plan.final and bookings:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT,

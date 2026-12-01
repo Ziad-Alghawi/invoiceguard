@@ -508,6 +508,23 @@ class ApprovalRule(Base):
     )
 
 
+class Deputy(Base):
+    """Who approves for an approver from `starts_on` to `ends_on`, both days included
+    (ADR-037). One setting per approver."""
+
+    __tablename__ = "deputies"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    deputy_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    starts_on: Mapped[date] = mapped_column(Date)
+    ends_on: Mapped[date] = mapped_column(Date)
+
+    __table_args__ = (
+        CheckConstraint("deputy_id <> user_id", name="other_person"),
+        CheckConstraint("ends_on >= starts_on", name="date_order"),
+    )
+
+
 class AuditEvent(Base):
     """Append-only log of who did what to which entity.
 

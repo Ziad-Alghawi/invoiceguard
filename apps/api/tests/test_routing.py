@@ -2,6 +2,7 @@
 that four eyes and the bank change block still hold."""
 
 import uuid
+from datetime import timedelta
 from decimal import Decimal
 
 import pytest
@@ -10,7 +11,8 @@ from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session
 
 from conftest import FinishedInvoice, add_user, logged_in, session_for
-from invoiceguard_api.models import ApprovalRule, AuditEvent, User, UserRole
+from invoiceguard_api.models import ApprovalRule, AuditEvent, SecurityEvent, User, UserRole
+from invoiceguard_api.payments import today
 from invoiceguard_api.routing import Scope, matching_rule
 
 REASON = "Confirmed with the supplier by phone."
@@ -264,3 +266,113 @@ def test_a_bank_change_blocks_the_routed_approver_too(
     refused = client.post(url, json={"reason": REASON})
     assert refused.status_code == 409
     assert "bank account" in refused.json()["detail"]
+
+
+def set_deputy(client: TestClient, deputy: User, first: int = 0, last: int = 7) -> None:
+    body = {
+        "deputy_id": str(deputy.id),
+        "starts_on": (today() + timedelta(days=first)).isoformat(),
+        "ends_on": (today() + timedelta(days=last)).isoformat(),
+    }
+    response = client.put("/deputy", json=body)
+    assert response.status_code == 200, response.text
+
+
+def test_an_approver_sets_and_removes_their_own_deputy(
+    client: TestClient,
+    approver_client: TestClient,
+    approver: User,
+    second: User,
+    reviewer: User,
+) -> None:
+    day = today().isoformat()
+    body = {"deputy_id": str(second.id), "starts_on": day, "ends_on": day}
+    assert client.put("/deputy", json=body).status_code == 403
+    for deputy in (approver, reviewer):
+        refused = approver_client.put("/deputy", json={**body, "deputy_id": str(deputy.id)})
+        assert refused.status_code == 422
+    past = (today() - timedelta(days=1)).isoformat()
+    over = {**body, "starts_on": past, "ends_on": past}
+    assert approver_client.put("/deputy", json=over).status_code == 422
+    assert approver_client.put("/deputy", json={**body, "ends_on": past}).status_code == 422
+
+    set_deputy(approver_client, second)
+    set_deputy(approver_client, second, 1, 2)  # replaces it
+    listed = client.get("/deputies").json()
+    assert [(d["deputy"]["name"], d["active"]) for d in listed] == [("Zoe Koch", False)]
+
+    assert approver_client.delete("/deputy").status_code == 204
+    assert client.get("/deputies").json() == []
+
+
+def test_the_deputy_approves_during_the_date_range_only(
+    client: TestClient,
+    approver_client: TestClient,
+    second_client: TestClient,
+    approver: User,
+    second: User,
+    ready_id: str,
+    db_session: Session,
+) -> None:
+    add_rule(approver_client, approver)
+    url = f"/invoices/{ready_id}/approve"
+    set_deputy(approver_client, second, 1, 5)  # starts tomorrow
+    assert second_client.post(url, json={}).status_code == 403
+
+    set_deputy(approver_client, second, 0, 0)
+    view = routing(second_client, ready_id)
+    assert view["can_approve"] is True
+    assert view["steps"][0]["deputy"]["name"] == "Zoe Koch"  # type: ignore[index]
+    assert second_client.post(url, json={}).json()["status"] == "approved"
+    approved = db_session.scalars(
+        select(AuditEvent).where(AuditEvent.action == "invoice.approved")
+    ).one()
+    assert (approved.user_id, approved.details["approval_for"]) == (second.id, str(approver.id))
+
+
+def test_a_deputy_never_approves_their_own_upload(
+    client: TestClient,
+    approver_client: TestClient,
+    second_client: TestClient,
+    approver: User,
+    second: User,
+    samples: dict[str, bytes],
+    finished: FinishedInvoice,
+    seeded: None,
+    db_session: Session,
+) -> None:
+    response = second_client.post(
+        "/invoices", files={"file": ("eigene.xml", samples["ubl_xrechnung"], "text/plain")}
+    )
+    invoice_id = finished(response.headers["location"])["id"]
+    add_rule(approver_client, approver)
+    set_deputy(approver_client, second)
+
+    assert routing(second_client, invoice_id)["refusal"] == "own_invoice"
+    refused = second_client.post(f"/invoices/{invoice_id}/approve", json={})
+    assert refused.status_code == 403, refused.text
+    event = db_session.scalars(
+        select(SecurityEvent).where(SecurityEvent.type == "self_approval_attempt")
+    ).one()
+    assert event.user_id == second.id
+    # The named approver is not affected.
+    approved = approver_client.post(f"/invoices/{invoice_id}/approve", json={})
+    assert approved.json()["status"] == "approved"
+
+
+def test_one_person_cannot_give_both_approvals_as_deputy(
+    client: TestClient,
+    approver_client: TestClient,
+    second_client: TestClient,
+    approver: User,
+    second: User,
+    ready_id: str,
+) -> None:
+    add_rule(approver_client, approver, second)
+    set_deputy(approver_client, second)
+    url = f"/invoices/{ready_id}/approve"
+
+    assert second_client.post(url, json={}).json()["status"] == "ready"
+    assert second_client.post(url, json={}).status_code == 403
+    # The approver who set the deputy may still approve for themselves.
+    assert approver_client.post(url, json={}).json()["status"] == "approved"

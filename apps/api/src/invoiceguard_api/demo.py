@@ -39,6 +39,7 @@ from invoiceguard_api.models import (
     ArchiveSource,
     AuditEvent,
     DatevExport,
+    Deputy,
     Invoice,
     MailMessage,
     PaymentList,
@@ -105,6 +106,7 @@ def _clear(
     session.execute(delete(SupplierBankAccount))
     # Rules a visitor added would lock the next one out of approving (ADR-037).
     session.execute(delete(ApprovalRule))
+    session.execute(delete(Deputy))
     seed_demo_data(session)
     import_packaged(session, embedding_model)
     session.commit()

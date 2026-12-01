@@ -2,20 +2,32 @@
 
 The cost centre comes from the supplier master data, never from the invoice. One rule applies to
 an invoice; its one or two approvers have to approve it, each once, as different people. Without
-a matching rule ADR-016 is unchanged. The review endpoints ask `plan_approval` first; the graph's
-decide node asks again before it writes.
+a matching rule ADR-016 is unchanged. While an approver has an active deputy, the deputy may
+approve for them, but never an invoice the deputy uploaded or requested. The review endpoints ask
+`plan_approval` first; the graph's decide node asks again before it writes.
 """
 
 import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
+from datetime import date
 from decimal import Decimal
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from invoiceguard_api.checks.supplier import normalise_vat_id
-from invoiceguard_api.models import ApprovalRule, AuditEvent, InvoiceField, Supplier, User, UserRole
+from invoiceguard_api.models import (
+    ApprovalRule,
+    AuditEvent,
+    BankChangeRequest,
+    Deputy,
+    InvoiceField,
+    Supplier,
+    User,
+    UserRole,
+)
+from invoiceguard_api.payments import today
 
 # The first of two approvals: of a ready invoice, and of a requested override.
 STEP_ACTION = "invoice.approval_step"
@@ -28,6 +40,8 @@ RESET_ACTIONS = (
     "invoice.override_requested",
     "invoice.override_declined",
 )
+# The audit actions by which a user made an invoice their own: a deputy may not approve it.
+OWN_ACTIONS = ("invoice.received", "invoice.override_requested")
 SELLER_VAT_ID, CURRENCY, GROSS_TOTAL = "BT-31", "BT-5", "BT-112"
 EURO = "EUR"
 
@@ -142,6 +156,32 @@ def approval_steps(session: Session, invoice_id: uuid.UUID) -> list[Step]:
     return [Step(approver, given.get(approver)) for approver in named if approver is not None]
 
 
+def active_deputies(session: Session, day: date) -> dict[uuid.UUID, uuid.UUID]:
+    """Approver -> the deputy who acts for them on `day`."""
+    rows = session.execute(
+        select(Deputy.user_id, Deputy.deputy_id).where(
+            Deputy.starts_on <= day, Deputy.ends_on >= day
+        )
+    )
+    return {user_id: deputy_id for user_id, deputy_id in rows}
+
+
+def is_own_invoice(session: Session, invoice_id: uuid.UUID, user_id: uuid.UUID) -> bool:
+    """Whether the user uploaded the invoice, or requested its override or bank change."""
+    audited = select(AuditEvent.id).where(
+        AuditEvent.entity_type == "invoice",
+        AuditEvent.entity_id == str(invoice_id),
+        AuditEvent.action.in_(OWN_ACTIONS),
+        AuditEvent.user_id == user_id,
+    )
+    changed = select(BankChangeRequest.id).where(
+        BankChangeRequest.invoice_id == invoice_id, BankChangeRequest.requested_by == user_id
+    )
+    return (
+        session.scalar(audited.limit(1)) is not None or session.scalar(changed.limit(1)) is not None
+    )
+
+
 def plan_approval(session: Session, invoice_id: uuid.UUID, user: User) -> Plan:
     """What `user` approving the invoice now would do; raises RoutingRefused."""
     steps = approval_steps(session, invoice_id)
@@ -153,8 +193,20 @@ def plan_approval(session: Session, invoice_id: uuid.UUID, user: User) -> Plan:
         raise RoutingRefused(
             "already_approved", "You already approved this invoice; the second person has to."
         )
-    if user.role is not UserRole.APPROVER or user.id not in pending:
+    refused = RoutingRefused(
+        "not_routed", "The approval rules name another approver for this invoice."
+    )
+    if user.role is not UserRole.APPROVER:
+        raise refused
+    if user.id in pending:
+        return Plan(user.id, len(pending) == 1)
+    deputies = active_deputies(session, today())
+    slot = next((approver for approver in pending if deputies.get(approver) == user.id), None)
+    if slot is None:
+        raise refused
+    if is_own_invoice(session, invoice_id, user.id):
         raise RoutingRefused(
-            "not_routed", "The approval rules name another approver for this invoice."
+            "own_invoice",
+            "You uploaded or requested this invoice; you cannot approve it as a deputy.",
         )
-    return Plan(user.id, len(pending) == 1)
+    return Plan(slot, len(pending) == 1)

@@ -38,6 +38,7 @@ TABLES = {
     "skonto_terms",
     "payment_lists",
     "approval_rules",
+    "deputies",
 }
 
 
