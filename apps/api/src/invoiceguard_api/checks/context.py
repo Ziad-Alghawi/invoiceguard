@@ -89,7 +89,12 @@ def _order(session: Session, reference: str | None) -> Order | None:
         currency=order.currency,
         lines=tuple(
             OrderLine(
-                line.line_no, line.description, line.quantity, line.unit_code, line.unit_price
+                line.line_no,
+                line.description,
+                line.quantity,
+                line.unit_code,
+                line.unit_price,
+                line.article_number,
             )
             for line in order.lines
         ),

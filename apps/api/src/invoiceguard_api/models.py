@@ -312,6 +312,8 @@ class PurchaseOrderLine(Base):
     )
     line_no: Mapped[int] = mapped_column(Integer)
     description: Mapped[str] = mapped_column(String(255))
+    # The supplier's or our article number, compared with BT-155 and BT-156 (ADR-039).
+    article_number: Mapped[str | None] = mapped_column(String(50))
     quantity: Mapped[Decimal] = mapped_column(Numeric(14, 3))
     # UN/ECE Recommendation 20 code, as on the invoice (C62 = piece, HUR = hour).
     unit_code: Mapped[str] = mapped_column(String(3))

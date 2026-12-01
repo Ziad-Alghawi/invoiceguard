@@ -63,6 +63,7 @@ class OrderLine:
     quantity: Decimal
     unit_code: str
     unit_price: Decimal
+    article_number: str | None = None
 
 
 @dataclass(frozen=True)

@@ -138,6 +138,9 @@ def _line(node: etree._Element, quantity: str) -> ParsedLine:
         net_price=_read.required_decimal(node, "cac:Price/cbc:PriceAmount", "BT-146"),
         net_amount=_read.required_decimal(node, "cbc:LineExtensionAmount", "BT-131"),
         vat_rate=_read.decimal(node, "cac:Item/cac:ClassifiedTaxCategory/cbc:Percent", "BT-152"),
+        order_line_reference=_read.text(node, "cac:OrderLineReference/cbc:LineID"),
+        seller_item_id=_read.text(node, "cac:Item/cac:SellersItemIdentification/cbc:ID"),
+        buyer_item_id=_read.text(node, "cac:Item/cac:BuyersItemIdentification/cbc:ID"),
     )
 
 

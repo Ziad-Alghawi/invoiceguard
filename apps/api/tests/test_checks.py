@@ -67,7 +67,14 @@ def seeded_order(number: str) -> Order:
         supplier_id=_supplier_id(seed.supplier_vat_id),
         currency="EUR",
         lines=tuple(
-            OrderLine(position, line.description, line.quantity, line.unit_code, line.unit_price)
+            OrderLine(
+                position,
+                line.description,
+                line.quantity,
+                line.unit_code,
+                line.unit_price,
+                line.article_number,
+            )
             for position, line in enumerate(seed.lines, start=1)
         ),
     )
@@ -560,7 +567,7 @@ def test_po_match_passes_for_the_ordered_amounts(clean: ParsedInvoice) -> None:
 
     assert result.status is CheckStatus.PASSED
     assert result.evidence["ordered_net"] == "4317.00"
-    assert result.evidence["line_pairing"] == "by position"
+    assert [row["results"] for row in result.evidence["lines"]] == [[], []]
 
 
 def test_po_match_without_reference_warns(clean: ParsedInvoice) -> None:

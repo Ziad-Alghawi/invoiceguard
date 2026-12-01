@@ -149,6 +149,12 @@ def _line(node: etree._Element) -> ParsedLine:
         vat_rate=_read.decimal(
             node, f"{settlement}/ram:ApplicableTradeTax/ram:RateApplicablePercent", "BT-152"
         ),
+        order_line_reference=_read.text(
+            node,
+            "ram:SpecifiedLineTradeAgreement/ram:BuyerOrderReferencedDocument/ram:LineID",
+        ),
+        seller_item_id=_read.text(node, "ram:SpecifiedTradeProduct/ram:SellerAssignedID"),
+        buyer_item_id=_read.text(node, "ram:SpecifiedTradeProduct/ram:BuyerAssignedID"),
     )
 
 

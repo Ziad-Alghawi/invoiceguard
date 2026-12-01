@@ -43,6 +43,11 @@ class ParsedLine(BaseModel):
     net_price: Decimal | None
     net_amount: Decimal
     vat_rate: Decimal | None
+    # BT-132, BT-155, BT-156: only the order match reads them (ADR-039), so they are not
+    # invoice fields and the agent's case file does not change. XML only.
+    order_line_reference: str | None = None
+    seller_item_id: str | None = None
+    buyer_item_id: str | None = None
 
 
 class VatBreakdown(BaseModel):
