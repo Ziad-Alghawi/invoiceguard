@@ -237,6 +237,11 @@
 - None for R1. Demo hosting and domain settled in ADR-014.
 
 ## Next
+- P5a — Agent facts eval and tax error classes (v2.0, ADR-040): done on `feat/v2-p5a-agent-facts-eval`, one PR.
+  - Agent facts 20 of 20 on the recorded set (first live pass 19 of 20, one timeout; target 90 %). Live spend $0.12.
+  - ADR-033 classes checked against the BMF letter of 15 October 2025; two mismatches fixed.
+  - Open (for a tax advisor): whether a wrong tax amount (BR-CO-14, BR-CO-17, BR-S-09) is a content error.
+  - Next: P5b (results v2, README EN/DE, screenshots), then P5c (v2.0.0, Gate 5).
 - P4c — Learned supplier rules and PO line matching (v2.0, ADR-039): done on
   `feat/v2-p4c-supplier-rules-po-lines`, one PR. Migrations 0030, 0031. Model spend $0.00003 (two rulebook
   embeddings).

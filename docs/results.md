@@ -722,3 +722,4 @@ $0.0057 per invoice. The full-set baseline of the gate still holds the earlier v
   misses are listed above. By vector two questions miss the top 3: r10 (hidden text addressed to an AI, rank 4)
   and r20 (no IBAN, direct debit, rank 6), whose answer is one bullet in a section about the IBAN check's
   warnings. The numbers rest on 20 questions written by the person who wrote the rulebook.
+- **Langfuse (optional, PLAN section 11) is skipped:** the recordings and the JSON report already hold every reply with tokens, cost and latency, and traces would add a dependency and send the eval inputs to a second outside service (ADR-040).
