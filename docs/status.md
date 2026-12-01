@@ -1,7 +1,7 @@
 # Status
 
-**Current milestone:** P4a — payment terms, Skonto view and payment list (v2.0, ADR-036)
-**Last updated:** 2026-11-30
+**Current milestone:** P4b — approval routing, deputies and Skonto reminder (v2.0, ADR-037)
+**Last updated:** 2026-12-01
 
 ## Done
 - R0 — Foundation (complete)
@@ -237,6 +237,13 @@
 - None for R1. Demo hosting and domain settled in ADR-014.
 
 ## Next
+- P4b — Approval routing, deputies, Skonto reminder (v2.0, ADR-037, ADR-038): done on
+  `feat/v2-p4b-approval-routing`, one PR. Cost centre on the supplier, rules with one or two approvers, deputies,
+  daily reminder mail, "Approval rules" page, waiting discounts on Payments, seventh demo sample. $0 model spend.
+  - Decided with Ziad: the demo reset does not approve its Skonto sample (ADR-003); the Payments page lists
+    discounts of invoices waiting for approval instead.
+  - Open: the demo has no rules and no mail server; the Helm chart has no SMTP password secret yet.
+  - Next: P4c (learned supplier rules, PO line matching, Gate 4).
 - P4 — On time, paid right (PLAN section 11), split: P4a payment terms, Skonto view and payment CSV; P4b approval
   routing and Skonto reminder; P4c learned supplier rules, PO line matching and Gate 4.
 - P4a — Payment terms, Skonto view and payment list (v2.0, ADR-036): done on `feat/v2-p4a-skonto`, one PR (#49).

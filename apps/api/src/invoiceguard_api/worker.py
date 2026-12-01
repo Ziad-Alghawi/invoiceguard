@@ -3,7 +3,8 @@
 Run it with `invoiceguard-worker`, from the api image, as its own process (a Compose service, a
 Kubernetes Deployment); several workers may run at once. On start it recovers what a stopped
 process left behind (`recover_unfinished`). In its loop it touches a heartbeat file (liveness),
-polls the mailbox when one is configured (ADR-031), takes back the jobs of stopped workers, and
+polls the mailbox when one is configured (ADR-031), adds the day's Skonto reminder job when a mail
+server is configured (ADR-038), takes back the jobs of stopped workers, and
 runs the next due job; idle, it waits `worker_poll_seconds`.
 
 Each job kind has one handler. Handlers that read an invoice add its follow-up jobs: an
@@ -22,12 +23,13 @@ import uuid
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from types import FrameType
 from typing import cast
 
 from prometheus_client import start_http_server
+from sqlalchemy import select
 
 from invoiceguard_api import jobs
 from invoiceguard_api.agent.service import (
@@ -41,7 +43,8 @@ from invoiceguard_api.inbox.sorting import sort_stored_mail
 from invoiceguard_api.jobs import ClaimedJob
 from invoiceguard_api.logging import configure_logging
 from invoiceguard_api.metrics import JOBS_FINISHED, make_registry
-from invoiceguard_api.models import JobKind, JobStatus
+from invoiceguard_api.models import Job, JobKind, JobStatus
+from invoiceguard_api.payments import today
 from invoiceguard_api.processing import (
     Decision,
     RerunRefused,
@@ -52,6 +55,7 @@ from invoiceguard_api.processing import (
     rerun_invoice,
     reset_interrupted,
 )
+from invoiceguard_api.reminders import send_reminders
 from invoiceguard_api.services import AppServices, add_follow_ups, build_services
 from invoiceguard_api.settings import Settings, get_settings
 
@@ -181,6 +185,21 @@ def _sort_mail(services: AppServices, job: ClaimedJob) -> None:
         raise Deferred(next_utc_midnight())
 
 
+def _remind(services: AppServices, job: ClaimedJob) -> None:
+    settings = services.settings
+    if services.mailer is None:
+        logger.info("No reminders sent: no mail server in this worker")
+        return
+    sent = send_reminders(
+        services.session_factory,
+        services.mailer,
+        today(),
+        settings.skonto_reminder_days,
+        None if settings.web_url is None else str(settings.web_url),
+    )
+    logger.info("Sent %d Skonto reminder(s)", sent)
+
+
 HANDLERS: dict[JobKind, Handler] = {
     JobKind.PROCESS: _process,
     JobKind.EXTRACT: _extract,
@@ -188,6 +207,7 @@ HANDLERS: dict[JobKind, Handler] = {
     JobKind.INVESTIGATE: _investigate,
     JobKind.RERUN: _rerun,
     JobKind.SORT_MAIL: _sort_mail,
+    JobKind.SKONTO_REMINDER: _remind,
 }
 
 
@@ -203,6 +223,8 @@ class Worker:
     worker_id: str = field(default_factory=_worker_id)
     # time.monotonic() of the next mailbox poll; the first loop polls.
     next_poll: float = 0.0
+    # The day whose reminder job this worker has seen to.
+    reminders_day: date | None = None
 
     def run_once(self) -> bool:
         """Claim and run one due job; False when none is due."""
@@ -256,6 +278,27 @@ class Worker:
                 "Polling the mailbox failed; trying again in %ss", settings.imap_poll_seconds
             )
 
+    def schedule_reminders(self) -> None:
+        """Add the day's reminder job once (ADR-038). Two workers may both add one: the
+        reminders are recorded per invoice and deadline, so nothing is mailed twice."""
+        day = today()
+        if self.services.mailer is None or self.reminders_day == day:
+            return
+        payload = {"day": day.isoformat()}
+        with self.services.session_factory() as session:
+            added = session.scalar(
+                select(Job.id).where(Job.kind == JobKind.SKONTO_REMINDER, Job.payload == payload)
+            )
+            if added is None:
+                jobs.enqueue(
+                    session,
+                    JobKind.SKONTO_REMINDER,
+                    self.services.settings.job_max_attempts,
+                    payload=payload,
+                )
+                session.commit()
+        self.reminders_day = day
+
     def run(self, stop: threading.Event, heartbeat: Callable[[], None] | None = None) -> None:
         """Recover, then run jobs until `stop` is set."""
         self.recover()
@@ -265,6 +308,7 @@ class Worker:
                 heartbeat()
             self.poll_inbox()
             try:
+                self.schedule_reminders()
                 if time.monotonic() >= next_requeue:
                     if requeued := jobs.requeue_expired(self.services.session_factory):
                         logger.warning("Took back %d job(s) whose worker stopped", requeued)

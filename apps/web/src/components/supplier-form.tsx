@@ -17,6 +17,7 @@ const FIELDS = [
   { name: "contact_email", required: false },
   { name: "phone", required: false },
   { name: "email_domains", required: false },
+  { name: "cost_centre", required: false },
 ] as const;
 
 function value(

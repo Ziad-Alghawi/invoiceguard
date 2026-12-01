@@ -22,6 +22,7 @@ export const config = {
     "/mails/:path*",
     "/jobs/:path*",
     "/suppliers/:path*",
+    "/approvals",
     "/upload",
   ],
 };

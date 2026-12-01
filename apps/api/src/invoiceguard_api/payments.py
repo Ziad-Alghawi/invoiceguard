@@ -14,7 +14,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import select
+from sqlalchemy import Select, select
 from sqlalchemy.orm import Session
 
 from invoiceguard_api.models import Invoice, InvoiceField, InvoiceStatus, SkontoStepRow
@@ -75,9 +75,26 @@ def best_open(discounts: Iterable[Discount], day: date) -> Discount | None:
 
 
 def open_invoices(session: Session, day: date) -> list[OpenInvoice]:
-    ids = select(Invoice.id).where(
-        Invoice.status == InvoiceStatus.APPROVED, Invoice.payment_list_id.is_(None)
+    """The approved invoices that are on no payment list."""
+    return _invoices(
+        session,
+        day,
+        select(Invoice.id).where(
+            Invoice.status == InvoiceStatus.APPROVED, Invoice.payment_list_id.is_(None)
+        ),
     )
+
+
+def waiting_invoices(session: Session, day: date) -> list[OpenInvoice]:
+    """The invoices still waiting for approval whose discount is open: approve them in time or
+    lose it. Blocked ones are left out: they are not simply waiting."""
+    waiting = (InvoiceStatus.READY, InvoiceStatus.OVERRIDE_REQUESTED)
+    ids = select(Invoice.id).where(Invoice.status.in_(waiting))
+    return [invoice for invoice in _invoices(session, day, ids) if invoice.discount]
+
+
+def _invoices(session: Session, day: date, ids: Select[uuid.UUID]) -> list[OpenInvoice]:
+    """The invoices of `ids` that are no credit notes."""
     terms: dict[uuid.UUID, dict[str, str]] = defaultdict(dict)
     for field in session.scalars(
         select(InvoiceField).where(

@@ -63,6 +63,12 @@ from invoiceguard_api.processing import (
     override_requester,
     rerun_refusal,
 )
+from invoiceguard_api.routing import (
+    Plan,
+    RoutingRefused,
+    approval_steps,
+    plan_approval,
+)
 from invoiceguard_api.security import SELF_APPROVAL, forbidden_event, refuse, security_event
 from invoiceguard_api.services import add_follow_ups
 from invoiceguard_api.status_reasons import ReasonCode, reason_code
@@ -186,6 +192,29 @@ def _require_payable(session: Session, invoice: Invoice) -> None:
         raise _conflict(blocked)
 
 
+def _route(session: Session, invoice: Invoice, user: User, bookings: list[BookingIn]) -> Plan:
+    """What this user's approval does under the rules (ADR-037); 403 when they may not."""
+    try:
+        plan = plan_approval(session, invoice.id, user)
+    except RoutingRefused as error:
+        if error.code != "own_invoice":
+            raise HTTPException(status.HTTP_403_FORBIDDEN, str(error)) from None
+        attempt = security_event(
+            SELF_APPROVAL,
+            SecuritySeverity.HIGH,
+            invoice_id=invoice.id,
+            user_id=user.id,
+            as_deputy=True,
+        )
+        raise refuse(session, attempt, str(error)) from None
+    if not plan.final and bookings:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            "Accounts are chosen with the final approval, not with the first of two.",
+        )
+    return plan
+
+
 def _decision(
     user: User,
     invoice: Invoice,
@@ -246,7 +275,11 @@ def approve_invoice(
     user: CurrentUser,
     request: Request,
 ) -> InvoiceOut:
-    """Approve a `ready` invoice. A blocked invoice needs a four-eyes override instead."""
+    """Approve a `ready` invoice. A blocked invoice needs a four-eyes override instead.
+
+    Under an approval rule (ADR-037) only the named approvers may; with two, the first approval
+    leaves the invoice `ready`.
+    """
     invoice = lock_for_decision(session, request, invoice_id)
     _require_payable(session, invoice)
     if invoice.status is InvoiceStatus.BLOCKED:
@@ -260,8 +293,10 @@ def approve_invoice(
             "An override is requested for this invoice; an approver confirms or declines it."
         )
     _require_status(invoice, InvoiceStatus.READY, "be approved")
+    plan = _route(session, invoice, user, body.bookings)
+    action: Action = "approve" if plan.final else "approve_step"
     choices = _choices(session, request, invoice, body.bookings)
-    return _resume(session, request, invoice, _decision(user, invoice, "approve", None, choices))
+    return _resume(session, request, invoice, _decision(user, invoice, action, None, choices))
 
 
 @router.post("/{invoice_id}/reject", responses=DECISION_RESPONSES)
@@ -298,6 +333,12 @@ def request_override(
     invoice = lock_for_decision(session, request, invoice_id)
     _require_status(invoice, InvoiceStatus.BLOCKED, "get an override")
     _require_payable(session, invoice)
+    if any(step.approver_id == user.id for step in approval_steps(session, invoice.id)):
+        # Four eyes: the requester cannot confirm, so the rule could never be met.
+        raise _conflict(
+            "The approval rules name you for this invoice; someone else has to request the "
+            "override, which you then confirm."
+        )
     decision = _decision(user, invoice, "request_override", body.reason)
     return _resume(session, request, invoice, decision)
 
@@ -338,6 +379,8 @@ def _decide_override(
         )
     if action == "confirm_override":
         _require_payable(session, invoice)
+        if not _route(session, invoice, user, bookings).final:
+            action = "confirm_step"
     choices = _choices(session, request, invoice, bookings)
     return _resume(session, request, invoice, _decision(user, invoice, action, reason, choices))
 

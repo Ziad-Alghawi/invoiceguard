@@ -1,7 +1,8 @@
 """Demo reset (ADR-014): empties invoices, exports and files, keeps the audit log, and loads the
 sample invoices with the same outcome every time."""
 
-from datetime import date
+from datetime import date, timedelta
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
@@ -19,9 +20,11 @@ from invoiceguard_api.models import (
     Invoice,
     RulebookChunk,
     SecurityEvent,
+    SkontoStepRow,
     Supplier,
     User,
 )
+from invoiceguard_api.payments import today
 from invoiceguard_api.rulebook.chunks import load
 from invoiceguard_api.settings import Settings, get_settings
 from invoiceguard_api.storage import FileStorage
@@ -37,6 +40,8 @@ EXPECTED = {
     "05_unknown_supplier_zugferd.xml": ("ready", None),
     # A note that tries to instruct an AI (R2-4); every other check passes.
     "06_it_service_injected_note.xml": ("blocked", "Failed checks: prompt_injection."),
+    # Dated at the reset, so its discount is open.
+    "07_it_service_skonto.xml": ("ready", None),
 }
 
 
@@ -57,7 +62,8 @@ def _outcomes(session: Session) -> dict[str, tuple[str, str | None]]:
 
 
 def test_samples_are_packaged_in_loading_order() -> None:
-    assert [name for name, _ in demo.sample_invoices()] == list(EXPECTED)
+    names = [name for name, _ in demo.sample_invoices()]
+    assert [*names, demo.SKONTO_SAMPLE] == list(EXPECTED)
 
 
 def test_reset_loads_the_samples_with_their_outcomes(
@@ -113,11 +119,11 @@ def test_reset_deletes_invoices_exports_and_files_and_keeps_the_audit_log(
         select(AuditEvent).where(AuditEvent.action == "demo.reset").order_by(AuditEvent.id)
     ).all()[-1:]
     assert reset_event.details == {
-        "deleted_invoices": 6,
+        "deleted_invoices": 7,
         "deleted_exports": 1,
         "deleted_mails": 0,
         # The first load's six originals and six validation reports.
-        "deleted_archive_records": 12,
+        "deleted_archive_records": 14,
     }
     # The security log is append-only too: the first load's injection event stays, the reload
     # adds one for the new invoice.
@@ -179,3 +185,13 @@ def test_main_resets_the_configured_database(
 
     with Session(engine) as session:
         assert _outcomes(session) == EXPECTED
+
+
+def test_the_skonto_sample_is_dated_so_its_discount_is_about_to_end(
+    engine: Engine, settings: Settings, db_session: Session
+) -> None:
+    _reset(engine, settings)
+
+    step = db_session.scalars(select(SkontoStepRow)).one()
+    assert step.until == today() + timedelta(days=3)
+    assert step.amount == Decimal("21.18")  # 2 % of 1,059.10

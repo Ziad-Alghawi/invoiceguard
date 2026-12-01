@@ -66,6 +66,12 @@ Domain = Annotated[
 ]
 
 
+# A short code such as "IT" or "4100"; matched exactly against the approval rules (ADR-037).
+CostCentre = Annotated[
+    str, StringConstraints(strip_whitespace=True, pattern=r"^[A-Za-z0-9._-]{1,20}$")
+]
+
+
 def _unique(values: list[str]) -> list[str]:
     return list(dict.fromkeys(values))
 
@@ -84,6 +90,7 @@ class SupplierIn(BaseModel):
     contact_email: Email | None
     phone: Phone | None
     email_domains: Annotated[list[Domain], Field(max_length=10), AfterValidator(_unique)]
+    cost_centre: CostCentre | None
 
 
 class SupplierOut(BaseModel):
@@ -99,6 +106,7 @@ class SupplierOut(BaseModel):
     contact_email: str | None
     phone: str | None
     email_domains: list[str]
+    cost_centre: str | None
 
 
 class SupplierListItemOut(SupplierOut):

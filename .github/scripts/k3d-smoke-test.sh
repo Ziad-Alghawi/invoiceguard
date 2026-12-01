@@ -82,6 +82,7 @@ diff "$work/demo.txt" - <<'TXT'
 04_buerobedarf_cii.xml ready
 05_unknown_supplier_zugferd.xml ready
 06_it_service_injected_note.xml blocked
+07_it_service_skonto.xml ready
 TXT
 clean=$(jq -r '.[] | select(.original_filename == "01_it_service_clean.xml") | .id' "$work/demo.json")
 curl --fail --silent --show-error --cookie "$work/cookies.txt" "$api/invoices/$clean" \

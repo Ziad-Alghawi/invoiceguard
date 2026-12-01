@@ -209,3 +209,22 @@ def test_what_cannot_be_paid_safely_is_left_out_with_the_reason(
 
 def test_unknown_payment_list_is_404(approver_client: TestClient) -> None:
     assert approver_client.get(f"/payments/lists/{uuid.uuid4()}/file").status_code == 404
+
+
+def test_discounts_of_invoices_waiting_for_approval_are_listed_apart(
+    client: TestClient, engine: Engine
+) -> None:
+    running = ((days(3), "2", "23.80"),)
+    ready = add_invoice(engine, "READY", status=InvoiceStatus.READY, discounts=running)
+    override = add_invoice(
+        engine, "OVERRIDE", status=InvoiceStatus.OVERRIDE_REQUESTED, discounts=running
+    )
+    add_invoice(engine, "BLOCKED", status=InvoiceStatus.BLOCKED, discounts=running)
+    add_invoice(engine, "OVER", status=InvoiceStatus.READY, discounts=((days(-1), "2", "1"),))
+    add_invoice(engine, "PLAIN", status=InvoiceStatus.READY)
+
+    body = client.get("/payments/due").json()
+
+    assert {row["id"] for row in body["waiting"]} == {str(ready), str(override)}
+    # Not approved, so neither listed as open nor at stake.
+    assert (body["invoices"], body["at_stake_eur"]) == ([], "0.00")

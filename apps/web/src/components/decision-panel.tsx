@@ -11,6 +11,7 @@ import {
   preselected,
   suggestionNote,
 } from "@/lib/bookings";
+import type { Routing } from "@/lib/approvals";
 import {
   canApprove,
   canReject,
@@ -40,6 +41,7 @@ export type OverrideRequest = {
 };
 
 const INITIAL: ActionState = { error: null };
+const UNROUTED = { can_approve: true, final: true };
 const BUTTON =
   "inline-flex h-9 items-center justify-center rounded-md px-4 text-sm font-medium disabled:opacity-50";
 const PRIMARY = `${BUTTON} bg-primary text-primary-foreground`;
@@ -131,6 +133,7 @@ export function DecisionPanel({
   failedChecks,
   paymentBlocked,
   override,
+  routing = UNROUTED,
   bookings,
   actions,
 }: {
@@ -139,6 +142,8 @@ export function DecisionPanel({
   /** A bank change request is open or rejected (ADR-035). */
   paymentBlocked: boolean;
   override: OverrideRequest;
+  /** What the approval rules allow this user (ADR-037); without a rule, everything. */
+  routing?: Pick<Routing, "can_approve" | "final">;
   bookings: Bookings;
   actions: DecisionActions;
 }) {
@@ -231,14 +236,15 @@ export function DecisionPanel({
   return (
     <div className="flex flex-col gap-4">
       {paymentBlocked && <p className="text-sm">{t("bankChangeBlocks")}</p>}
-      {canApprove(status) && !paymentBlocked && (
+      {canApprove(status) && !paymentBlocked && routing.can_approve && (
         <form
           ref={approveForm}
           action={approveAction}
           aria-label={t("approve")}
           className="flex flex-col gap-3"
         >
-          <AccountFields bookings={bookings} />
+          {/* The final approval chooses the accounts. */}
+          {routing.final && <AccountFields bookings={bookings} />}
           <button type="submit" disabled={busy} className={PRIMARY}>
             {t("approve")}
           </button>
@@ -304,17 +310,21 @@ export function DecisionPanel({
           </p>
           {override.blocker === null ? (
             <form aria-label={t("decideForm")} className="flex flex-col gap-2">
-              <AccountFields bookings={bookings} />
+              {routing.can_approve && routing.final && (
+                <AccountFields bookings={bookings} />
+              )}
               <ReasonField label={t("approverReason")} name="approver_reason" />
               <div className="flex flex-wrap gap-2">
-                <button
-                  type="submit"
-                  formAction={confirmAction}
-                  disabled={busy}
-                  className={DANGER}
-                >
-                  {t("confirmOverride")}
-                </button>
+                {routing.can_approve && (
+                  <button
+                    type="submit"
+                    formAction={confirmAction}
+                    disabled={busy}
+                    className={DANGER}
+                  >
+                    {t("confirmOverride")}
+                  </button>
+                )}
                 <button
                   type="submit"
                   formAction={declineAction}

@@ -2,14 +2,61 @@ import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 
 import { formatAmount, formatDate } from "@/lib/invoices";
-import type { DueList, DueSort } from "@/lib/payments";
+import type { DueInvoice, DueList, DueSort } from "@/lib/payments";
 
-/** The open approved invoices with their discount and due dates, and the euros at stake. */
-export function DueTable({ list, sort }: { list: DueList; sort: DueSort }) {
+/** One row per invoice: number and supplier, amount, discount and dates. */
+function Rows({ invoices }: { invoices: DueInvoice[] }) {
   const t = useTranslations("Payments");
   const locale = useLocale();
   const date = (value: string | null) =>
     value === null ? "–" : formatDate(value, locale);
+  return (
+    <tbody>
+      {invoices.map((invoice) => (
+        <tr key={invoice.id} className="border-t align-top">
+          <td className="py-2 pr-3">
+            <Link
+              href={`/invoices/${invoice.id}`}
+              className="font-medium underline-offset-4 hover:underline"
+            >
+              {invoice.invoice_number}
+            </Link>
+            <span className="block text-xs text-muted-foreground">
+              {invoice.supplier}
+            </span>
+          </td>
+          <td className="py-2 pr-3 text-right whitespace-nowrap tabular-nums">
+            {formatAmount(invoice.amount_due, invoice.currency, locale)}
+          </td>
+          <td className="py-2 pr-3 whitespace-nowrap">
+            {date(invoice.skonto_date)}
+          </td>
+          <td className="py-2 pr-3 text-right whitespace-nowrap tabular-nums">
+            {invoice.skonto_amount === null
+              ? "–"
+              : t("discount", {
+                  amount: formatAmount(
+                    invoice.skonto_amount,
+                    invoice.currency,
+                    locale,
+                  ),
+                  percent: Number(invoice.skonto_percent),
+                })}
+          </td>
+          <td className="py-2 whitespace-nowrap">{date(invoice.due_date)}</td>
+        </tr>
+      ))}
+    </tbody>
+  );
+}
+
+/**
+ * The open approved invoices with their discount and due dates, the euros at stake, and the
+ * invoices whose discount runs while they wait for approval.
+ */
+export function DueTable({ list, sort }: { list: DueList; sort: DueSort }) {
+  const t = useTranslations("Payments");
+  const locale = useLocale();
 
   function sortHeader(column: DueSort, label: "skontoDate" | "dueDate") {
     return (
@@ -56,46 +103,39 @@ export function DueTable({ list, sort }: { list: DueList; sort: DueSort }) {
                 {sortHeader("due", "dueDate")}
               </tr>
             </thead>
-            <tbody>
-              {list.invoices.map((invoice) => (
-                <tr key={invoice.id} className="border-t align-top">
-                  <td className="py-2 pr-3">
-                    <Link
-                      href={`/invoices/${invoice.id}`}
-                      className="font-medium underline-offset-4 hover:underline"
-                    >
-                      {invoice.invoice_number}
-                    </Link>
-                    <span className="block text-xs text-muted-foreground">
-                      {invoice.supplier}
-                    </span>
-                  </td>
-                  <td className="py-2 pr-3 text-right whitespace-nowrap tabular-nums">
-                    {formatAmount(invoice.amount_due, invoice.currency, locale)}
-                  </td>
-                  <td className="py-2 pr-3 whitespace-nowrap">
-                    {date(invoice.skonto_date)}
-                  </td>
-                  <td className="py-2 pr-3 text-right whitespace-nowrap tabular-nums">
-                    {invoice.skonto_amount === null
-                      ? "–"
-                      : t("discount", {
-                          amount: formatAmount(
-                            invoice.skonto_amount,
-                            invoice.currency,
-                            locale,
-                          ),
-                          percent: Number(invoice.skonto_percent),
-                        })}
-                  </td>
-                  <td className="py-2 whitespace-nowrap">
-                    {date(invoice.due_date)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
+            <Rows invoices={list.invoices} />
           </table>
         </div>
+      )}
+      {list.waiting.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <h2 className="text-base font-semibold">{t("waiting")}</h2>
+          <p className="text-sm text-muted-foreground">{t("waitingIntro")}</p>
+          <div className="overflow-x-auto">
+            <table aria-label={t("waiting")} className="w-full text-sm">
+              <thead>
+                <tr className="text-left text-muted-foreground">
+                  <th scope="col" className="py-2 font-medium">
+                    {t("invoice")}
+                  </th>
+                  <th scope="col" className="py-2 text-right font-medium">
+                    {t("amountDue")}
+                  </th>
+                  <th scope="col" className="py-2 font-medium">
+                    {t("skontoDate")}
+                  </th>
+                  <th scope="col" className="py-2 text-right font-medium">
+                    {t("skontoAmount")}
+                  </th>
+                  <th scope="col" className="py-2 font-medium">
+                    {t("dueDate")}
+                  </th>
+                </tr>
+              </thead>
+              <Rows invoices={list.waiting} />
+            </table>
+          </div>
+        </section>
       )}
     </div>
   );

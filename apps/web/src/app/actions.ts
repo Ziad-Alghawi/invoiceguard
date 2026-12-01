@@ -7,6 +7,7 @@ import { getTranslations } from "next-intl/server";
 
 import { isLocale, LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE } from "@/i18n/config";
 import { apiFetch, apiPostAnonymous, errorMessage } from "@/lib/api";
+import { deputyFromForm, ruleFromForm } from "@/lib/approvals";
 import { type BookingChoice, bookingsFromForm } from "@/lib/bookings";
 import type { ExportState } from "@/lib/exports";
 import {
@@ -412,4 +413,51 @@ export async function rejectBankChange(
   return bankChange(invoiceId, requestId, "reject", {
     reason: text(formData, "reason"),
   });
+}
+
+/** A change to the approval rules or the own deputy (ADR-037). */
+async function routingChange(
+  path: string,
+  method: "POST" | "PUT" | "DELETE",
+  body?: Record<string, unknown>,
+): Promise<ActionState> {
+  const response = await apiFetch(path, {
+    method,
+    headers: { "Content-Type": "application/json" },
+    body: body && JSON.stringify(body),
+  });
+  if (response.status === 422) {
+    return { error: (await getTranslations("Errors"))("routingFields") };
+  }
+  if (!response.ok) {
+    return { error: await errorMessage(response) };
+  }
+  refresh();
+  return { error: null };
+}
+
+export async function addApprovalRule(
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  return routingChange("/approval-rules", "POST", ruleFromForm(formData));
+}
+
+export async function deleteApprovalRule(ruleId: string): Promise<ActionState> {
+  // The ID goes into the path: the same UUID shape as an invoice ID.
+  if (!isInvoiceId(ruleId)) {
+    return { error: (await getTranslations("Errors"))("notFound") };
+  }
+  return routingChange(`/approval-rules/${ruleId}`, "DELETE");
+}
+
+export async function saveDeputy(
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  return routingChange("/deputy", "PUT", deputyFromForm(formData));
+}
+
+export async function removeDeputy(): Promise<ActionState> {
+  return routingChange("/deputy", "DELETE");
 }

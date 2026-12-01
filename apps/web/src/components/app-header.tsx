@@ -24,6 +24,9 @@ async function CurrentUser() {
       <Link href="/payments" className="underline underline-offset-4">
         {t("payments")}
       </Link>
+      <Link href="/approvals" className="underline underline-offset-4">
+        {t("approvals")}
+      </Link>
       <Link href="/mails" className="underline underline-offset-4">
         {t("mails")}
       </Link>

@@ -36,6 +36,11 @@ BT-9.
 list. "€ at stake" of an invoice is the largest discount whose last day is today or later (Europe/Berlin); it is lost
 if paid after that day. Totals and the metric `invoiceguard_skonto_at_risk_eur` add up euro invoices only.
 
+**Waiting for approval (added in P4b).** The Payments page also lists `ready` and `override_requested` invoices
+whose discount is still open, so a discount is seen before it is lost in the approval queue. They are not "open":
+not in "€ at stake", the metric, the reminder or a payment list. The demo reset loads one such invoice with dates
+relative to today; nothing approves it for the visitor (ADR-003).
+
 **Payment proposal list.** Approvers only. A CSV for a person to check and enter in the bank; the app sends nothing.
 
 - Only open approved invoices with an amount to pay.

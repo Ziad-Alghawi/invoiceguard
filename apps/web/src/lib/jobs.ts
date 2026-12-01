@@ -7,6 +7,7 @@ export const JOB_KINDS = [
   "investigate",
   "rerun",
   "sort_mail",
+  "skonto_reminder",
 ] as const;
 
 export type JobKind = (typeof JOB_KINDS)[number];

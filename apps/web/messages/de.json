@@ -8,7 +8,8 @@
     "mails": "Mails · InvoiceGuard",
     "jobs": "Jobs · InvoiceGuard",
     "suppliers": "Lieferanten · InvoiceGuard",
-    "payments": "Skonto und Fälligkeit"
+    "payments": "Skonto und Fälligkeit",
+    "approvals": "Freigaberegeln"
   },
   "Common": {
     "loading": "Wird geladen…",
@@ -62,7 +63,8 @@
     "mails": "Mails",
     "jobs": "Jobs",
     "suppliers": "Lieferanten",
-    "payments": "Zahlungen"
+    "payments": "Zahlungen",
+    "approvals": "Freigaberegeln"
   },
   "Queue": {
     "title": "Rechnungseingang",
@@ -109,7 +111,8 @@
     "rerun": "Erneut ausführen",
     "rerunning": "Wird eingereiht…",
     "rerunHint": "Die KoSIT-Prüfung wurde übersprungen, die Verarbeitung ist fehlgeschlagen oder seit den Prüfungen wurde eine Bankänderung bestätigt: erneut ausführen.",
-    "source": "Per Mail erhalten"
+    "source": "Per Mail erhalten",
+    "routing": "Wer gibt frei"
   },
   "Document": {
     "loading": "PDF wird geladen …",
@@ -282,7 +285,8 @@
     "apiStatus": "Die API antwortete mit {status}.",
     "notFound": "Nicht gefunden",
     "supplierFields": "Prüfen Sie die Eingaben: E-Mail-Adresse, Telefonnummer, Ländercode und Domains.",
-    "bankChangeFields": "Geben Sie an, wer angerufen wurde, und eine Notiz."
+    "bankChangeFields": "Geben Sie an, wer angerufen wurde, und eine Notiz.",
+    "routingFields": "Bitte prüfen: Betrag, zwei verschiedene Personen und ein Zeitraum, der noch nicht vorbei ist."
   },
   "Codes": {
     "invoiceStatus": {
@@ -344,6 +348,8 @@
         "reset": "Demo zurückgesetzt"
       },
       "invoice": {
+        "approval_step": "Erste Freigabe",
+        "override_step": "Erste Bestätigung",
         "approved": "Freigegeben",
         "exported": "Nach DATEV exportiert",
         "extraction_deferred": "Extraktion zurückgestellt",
@@ -355,6 +361,7 @@
         "reopened": "Wieder geöffnet",
         "rerun": "Erneut ausgeführt",
         "rerun_requested": "Erneute Ausführung angefordert",
+        "skonto_reminded": "Skonto-Erinnerung gesendet",
         "status_changed": "Status geändert",
         "bank_change_requested": "Bankänderung angefragt",
         "bank_change_confirmed": "Bankänderung bestätigt",
@@ -438,7 +445,8 @@
       "embed": "Buchungsvektoren",
       "investigate": "Ausnahme-Agent",
       "rerun": "Erneut ausführen",
-      "sort_mail": "Mail-Einsortierung"
+      "sort_mail": "Mail-Einsortierung",
+      "skonto_reminder": "Skonto-Erinnerung"
     }
   },
   "Shortcuts": {
@@ -583,6 +591,7 @@
     "contact_email": "Kontakt-E-Mail",
     "phone": "Telefon (für Rückrufe)",
     "email_domains": "E-Mail-Domains (durch Komma getrennt)",
+    "cost_centre": "Kostenstelle",
     "save": "Speichern",
     "saving": "Wird gespeichert …",
     "bankAccounts": "Bekannte IBANs",
@@ -633,7 +642,9 @@
     "skontoAmount": "Skonto",
     "dueDate": "Fällig am",
     "discount": "{amount} ({percent} %)",
-    "empty": "Keine freigegebene Rechnung wartet auf Zahlung."
+    "empty": "Keine freigegebene Rechnung wartet auf Zahlung.",
+    "waiting": "Wartet auf Freigabe",
+    "waitingIntro": "Ihr Skonto läuft, solange niemand sie freigegeben hat."
   },
   "PaymentList": {
     "button": "Zahlungsvorschlag erstellen (CSV)",
@@ -648,5 +659,48 @@
       "iban_not_verified": "IBAN ist kein verifiziertes Konto",
       "nothing_to_pay": "kein Zahlbetrag"
     }
+  },
+  "Routing": {
+    "costCentre": "Kostenstelle {code}",
+    "next": "Als Nächstes gibt frei: {names}",
+    "open": "{name}: offen",
+    "openDeputy": "{name}: offen, Vertretung {deputy}",
+    "done": "{name}: freigegeben durch {by}",
+    "firstOfTwo": "Ihre Freigabe ist die erste von zwei.",
+    "refusal": {
+      "already_approved": "Sie haben bereits freigegeben; eine zweite Person muss freigeben.",
+      "not_routed": "Die Freigaberegeln nennen für diese Rechnung jemand anderen.",
+      "own_invoice": "Sie haben diese Rechnung hochgeladen oder beantragt und können sie deshalb nicht in Vertretung freigeben."
+    }
+  },
+  "Approvals": {
+    "title": "Freigaberegeln",
+    "intro": "Regeln legen fest, wer eine Rechnung freigibt: nach der Kostenstelle des Lieferanten und dem Bruttobetrag. Eine Regel der Kostenstelle geht einer Regel für alle vor; davon gilt die mit dem höchsten überschrittenen Betrag. Ohne Regel gibt eine Person frei.",
+    "rules": "Regeln",
+    "noRules": "Noch keine Regeln.",
+    "costCentre": "Kostenstelle",
+    "costCentreOptional": "Kostenstelle (leer: alle)",
+    "allCostCentres": "Alle",
+    "above": "Bruttobetrag über (EUR)",
+    "approver": "Freigeber",
+    "secondApprover": "Zweiter Freigeber",
+    "noSecond": "Keiner",
+    "addRule": "Regel hinzufügen",
+    "delete": "Löschen",
+    "deleting": "Wird gelöscht…",
+    "readOnly": "Nur Freigeber können die Regeln ändern."
+  },
+  "Deputy": {
+    "title": "Vertretungen",
+    "none": "Keine Vertretung eingetragen.",
+    "entry": "{deputy} vertritt {approver} vom {from} bis {to}",
+    "active": "heute aktiv",
+    "form": "Meine Vertretung",
+    "deputy": "Meine Vertretung",
+    "from": "Von",
+    "to": "Bis",
+    "save": "Vertretung speichern",
+    "remove": "Meine Vertretung entfernen",
+    "removing": "Wird entfernt…"
   }
 }

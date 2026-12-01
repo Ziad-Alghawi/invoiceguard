@@ -48,7 +48,6 @@ async function approve(api: APIRequestContext) {
 test.beforeAll(async () => {
   const api = await apiAs(login);
   expect(await upload(api, invoice.file, await skontoXml())).toBe("ready");
-  await approve(api);
   await api.dispose();
 });
 
@@ -57,6 +56,16 @@ test("an approved invoice shows its discount and goes onto a payment list", asyn
 }) => {
   await logIn(page, login);
   await page.getByRole("link", { name: "Zahlungen" }).click();
+  // Before approval it is listed as waiting, with its discount running.
+  await expect(
+    page
+      .getByRole("table", { name: "Wartet auf Freigabe" })
+      .getByRole("row", { name: new RegExp(invoice.number) }),
+  ).toBeVisible();
+  const api = await apiAs(login);
+  await approve(api);
+  await api.dispose();
+  await page.reload();
   await expect(
     page.getByRole("heading", { name: "Skonto und Fälligkeit" }),
   ).toBeVisible();
