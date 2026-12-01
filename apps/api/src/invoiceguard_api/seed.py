@@ -57,6 +57,7 @@ class LineSeed:
     unit_code: str
     unit_price: Decimal
     vat_rate: Decimal
+    article_number: str | None = None
 
 
 @dataclass(frozen=True)
@@ -77,8 +78,15 @@ class OrderSeed:
     lines: tuple[LineSeed, ...]
 
 
-def _line(description: str, quantity: str, unit: str, price: str, vat: str = "19") -> LineSeed:
-    return LineSeed(description, Decimal(quantity), unit, Decimal(price), Decimal(vat))
+def _line(
+    description: str,
+    quantity: str,
+    unit: str,
+    price: str,
+    vat: str = "19",
+    article: str | None = None,
+) -> LineSeed:
+    return LineSeed(description, Decimal(quantity), unit, Decimal(price), Decimal(vat), article)
 
 
 SUPPLIERS = (
@@ -116,8 +124,9 @@ SUPPLIERS = (
 
 ORDERS = (
     OrderSeed("PO-2026-0001", "DE999000017", date(2026, 9, 1), (
-        _line("Kopierpapier A4, 80 g/m², Karton à 2.500 Blatt", "10", "C62", "24.90"),
-        _line("Ordner DIN A4, 8 cm, blau", "50", "C62", "2.35"),
+        _line("Kopierpapier A4, 80 g/m², Karton à 2.500 Blatt", "10", "C62", "24.90",
+              article="MB-KP-A4"),
+        _line("Ordner DIN A4, 8 cm, blau", "50", "C62", "2.35", article="MB-OR-A4"),
     )),
     OrderSeed("PO-2026-0002", "DE999000017", date(2026, 10, 6), (
         _line("Toner schwarz für Bürodrucker", "6", "C62", "79.00"),
@@ -130,8 +139,8 @@ ORDERS = (
         _line("Expresszustellung Ersatzteile", "1", "C62", "320.00"),
     )),
     OrderSeed("PO-2026-0005", "DE999000033", date(2026, 9, 3), (
-        _line("Notebook 14 Zoll, 32 GB RAM", "3", "C62", "1249.00"),
-        _line("Einrichtung und Inbetriebnahme", "6", "HUR", "95.00"),
+        _line("Notebook 14 Zoll, 32 GB RAM", "3", "C62", "1249.00", article="IT-NB-14"),
+        _line("Einrichtung und Inbetriebnahme", "6", "HUR", "95.00", article="IT-SETUP"),
     )),
     OrderSeed("PO-2026-0006", "DE999000033", date(2026, 10, 1), (
         _line("IT-Support-Pauschale Oktober 2026", "1", "MON", "890.00"),
@@ -217,6 +226,7 @@ def _upsert_order(session: Session, seed: OrderSeed, supplier_id: uuid.UUID) -> 
     for line_no, line in enumerate(seed.lines, start=1):
         line_values = {
             "description": line.description,
+            "article_number": line.article_number,
             "quantity": line.quantity,
             "unit_code": line.unit_code,
             "unit_price": line.unit_price,

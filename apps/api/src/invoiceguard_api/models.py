@@ -312,6 +312,8 @@ class PurchaseOrderLine(Base):
     )
     line_no: Mapped[int] = mapped_column(Integer)
     description: Mapped[str] = mapped_column(String(255))
+    # The supplier's or our article number, compared with BT-155 and BT-156 (ADR-039).
+    article_number: Mapped[str | None] = mapped_column(String(50))
     quantity: Mapped[Decimal] = mapped_column(Numeric(14, 3))
     # UN/ECE Recommendation 20 code, as on the invoice (C62 = piece, HUR = hour).
     unit_code: Mapped[str] = mapped_column(String(3))
@@ -796,11 +798,44 @@ class Booking(Base):
     searchable: Mapped[bool] = mapped_column(Boolean)
     # Who chose the account; null for imports.
     user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    # The version of the supplier rule that gave this account (ADR-039); null without one.
+    rule_version: Mapped[int | None] = mapped_column(Integer)
     created_at: Mapped[datetime] = _created_at()
 
     __table_args__ = (
         UniqueConstraint("invoice_id", "line_no"),
         Index("ix_bookings_text_sha256", "text_sha256"),
+    )
+
+
+class SupplierRule(Base):
+    """The account a supplier's item is booked to, accepted by an approver (ADR-039). Each
+    acceptance for the same item is a new version; at most one of them is active."""
+
+    __tablename__ = "supplier_rules"
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    supplier_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("suppliers.id", ondelete="CASCADE"))
+    # The item name without its period (`booking.rules.rule_key`).
+    line_key: Mapped[str] = mapped_column(Text)
+    example_text: Mapped[str] = mapped_column(Text)
+    account: Mapped[str] = mapped_column(String(8))
+    version: Mapped[int] = mapped_column(Integer)
+    active: Mapped[bool] = mapped_column(Boolean)
+    accepted_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = _created_at()
+
+    __table_args__ = (
+        UniqueConstraint(
+            "supplier_id", "line_key", "version", name="uq_supplier_rules_supplier_key_version"
+        ),
+        Index(
+            "uq_supplier_rules_active",
+            "supplier_id",
+            "line_key",
+            unique=True,
+            postgresql_where=text("active"),
+        ),
     )
 
 

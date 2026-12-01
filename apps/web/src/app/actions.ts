@@ -354,6 +354,53 @@ export async function saveSupplier(
   return { error: null };
 }
 
+/** Approver only: a change to a supplier's booking rules (ADR-039). */
+async function ruleChange(
+  supplierId: string,
+  ruleId: string | null,
+  method: "POST" | "PATCH" | "DELETE",
+  body?: object,
+): Promise<ActionState> {
+  // Both IDs go into the path: the same UUID shape as an invoice ID.
+  if (!isInvoiceId(supplierId) || (ruleId !== null && !isInvoiceId(ruleId))) {
+    return { error: (await getTranslations("Errors"))("notFound") };
+  }
+  const rule = ruleId === null ? "" : `/${ruleId}`;
+  const response = await apiFetch(`/suppliers/${supplierId}/rules${rule}`, {
+    method,
+    headers: body && { "Content-Type": "application/json" },
+    body: body && JSON.stringify(body),
+  });
+  if (!response.ok) {
+    return { error: await errorMessage(response) };
+  }
+  refresh();
+  return { error: null };
+}
+
+export async function acceptSupplierRule(
+  supplierId: string,
+  lineKey: string,
+  account: string,
+): Promise<ActionState> {
+  return ruleChange(supplierId, null, "POST", { line_key: lineKey, account });
+}
+
+export async function switchSupplierRule(
+  supplierId: string,
+  ruleId: string,
+  active: boolean,
+): Promise<ActionState> {
+  return ruleChange(supplierId, ruleId, "PATCH", { active });
+}
+
+export async function deleteSupplierRule(
+  supplierId: string,
+  ruleId: string,
+): Promise<ActionState> {
+  return ruleChange(supplierId, ruleId, "DELETE");
+}
+
 /**
  * Takes on, confirms or rejects a bank change request (ADR-035). The phone number is never
  * sent: the API takes it from the supplier master data.

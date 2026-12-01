@@ -40,7 +40,8 @@ from invoiceguard_api.bank_changes import payment_block
 from invoiceguard_api.booking.accounts import ACCOUNTS
 from invoiceguard_api.booking.lines import invoice_lines
 from invoiceguard_api.booking.record import BookingChoice
-from invoiceguard_api.booking.suggest import suggest_invoice
+from invoiceguard_api.booking.rules import active_rules, rule_key
+from invoiceguard_api.booking.suggest import seller_vat_id, suggest_invoice
 from invoiceguard_api.checkpoints import InvoiceBusy, lock_invoice
 from invoiceguard_api.db import DbSession
 from invoiceguard_api.invoices import ErrorOut, InvoiceOut, get_invoice_or_404
@@ -249,14 +250,27 @@ def _choices(
             f"Choose one account for each line: lines {lines}, got {sorted(chosen)}.",
         )
     model = request.app.state.settings.embedding_model
-    top = {
-        line.line_no: line.suggestions[0].account if line.suggestions else None
-        for line in suggest_invoice(session, model, invoice.id)
-    }
-    return [
-        {"line_no": b.line_no, "account": b.account, "suggested_account": top[b.line_no]}
-        for b in bookings
-    ]
+    rules = active_rules(session, seller_vat_id(session, invoice.id))
+    # What the reviewer saw pre-filled: an active supplier rule beats the vote (ADR-039).
+    prefilled: dict[int, tuple[str | None, int | None]] = {}
+    for line in suggest_invoice(session, model, invoice.id):
+        if rule := rules.get(rule_key(line.text)):
+            prefilled[line.line_no] = (rule.account, rule.version)
+        else:
+            top = line.suggestions[0].account if line.suggestions else None
+            prefilled[line.line_no] = (top, None)
+    choices = []
+    for booking in bookings:
+        suggested, version = prefilled[booking.line_no]
+        choice: BookingChoice = {
+            "line_no": booking.line_no,
+            "account": booking.account,
+            "suggested_account": suggested,
+        }
+        if version is not None and booking.account == suggested:
+            choice["rule_version"] = version
+        choices.append(choice)
+    return choices
 
 
 def _resume(session: Session, request: Request, invoice: Invoice, decision: Decision) -> InvoiceOut:

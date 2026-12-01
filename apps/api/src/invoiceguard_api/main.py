@@ -16,6 +16,7 @@ from invoiceguard_api.auth import router as auth_router
 from invoiceguard_api.bank_change_routes import router as bank_changes_router
 from invoiceguard_api.body_limit import ContentLengthLimitMiddleware
 from invoiceguard_api.booking.routes import router as bookings_router
+from invoiceguard_api.booking.rule_routes import router as supplier_rules_router
 from invoiceguard_api.checkpoints import engine_of
 from invoiceguard_api.exports import router as exports_router
 from invoiceguard_api.health import router as health_router
@@ -103,5 +104,6 @@ def create_app(
     app.include_router(jobs_router)
     app.include_router(mails_router)
     app.include_router(suppliers_router)
+    app.include_router(supplier_rules_router)
     app.include_router(payments_router)
     return app

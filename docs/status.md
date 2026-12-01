@@ -1,6 +1,6 @@
 # Status
 
-**Current milestone:** P4b — approval routing, deputies and Skonto reminder (v2.0, ADR-037)
+**Current milestone:** P4c — learned supplier rules, PO line matching, Gate 4 (v2.0, ADR-039)
 **Last updated:** 2026-12-01
 
 ## Done
@@ -237,13 +237,19 @@
 - None for R1. Demo hosting and domain settled in ADR-014.
 
 ## Next
+- P4c — Learned supplier rules and PO line matching (v2.0, ADR-039): done on
+  `feat/v2-p4c-supplier-rules-po-lines`, one PR. Migrations 0030, 0031. Model spend $0.00003 (two rulebook
+  embeddings).
+  - Gate 4: end-to-end Skonto test (upload, approval, daily job, mail on the test server three days before the
+    date); a rule pre-fills the line in a Playwright test, and the demo has the samples to try it (a visitor
+    accepts the rule, nothing is seeded); PO-line set 12 of 12 with 0 false differences.
+  - Next: P5 (proof and release).
 - P4b — Approval routing, deputies, Skonto reminder (v2.0, ADR-037, ADR-038): done on
   `feat/v2-p4b-approval-routing`, one PR. Cost centre on the supplier, rules with one or two approvers, deputies,
   daily reminder mail, "Approval rules" page, waiting discounts on Payments, seventh demo sample. $0 model spend.
   - Decided with Ziad: the demo reset does not approve its Skonto sample (ADR-003); the Payments page lists
     discounts of invoices waiting for approval instead.
   - Open: the demo has no rules and no mail server; the Helm chart has no SMTP password secret yet.
-  - Next: P4c (learned supplier rules, PO line matching, Gate 4).
 - P4 — On time, paid right (PLAN section 11), split: P4a payment terms, Skonto view and payment CSV; P4b approval
   routing and Skonto reminder; P4c learned supplier rules, PO line matching and Gate 4.
 - P4a — Payment terms, Skonto view and payment list (v2.0, ADR-036): done on `feat/v2-p4a-skonto`, one PR (#49).
@@ -663,8 +669,10 @@
 - Duplicate check race: two copies of the same invoice processed at the same moment can both pass, because each
   sees no other stored invoice yet. Unlikely at demo load (one API process, ADR-007); a unique index on
   (seller, normalised invoice number) or a per-seller advisory lock would close it.
-- PO matching pairs invoice and order lines by position; reordered or split lines show false differences. Planned:
-  match by item ID (BT-155/BT-156) or order line reference (BT-132).
+- PO matching (ADR-039): a heavily reworded line with a changed price shows as not on the order; cumulative
+  billing across invoices against one order is not tracked; invoices processed before P4c have no line table.
+- Supplier rules (ADR-039): booking account only; no screen corrects an extracted field, and the cost centre is
+  master data.
 - Only the first payee IBAN is compared with the registry; further ones only raise `multiple_payee_ibans`.
 - The KoSIT XRechnung configuration does not validate other ZUGFeRD profiles (warning "not validated").
 - An invoice processed while the validator was down keeps a `skipped` KoSIT result until an approver runs it

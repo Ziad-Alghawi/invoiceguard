@@ -695,6 +695,37 @@ def _terms(terms: dict[str, Any]) -> list[str]:
     ]
 
 
+def _po(po: dict[str, Any]) -> list[str]:
+    s = po["summary"]
+
+    def rows(found: list[list[Any]]) -> str:
+        shown = [
+            f"{line or '-'}→{order or '-'} {', '.join(results)}"
+            for line, order, results in found
+            if results
+        ]
+        return "; ".join(shown) or "all matched"
+
+    return [
+        "## Purchase-order lines (P4c, ADR-039)",
+        "",
+        f"{s['cases']} generated XML invoices against the seed orders, through the upload path, "
+        "by code. A case is right when the check's status and every row of the line table are "
+        f"as expected: {s['right']} of {s['cases']} right, {s['false_differences']} false "
+        f"differences, {s['clean_cases']} cases without any difference (also reordered, split "
+        "and reworded lines). A mechanism test: real orders and wording vary more.",
+        "",
+        *table(
+            ["Case", "Status", "Differences (invoice line→order line)", "Right"],
+            [
+                [c["case"], c["status"], rows(c["rows"]), "yes" if c["right"] else "no"]
+                for c in po["cases"]
+            ],
+        ),
+        "",
+    ]
+
+
 def render_results(
     report: dict[str, Any],
     chosen_effort: str,
@@ -747,6 +778,8 @@ def render_results(
         lines += _scans(report["scans"])
     if report.get("terms"):
         lines += _terms(report["terms"])
+    if report.get("po"):
+        lines += _po(report["po"])
     if locations:
         lines += locations
     if notes:

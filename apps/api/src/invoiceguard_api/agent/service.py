@@ -142,10 +142,11 @@ def _check_entry(check: Check) -> dict[str, Any]:
         "message": check.message[:MAX_MESSAGE_CHARS],
     }
     if check.status is CheckStatus.FAILED:
-        evidence = json.dumps(check.evidence, ensure_ascii=False, default=str)
-        entry["evidence"] = (
-            check.evidence if len(evidence) <= MAX_EVIDENCE_CHARS else "omitted: too long"
-        )
+        # The order match's table per line is for the reviewer's screen; the agent has the
+        # list of differences.
+        found = {key: value for key, value in check.evidence.items() if key != "lines"}
+        evidence = json.dumps(found, ensure_ascii=False, default=str)
+        entry["evidence"] = found if len(evidence) <= MAX_EVIDENCE_CHARS else "omitted: too long"
     return entry
 
 

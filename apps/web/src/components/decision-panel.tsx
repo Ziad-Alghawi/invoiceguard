@@ -113,7 +113,11 @@ function AccountFields({ bookings }: { bookings: Bookings }) {
               ))}
             </select>
             <span className="text-xs text-muted-foreground">
-              {note === null ? t("noSuggestion") : t("suggested", note)}
+              {line.rule !== null
+                ? t("ruleApplied", line.rule)
+                : note === null
+                  ? t("noSuggestion")
+                  : t("suggested", note)}
             </span>
           </label>
         );

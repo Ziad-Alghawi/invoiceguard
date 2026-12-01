@@ -112,7 +112,8 @@
     "rerunning": "Wird eingereiht…",
     "rerunHint": "Die KoSIT-Prüfung wurde übersprungen, die Verarbeitung ist fehlgeschlagen oder seit den Prüfungen wurde eine Bankänderung bestätigt: erneut ausführen.",
     "source": "Per Mail erhalten",
-    "routing": "Wer gibt frei"
+    "routing": "Wer gibt frei",
+    "appliedRules": "Angewendete Regeln"
   },
   "Document": {
     "loading": "PDF wird geladen …",
@@ -175,7 +176,8 @@
     "reject": "Ablehnen",
     "confirmApprove": "Diese Rechnung freigeben?",
     "cancel": "Abbrechen",
-    "bankChangeBlocks": "Wegen der Bankänderung ist keine Freigabe möglich; die Rechnung kann nur abgelehnt werden, solange die Anfrage nicht bestätigt ist."
+    "bankChangeBlocks": "Wegen der Bankänderung ist keine Freigabe möglich; die Rechnung kann nur abgelehnt werden, solange die Anfrage nicht bestätigt ist.",
+    "ruleApplied": "Angewendete Regel (Version {version}): {account} {name}."
   },
   "Investigation": {
     "intro": "Der Agent liest ERP und Lieferantenregister (nur lesend) und schlägt eine Erklärung und eine E-Mail vor. Er kann die Rechnung weder freigeben noch ändern.",
@@ -607,7 +609,8 @@
     "issueDate": "Rechnungsdatum",
     "gross": "Brutto",
     "status": "Status",
-    "openBankChanges": "Offene Bankänderungen"
+    "openBankChanges": "Offene Bankänderungen",
+    "rules": "Kontierungsregeln"
   },
   "BankChange": {
     "title": "Neue Bankverbindung – Zahlung gesperrt",
@@ -702,5 +705,49 @@
     "save": "Vertretung speichern",
     "remove": "Meine Vertretung entfernen",
     "removing": "Wird entfernt…"
+  },
+  "AppliedRules": {
+    "line": "Position {line}: angewendete Regel (Version {version}): {account} {name}"
+  },
+  "SupplierRules": {
+    "hint": "Eine Regel belegt das Konto einer Position vor. Sie ändert nie eine Prüfung, einen Betrag oder eine Bankverbindung.",
+    "readOnly": "Nur Freigeber können Regeln ändern.",
+    "suggestions": "Regelvorschläge",
+    "suggestion": "Vorschlag: „{item}“ auf {account} {name} buchen. {invoices} freigegebene Rechnungen in Folge, davon {corrections} korrigiert.",
+    "accept": "Regel übernehmen",
+    "none": "Noch keine Regeln.",
+    "rules": "Regeln",
+    "rule": "„{item}“ → {account} {name}",
+    "activeLine": "Aktiv · Version {version} · übernommen von {by} am {date}",
+    "offLine": "Ausgeschaltet · Version {version} · übernommen von {by} am {date}",
+    "switchOff": "Ausschalten",
+    "switchOn": "Einschalten",
+    "delete": "Löschen",
+    "saving": "Speichern…"
+  },
+  "PoLines": {
+    "title": "Positionen gegen die Bestellung",
+    "line": "Pos.",
+    "item": "Artikel",
+    "quantity": "Menge (berechnet / bestellt)",
+    "price": "Einzelpreis (berechnet / bestellt)",
+    "result": "Ergebnis",
+    "orderLine": "Bestellposition {line}",
+    "orderLineBy": "Bestellposition {line}, nach {by}",
+    "by": {
+      "order_line": "Positionsbezug",
+      "article": "Artikelnummer",
+      "description": "Bezeichnung",
+      "price": "Preis"
+    },
+    "matched": "Passt",
+    "results": {
+      "price": "Preisabweichung",
+      "quantity": "Mengenabweichung",
+      "unit": "Einheit weicht ab",
+      "price_unreadable": "Preis nicht lesbar",
+      "not_on_order": "Nicht bestellt",
+      "not_invoiced": "Nicht berechnet"
+    }
   }
 }

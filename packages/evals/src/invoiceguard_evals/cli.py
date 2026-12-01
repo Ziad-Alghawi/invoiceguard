@@ -49,6 +49,7 @@ from invoiceguard_evals import (
     mail_set,
     mails,
     model_comparison,
+    po_eval,
     report,
     rulebook_eval,
     scan_eval,
@@ -82,6 +83,7 @@ PARTS = (
     "fraud",
     "scans",
     "terms",
+    "po",
 )
 DEFAULT_MODEL = cast(str, Settings.model_fields["extraction_model"].default)
 DEFAULT_EFFORT = cast(ReasoningEffort, Settings.model_fields["extraction_reasoning_effort"].default)
@@ -452,6 +454,19 @@ def write_rulebook_vectors(client: RecordingClient, path: Path) -> int:
     return len(chunks)
 
 
+def _po(args: argparse.Namespace, client: RecordingClient) -> dict[str, Any]:
+    """The PO-line set (P4c): XML invoices against the seed orders, by code."""
+    url = os.environ.get("INVOICEGUARD_EVAL_VALIDATOR_URL")
+    with decisions.app_client(_database_url(), client, args.decision_effort, url, THRESHOLD) as app:
+        result = po_eval.evaluate_po(app, po_eval.cases())
+    summary = result["summary"]
+    print(
+        f"po: {summary['right']} of {summary['cases']} cases right, "
+        f"{summary['false_differences']} false differences"
+    )
+    return result
+
+
 def run(args: argparse.Namespace) -> Path:
     client = RecordingClient(
         RECORDINGS_DIR,
@@ -475,6 +490,7 @@ def run(args: argparse.Namespace) -> Path:
         "fraud": _fraud() if "fraud" in args.only else None,
         "scans": _scans(args, client) if "scans" in args.only else None,
         "terms": _terms(args, client) if "terms" in args.only else None,
+        "po": _po(args, client) if "po" in args.only else None,
     }
     created = datetime.now(UTC)
     result = {

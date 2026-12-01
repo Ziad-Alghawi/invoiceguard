@@ -330,6 +330,7 @@ def test_approval_stores_the_chosen_accounts_with_the_decision(
         "account": "4900",
         "name": "Sonstige betriebliche Aufwendungen",
         "suggested_account": "4806",
+        "rule_version": None,
     }
     # Its own bookings are no evidence for itself.
     sources = [s for line in lines for g in line["suggestions"] for s in g["sources"]]

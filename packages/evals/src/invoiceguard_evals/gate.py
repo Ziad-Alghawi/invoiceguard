@@ -18,7 +18,9 @@ It fails when
 - the fraud set (P3c, Gate 3) misses a fraud case, blocks a clean invoice, or has fewer
   cases than the baseline,
 - the payment-terms set (P4a, ADR-036) reads any XML case wrong, reads fewer PDF cases right
-  than the baseline, or has fewer cases.
+  than the baseline, or has fewer cases,
+- the PO-line set (P4c, ADR-039) gets any case wrong, reports a difference on a line that
+  has none, or has fewer cases than the baseline.
 
 A missing recording already stops the run before the gate (replay never calls a model), so a
 changed prompt or schema fails until its live run is recorded and committed.
@@ -49,16 +51,17 @@ def gate_metrics(report: dict[str, Any], effort: str) -> dict[str, Any]:
     hybrid = report.get("hybrid")
     fraud = report.get("fraud")
     terms = report.get("terms")
-    parts = (attacks, bookings, rulebook, mails, tax, hybrid, fraud, terms)
+    po = report.get("po")
+    parts = (attacks, bookings, rulebook, mails, tax, hybrid, fraud, terms, po)
     if effort not in extraction or any(part is None for part in parts):
         raise GateError(
             f"The gate needs the extraction at {effort}, the attacks, the bookings, the "
-            "rulebook, the mails, the tax-fault set, the hybrid set, the fraud set and the "
-            "payment-terms set in the report."
+            "rulebook, the mails, the tax-fault set, the hybrid set, the fraud set, the "
+            "payment-terms set and the PO-line set in the report."
         )
     assert attacks is not None and bookings is not None and rulebook is not None
     assert mails is not None and tax is not None and hybrid is not None
-    assert fraud is not None and terms is not None
+    assert fraud is not None and terms is not None and po is not None
     mail_summary = mails["summary"]
     summary = extraction[effort]["summary"]
     return {
@@ -92,6 +95,9 @@ def gate_metrics(report: dict[str, Any], effort: str) -> dict[str, Any]:
         "terms_cases": terms["summary"]["cases"],
         "terms_xml_wrong": terms["summary"]["xml_cases"] - terms["summary"]["xml_right"],
         "terms_pdf_right": terms["summary"]["pdf_right"],
+        "po_cases": po["summary"]["cases"],
+        "po_wrong": po["summary"]["cases"] - po["summary"]["right"],
+        "po_false_differences": po["summary"]["false_differences"],
     }
 
 
@@ -133,6 +139,7 @@ def compare(baseline: dict[str, Any], current: dict[str, Any]) -> list[str]:
     failures += _hybrid_failures(baseline, current)
     failures += _fraud_failures(baseline, current)
     failures += _terms_failures(baseline, current)
+    failures += _po_failures(baseline, current)
     base_cost, cost = baseline["cost_usd_per_invoice"], current["cost_usd_per_invoice"]
     if base_cost and cost is not None and round(cost / base_cost - 1, ROUNDING) > MAX_COST_RISE:
         failures.append(
@@ -243,6 +250,21 @@ def _terms_failures(baseline: dict[str, Any], current: dict[str, Any]) -> list[s
         failures.append(
             f"The payment-terms set shrank from {baseline['terms_cases']} to "
             f"{current['terms_cases']} cases."
+        )
+    return failures
+
+
+def _po_failures(baseline: dict[str, Any], current: dict[str, Any]) -> list[str]:
+    failures = []
+    if current["po_wrong"]:
+        failures.append(f"{current['po_wrong']} PO-line case(s) wrong (target 0).")
+    if current["po_false_differences"]:
+        failures.append(
+            f"{current['po_false_differences']} false PO-line difference(s) (target 0)."
+        )
+    if current["po_cases"] < baseline["po_cases"]:
+        failures.append(
+            f"The PO-line set shrank from {baseline['po_cases']} to {current['po_cases']} cases."
         )
     return failures
 

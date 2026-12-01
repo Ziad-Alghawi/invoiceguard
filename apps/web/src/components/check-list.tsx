@@ -1,11 +1,13 @@
 import { useTranslations } from "next-intl";
 
 import { PdfXmlFindings } from "@/components/pdf-xml-findings";
+import { PoLineTable } from "@/components/po-line-table";
 import { CheckStatusBadge } from "@/components/status-badge";
 import { TaxFindings } from "@/components/tax-findings";
 import { isCheckType } from "@/lib/codes";
 import type { InvoiceCheck } from "@/lib/invoices";
 import { PDF_XML_CHECK_TYPE, pdfXmlEvidence } from "@/lib/pdf-xml";
+import { PO_MATCH_CHECK_TYPE, poLines } from "@/lib/po-lines";
 import { TAX_CHECK_TYPE, taxEvidence } from "@/lib/tax";
 
 /** A check type's label in the UI language; an unknown type as the API sent it. */
@@ -40,6 +42,9 @@ export function CheckList({ checks }: { checks: InvoiceCheck[] }) {
           )}
           {check.type === PDF_XML_CHECK_TYPE && (
             <PdfXmlFindings evidence={pdfXmlEvidence(check.evidence)} />
+          )}
+          {check.type === PO_MATCH_CHECK_TYPE && (
+            <PoLineTable lines={poLines(check.evidence)} />
           )}
           {Object.keys(check.evidence).length > 0 && (
             <details className="mt-1">

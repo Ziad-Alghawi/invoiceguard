@@ -47,6 +47,7 @@ const BOOKINGS: Bookings = {
           sources: [],
         },
       ],
+      rule: null,
       booked: null,
     },
     {
@@ -54,6 +55,7 @@ const BOOKINGS: Bookings = {
       text: "Neuer Artikel",
       method: "text",
       suggestions: [],
+      rule: null,
       booked: null,
     },
   ],

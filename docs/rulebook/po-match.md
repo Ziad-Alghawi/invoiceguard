@@ -4,8 +4,9 @@
 
 The `po_match` check compares the invoice with the purchase order (Bestellung) named in its order
 reference (BT-13): supplier, currency, and line by line the unit, unit price (BT-146) and quantity
-(BT-129), then the net total. Lines are paired by position. Goods receipts (Wareneingang,
-Lieferschein) show what was actually delivered; together with the order this is the three-way match.
+(BT-129), then the net total. Each line is paired with its order line by the order line reference
+(BT-132), the article number (BT-155, BT-156), the description or the price. Goods receipts
+(Wareneingang, Lieferschein) show what was delivered; with the order this is the three-way match.
 
 ## Thresholds
 
@@ -33,5 +34,6 @@ the rest of the order stays open. Never pay for quantities without a goods recei
 
 ## Lines in another order
 
-Pairing by position means reordered or split lines show false differences. Compare item names
-before asking the supplier.
+The order of the lines does not matter, and several invoice lines may share one order line (split
+delivery): their quantities are added up. A line reported as not on the order may only be named
+differently; compare the item names before asking the supplier.
