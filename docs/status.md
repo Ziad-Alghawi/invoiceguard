@@ -1,6 +1,6 @@
 # Status
 
-**Current milestone:** P5a — agent facts eval, tax error classes checked against the BMF letter (PLAN v2.0, P5)
+**Current milestone:** P5b — results v2, README EN + DE, screenshots (PLAN v2.0, P5)
 **Last updated:** 2026-12-01
 
 ## Done
