@@ -73,6 +73,14 @@ def sample_invoices() -> list[tuple[str, bytes]]:
     return [(entry.name, entry.read_bytes()) for entry in sorted(samples, key=lambda e: e.name)]
 
 
+def recurring_samples() -> list[tuple[str, bytes]]:
+    """Earlier months of the IT support (name, content): with the Skonto sample, three invoices
+    of one recurring item, enough to try a learned supplier rule (ADR-039). Not part of
+    `sample_invoices`, which the evals and their recordings use."""
+    found = sorted((SAMPLES / "recurring").iterdir(), key=lambda entry: entry.name)
+    return [(entry.name, entry.read_bytes()) for entry in found]
+
+
 def skonto_sample(day: date) -> tuple[str, bytes]:
     """The Skonto sample (name, content) as of `day`."""
     issued = day - timedelta(days=SKONTO_ISSUED_DAYS_AGO)
@@ -157,7 +165,8 @@ def reset_demo(
         invoices, exports = _clear(session_factory, session, storage, embedding_model, rulebook_dir)
         logger.info("Deleted %d invoices and %d DATEV exports", invoices, exports)
         ids = []
-        for name, content in [*sample_invoices(), skonto_sample(today())]:
+        samples = [*sample_invoices(), skonto_sample(today()), *recurring_samples()]
+        for name, content in samples:
             source_type = source_type_for(name, content)
             if source_type is None:
                 raise ValueError(f"Demo sample {name} is not an XML or PDF invoice")

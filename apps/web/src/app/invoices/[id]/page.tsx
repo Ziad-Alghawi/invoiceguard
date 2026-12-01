@@ -18,6 +18,7 @@ import {
   submitBankChange,
 } from "@/app/actions";
 import { ActionButton } from "@/components/action-button";
+import { AppliedRules, appliedRules } from "@/components/applied-rules";
 import { ApprovalRouting } from "@/components/approval-routing";
 import { AuditHistory } from "@/components/audit-history";
 import { BankChangeBanner } from "@/components/bank-change-banner";
@@ -109,6 +110,10 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
   const failedChecks = invoice.checks
     .filter((check) => check.status === "failed")
     .map((check) => check.type);
+  const rules = appliedRules(
+    bookings,
+    invoice.status !== "approved" && invoice.status !== "rejected",
+  );
   const lowConfidence = invoice.fields.filter((field) => field.low_confidence);
   const showInvestigation =
     investigation.run !== null ||
@@ -210,6 +215,11 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
           <Section title={t("checks")}>
             <CheckList checks={invoice.checks} />
           </Section>
+          {rules.length > 0 && (
+            <Section title={t("appliedRules")}>
+              <AppliedRules rules={rules} />
+            </Section>
+          )}
           {showInvestigation && (
             <Section title={t("investigation")}>
               <InvestigationPanel

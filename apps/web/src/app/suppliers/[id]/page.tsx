@@ -5,9 +5,15 @@ import { useTranslations } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 
-import { saveSupplier } from "@/app/actions";
+import {
+  acceptSupplierRule,
+  deleteSupplierRule,
+  saveSupplier,
+  switchSupplierRule,
+} from "@/app/actions";
 import { StatusBadge } from "@/components/status-badge";
 import { SupplierForm } from "@/components/supplier-form";
+import { SupplierRules } from "@/components/supplier-rules";
 import { apiGet, ApiError } from "@/lib/api";
 import { isCheckType } from "@/lib/codes";
 import {
@@ -16,6 +22,7 @@ import {
   isInvoiceId,
   type User,
 } from "@/lib/invoices";
+import type { SupplierRules as Rules } from "@/lib/supplier-rules";
 import type { SupplierDetail } from "@/lib/suppliers";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -37,11 +44,12 @@ function Section({
   );
 }
 
-async function load(id: string): Promise<[SupplierDetail, User]> {
+async function load(id: string): Promise<[SupplierDetail, User, Rules]> {
   try {
     return await Promise.all([
       apiGet<SupplierDetail>(`/suppliers/${id}`),
       apiGet<User>("/auth/me"),
+      apiGet<Rules>(`/suppliers/${id}/rules`),
     ]);
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) {
@@ -57,7 +65,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
   if (!isInvoiceId(id)) {
     notFound();
   }
-  const [supplier, user] = await load(id);
+  const [supplier, user, rules] = await load(id);
   const t = await getTranslations("Suppliers");
   const checkTypes = await getTranslations("Codes.checkType");
   const checkStatuses = await getTranslations("Codes.checkStatus");
@@ -100,6 +108,28 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
             ))}
           </ul>
         )}
+      </Section>
+      <Section title={t("rules")}>
+        <SupplierRules
+          rules={rules}
+          actions={
+            user.role === "approver"
+              ? {
+                  accept: (lineKey, account) =>
+                    acceptSupplierRule.bind(
+                      null,
+                      supplier.id,
+                      lineKey,
+                      account,
+                    ),
+                  setActive: (ruleId, active) =>
+                    switchSupplierRule.bind(null, supplier.id, ruleId, active),
+                  remove: (ruleId) =>
+                    deleteSupplierRule.bind(null, supplier.id, ruleId),
+                }
+              : null
+          }
+        />
       </Section>
       {supplier.bank_changes.length > 0 && (
         <Section title={t("openBankChanges")}>

@@ -342,6 +342,8 @@ jobs:
           05_unknown_supplier_zugferd.xml ready
           06_it_service_injected_note.xml blocked
           07_it_service_skonto.xml ready
+          08_it_service_support_august.xml ready
+          09_it_service_support_september.xml ready
           TXT
       - name: Container logs
         if: failure()

@@ -20,15 +20,21 @@ export type AccountSuggestion = {
   sources: BookingSource[];
 };
 
+export type AppliedRule = { account: string; name: string; version: number };
+
 export type LineBooking = {
   line_no: number;
   text: string;
   method: "vector" | "text";
   suggestions: AccountSuggestion[];
+  /** An active supplier rule for this line (ADR-039): it beats the suggestions. */
+  rule: AppliedRule | null;
   booked: {
     account: string;
     name: string;
     suggested_account: string | null;
+    /** The rule version that gave the account; null without one. */
+    rule_version: number | null;
   } | null;
 };
 
@@ -49,9 +55,9 @@ export function accountField(lineNo: number): string {
   return `account-${lineNo}`;
 }
 
-/** The account a line's select starts with: the top suggestion, else the default account. */
+/** The account a line's select starts with: the rule, else the top suggestion, else the default. */
 export function preselected(line: LineBooking, defaultAccount: string): string {
-  return line.suggestions[0]?.account ?? defaultAccount;
+  return line.rule?.account ?? line.suggestions[0]?.account ?? defaultAccount;
 }
 
 /** The chosen account per line from the approve form, in line order. */

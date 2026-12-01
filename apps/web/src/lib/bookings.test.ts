@@ -30,6 +30,7 @@ const LINE: LineBooking = {
       ],
     },
   ],
+  rule: null,
   booked: null,
 };
 const EMPTY: LineBooking = { ...LINE, method: "text", suggestions: [] };

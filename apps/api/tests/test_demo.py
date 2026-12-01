@@ -42,6 +42,8 @@ EXPECTED = {
     "06_it_service_injected_note.xml": ("blocked", "Failed checks: prompt_injection."),
     # Dated at the reset, so its discount is open.
     "07_it_service_skonto.xml": ("ready", None),
+    "08_it_service_support_august.xml": ("ready", None),
+    "09_it_service_support_september.xml": ("ready", None),
 }
 
 
@@ -63,7 +65,8 @@ def _outcomes(session: Session) -> dict[str, tuple[str, str | None]]:
 
 def test_samples_are_packaged_in_loading_order() -> None:
     names = [name for name, _ in demo.sample_invoices()]
-    assert [*names, demo.SKONTO_SAMPLE] == list(EXPECTED)
+    recurring = [name for name, _ in demo.recurring_samples()]
+    assert [*names, demo.SKONTO_SAMPLE, *recurring] == list(EXPECTED)
 
 
 def test_reset_loads_the_samples_with_their_outcomes(
@@ -119,11 +122,11 @@ def test_reset_deletes_invoices_exports_and_files_and_keeps_the_audit_log(
         select(AuditEvent).where(AuditEvent.action == "demo.reset").order_by(AuditEvent.id)
     ).all()[-1:]
     assert reset_event.details == {
-        "deleted_invoices": 7,
+        "deleted_invoices": 9,
         "deleted_exports": 1,
         "deleted_mails": 0,
         # The first load's six originals and six validation reports.
-        "deleted_archive_records": 14,
+        "deleted_archive_records": 18,
     }
     # The security log is append-only too: the first load's injection event stays, the reload
     # adds one for the new invoice.

@@ -112,7 +112,8 @@
     "rerunning": "Queuing…",
     "rerunHint": "The KoSIT check was skipped, processing failed, or a bank change was confirmed since the checks ran: run it again.",
     "source": "Received by mail",
-    "routing": "Who approves"
+    "routing": "Who approves",
+    "appliedRules": "Applied rules"
   },
   "Document": {
     "loading": "Loading the PDF …",
@@ -175,7 +176,8 @@
     "reject": "Reject",
     "confirmApprove": "Approve this invoice?",
     "cancel": "Cancel",
-    "bankChangeBlocks": "The bank change blocks approval; until the request is confirmed, the invoice can only be rejected."
+    "bankChangeBlocks": "The bank change blocks approval; until the request is confirmed, the invoice can only be rejected.",
+    "ruleApplied": "Applied rule (version {version}): {account} {name}."
   },
   "Investigation": {
     "intro": "The agent reads the ERP and the supplier registry (read only) and proposes an explanation and an email. It cannot approve or change the invoice.",
@@ -607,7 +609,8 @@
     "issueDate": "Invoice date",
     "gross": "Gross",
     "status": "Status",
-    "openBankChanges": "Open bank changes"
+    "openBankChanges": "Open bank changes",
+    "rules": "Booking rules"
   },
   "BankChange": {
     "title": "New bank account – payment blocked",
@@ -702,5 +705,49 @@
     "save": "Save deputy",
     "remove": "Remove my deputy",
     "removing": "Removing…"
+  },
+  "AppliedRules": {
+    "line": "Line {line}: applied rule (version {version}): {account} {name}"
+  },
+  "SupplierRules": {
+    "hint": "A rule pre-fills the account of a line. It never changes a check, an amount or a bank account.",
+    "readOnly": "Only approvers can change rules.",
+    "suggestions": "Rule suggestions",
+    "suggestion": "Suggested: book “{item}” to {account} {name}. {invoices} approved invoices in a row, {corrections} of them corrected.",
+    "accept": "Accept rule",
+    "none": "No rules yet.",
+    "rules": "Rules",
+    "rule": "“{item}” → {account} {name}",
+    "activeLine": "Active · version {version} · accepted by {by} on {date}",
+    "offLine": "Switched off · version {version} · accepted by {by} on {date}",
+    "switchOff": "Switch off",
+    "switchOn": "Switch on",
+    "delete": "Delete",
+    "saving": "Saving…"
+  },
+  "PoLines": {
+    "title": "Lines against the purchase order",
+    "line": "Line",
+    "item": "Item",
+    "quantity": "Quantity (invoiced / ordered)",
+    "price": "Unit price (invoiced / ordered)",
+    "result": "Result",
+    "orderLine": "Order line {line}",
+    "orderLineBy": "Order line {line}, by {by}",
+    "by": {
+      "order_line": "line reference",
+      "article": "article number",
+      "description": "description",
+      "price": "price"
+    },
+    "matched": "Matched",
+    "results": {
+      "price": "Price difference",
+      "quantity": "Quantity difference",
+      "unit": "Unit difference",
+      "price_unreadable": "Price not readable",
+      "not_on_order": "Not on the order",
+      "not_invoiced": "Not invoiced"
+    }
   }
 }
