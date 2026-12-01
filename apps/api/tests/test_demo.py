@@ -6,9 +6,11 @@ from decimal import Decimal
 from pathlib import Path
 
 import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy import Engine, func, select
 from sqlalchemy.orm import Session
 
+from conftest import logged_in, session_for
 from invoiceguard_api import demo
 from invoiceguard_api.checks import KositValidator
 from invoiceguard_api.db import make_session_factory
@@ -198,3 +200,35 @@ def test_the_skonto_sample_is_dated_so_its_discount_is_about_to_end(
     step = db_session.scalars(select(SkontoStepRow)).one()
     assert step.until == today() + timedelta(days=3)
     assert step.amount == Decimal("21.18")  # 2 % of 1,059.10
+
+
+def test_the_demo_walkthrough_ends_in_an_applied_rule(
+    client: TestClient,
+    approver_client: TestClient,
+    engine: Engine,
+    settings: Settings,
+    db_session: Session,
+    reviewer: User,
+) -> None:
+    """README, "Supplier rules": approve August and September on the same other account, accept
+    the suggestion, and the October invoice shows the rule."""
+    _reset(engine, settings)
+    ids = {i.original_filename: i.id for i in db_session.scalars(select(Invoice))}
+    visitor = logged_in(client, session_for(engine, reviewer))
+    for name in ("08_it_service_support_august.xml", "09_it_service_support_september.xml"):
+        response = visitor.post(
+            f"/invoices/{ids[name]}/approve", json={"bookings": [{"line_no": 1, "account": "4964"}]}
+        )
+        assert response.status_code == 200, response.text
+    supplier = db_session.scalars(select(Supplier).where(Supplier.vat_id == "DE999000033")).one()
+
+    rules = f"/suppliers/{supplier.id}/rules"
+    [suggested] = approver_client.get(rules).json()["suggestions"]
+    accepted = approver_client.post(
+        rules, json={"line_key": suggested["line_key"], "account": suggested["account"]}
+    )
+
+    assert accepted.status_code == 201, accepted.text
+    [line] = visitor.get(f"/invoices/{ids[demo.SKONTO_SAMPLE]}/bookings").json()["lines"]
+    assert line["rule"]["account"] == "4964"
+    assert line["rule"]["version"] == 1
