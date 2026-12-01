@@ -10,9 +10,10 @@ invoice's XML over HTTP. Design and reasons: [ADR-009](../../docs/decisions/ADR-
 | ZUGFeRD profiles | Factur-X 1.09.2 (ZUGFeRD 2.4) XML schemas and Schematron for MINIMUM, BASIC WL, BASIC and EXTENDED, from the `factur-x` 7.9 wheel, as a second scenario file ([zugferd/scenarios.xml](zugferd/scenarios.xml), [ADR-034](../../docs/decisions/ADR-034-zugferd-profiles-pdf-xml-and-credit-notes.md)) |
 | Runtime | `eclipse-temurin:21-jre-noble`, non-root user `kosit`, ports 8080 (validator) and 8082 (visualization) |
 
-The [Dockerfile](Dockerfile) downloads both release artifacts with `ADD --checksum=sha256:...`, so the build fails
-if a file differs from the pinned version. The hashes are the SHA-256 digests GitHub publishes for each
-release asset, checked against our own download (see ADR-009 for how to upgrade).
+The [Dockerfile](Dockerfile) checks every download against a pinned SHA-256, so the build fails if a file differs
+from the pinned version. The configuration zip is fetched with up to five attempts and prints the received size and
+hash on a mismatch; the other files use `ADD --checksum=sha256:...`. The hashes of the KoSIT release assets are the
+SHA-256 digests GitHub publishes for them, checked against our own download (see ADR-009 for how to upgrade).
 
 ## HTTP interface (KoSIT daemon mode)
 | Request | Answer |

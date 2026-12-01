@@ -13,9 +13,23 @@ ADD --checksum=sha256:799e64befca97d4080e03608c80b85dd5a5ecc5f4ae4f35d1116ec2855
     /opt/kosit/validator.jar
 
 # https://github.com/itplr-kosit/validator-configuration-xrechnung/releases/tag/v2026-08-31
-ADD --checksum=sha256:2530cd107c414511c5d0462ec10f886910395abfca820db82e83d70bf01221a8 \
-    https://github.com/itplr-kosit/validator-configuration-xrechnung/releases/download/v2026-08-31/xrechnung-3.0.2-validator-configuration-2026-08-31.zip \
-    /tmp/configuration.zip
+# Fetched with retries instead of ADD (ADR-009): CI runners have received wrong bytes for this file while
+# the release asset was unchanged. Only the pinned SHA-256 is accepted.
+RUN url=https://github.com/itplr-kosit/validator-configuration-xrechnung/releases/download/v2026-08-31/xrechnung-3.0.2-validator-configuration-2026-08-31.zip; \
+    pinned=2530cd107c414511c5d0462ec10f886910395abfca820db82e83d70bf01221a8; \
+    for attempt in 1 2 3 4 5; do \
+        if wget -q -T 30 -O /tmp/configuration.zip "$url"; then \
+            received=$(sha256sum /tmp/configuration.zip | cut -d ' ' -f 1); \
+            [ "$received" = "$pinned" ] && exit 0; \
+            echo "attempt $attempt: checksum mismatch, received $(wc -c < /tmp/configuration.zip) bytes" \
+                "with sha256 $received, expected sha256 $pinned" >&2; \
+        else \
+            echo "attempt $attempt: download failed" >&2; \
+        fi; \
+        rm -f /tmp/configuration.zip; \
+        sleep $((attempt * 5)); \
+    done; \
+    exit 1
 
 # https://github.com/itplr-kosit/xrechnung-visualization/releases/tag/v2026-10-13
 ADD --checksum=sha256:ecf3913029218822ee4c90a86a3e23689768bf3568a061cf9bc742115e52264e \
