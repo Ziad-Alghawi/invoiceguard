@@ -39,6 +39,6 @@ When you test the demo, use made-up data only and do not try to reach other serv
 
 ## How the project defends itself
 
-The design is in the README ([Safety design](README.md#safety-design)) and the ADRs: untrusted invoice text as
+The design is in the long README ([Safety design](docs/reference.md#safety-design)) and the ADRs: untrusted invoice text as
 data, read-only tools with one database role each, an approval gate that the API enforces, append-only audit and
 security logs, pinned and scanned dependencies and images, and an eval gate with an attack set in CI.

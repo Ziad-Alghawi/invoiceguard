@@ -27,6 +27,6 @@ voice-over. Everything shown exists on the demo after the nightly reset; nothing
 ## Checks before publishing
 
 - The recording shows only demo data and the shared demo logins, nothing from your own machine.
-- The 0:32 text is the API's English message; that is expected (README, Limitations).
+- The 0:32 text is the API's English message; that is expected (docs/reference.md, Limitations).
 - The numbers in the voice-over match the README: 0 of 54 attacks (docs/results.md).
 - Cut to 90 seconds or less; captions in English, the UI stays German.

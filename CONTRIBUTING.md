@@ -5,7 +5,7 @@ an issue first for anything larger than a fix, so we can agree on the approach b
 
 ## Set up
 
-Follow [Run locally](README.md#run-locally): Docker and GNU make for the stack, plus
+Follow [Run locally](README.md#run-it-locally): Docker and GNU make for the stack, plus
 [uv](https://docs.astral.sh/uv/) and Node.js 24 with pnpm to work outside the containers. Install the git hooks
 with `uvx pre-commit install`.
 
