@@ -321,7 +321,8 @@ one phase at a time:
   (P3c, done)
 - **P4 On time, paid right:** Skonto and due dates and the payment proposal list (P4a, done), approval routing,
   deputies and Skonto reminder (P4b, done), learned supplier rules and PO line matching (P4c, done)
-- **P5 Proof and release:** a real DATEV import by a tax advisor, agent facts eval, release 2.0.0
+- **P5 Proof and release (done):** agent facts eval, results v2, README, release 2.0.0. The real DATEV import by a
+  tax advisor follows in 2.0.1 ([ADR-041](decisions/ADR-041-datev-advisor-test-after-release.md))
 
 ## Limitations
 
