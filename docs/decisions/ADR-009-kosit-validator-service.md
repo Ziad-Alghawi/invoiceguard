@@ -37,8 +37,9 @@ Run the official KoSIT validator **unchanged in its own container** (`services/v
 it from the API **over HTTP with a timeout**.
 
 Image:
-- A multi-stage Dockerfile. An `alpine` stage downloads the validator jar and the XRechnung configuration zip with
-  `ADD --checksum=sha256:...`, so a changed or tampered artifact fails the build.
+- A multi-stage Dockerfile. An `alpine` stage downloads the validator jar and the XRechnung configuration zip and
+  checks each against a pinned SHA-256, so a changed or tampered artifact fails the build. The jar uses
+  `ADD --checksum=sha256:...`; the configuration zip is fetched with retries (amendment below).
 - The runtime stage is `eclipse-temurin:21-jre-noble`. It runs the jar as a non-root user, with a `HEALTHCHECK` on
   `/server/health`.
 - Both base images are pinned by digest.
@@ -52,6 +53,17 @@ Where the hashes come from:
 - KoSIT does not publish separate checksum files.
 - To upgrade: change the URL and the hash together, take the new hash from the release's asset digest, check it the
   same way, and run the `kosit` tests.
+
+Amendment (2026-12-01), download of the configuration zip:
+- Two CI builds on `main` failed with a digest mismatch, each with a different received hash (`35b9f2c5…` and
+  `b3ad965a…`). The release asset still had the pinned digest, and other jobs of the second run built the same
+  line. The cause is not known.
+- `ADD --checksum` does not retry and reports only the two hashes. The zip is now fetched by a `RUN` step in the
+  `alpine` stage (BusyBox `wget` and `sha256sum`, no new dependency): up to five attempts with a growing pause.
+  Each mismatch prints the received size and SHA-256.
+- The accepted file is unchanged: only the pinned SHA-256 passes, and the build fails after the fifth attempt.
+- Unlike `ADD`, a cached `RUN` step does not contact the server again, so a replaced asset shows only in a build
+  without that cache.
 
 API side (`checks/kosit.py`):
 - A small client posts the XML with Python's `urllib` (no new dependency) and the configured timeout

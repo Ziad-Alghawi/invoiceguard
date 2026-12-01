@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- The validator image build retries the XRechnung configuration download, still accepts only the pinned SHA-256,
+  and prints the received size and hash on a mismatch (ADR-009). CI runners had twice received wrong bytes.
+
 ### Added
 - v2.0 phase P4c, learned supplier rules and PO line matching (ADR-039):
   - A booking account corrected on approved invoices of one supplier and item is suggested as a rule. An
