@@ -67,6 +67,9 @@ exception agent's recorded run (the demo has no model key). Do not upload real i
   PostgreSQL queue (`FOR UPDATE SKIP LOCKED`, no Redis), run by a worker from the api image, with retries and
   backoff. Failed jobs are listed for approvers, who can run them, or an invoice whose KoSIT check was
   skipped, again.
+- **Rules and order lines (P4c, [ADR-039](docs/decisions/ADR-039-learned-supplier-rules-and-po-line-matching.md)):**
+  a correction repeated on approved invoices is suggested as a supplier rule; an approver accepts it, the invoice
+  names the applied rule, and it can be switched off. Every line is compared with its purchase-order line.
 - **On time, paid right (P4a, [ADR-036](docs/decisions/ADR-036-payment-terms-skonto-and-payment-list.md)):**
   Skonto terms are read by code from XML (`#SKONTO#` lines, CII discount terms) and by the extraction from plain
   PDFs. A page lists the open approved invoices by discount or due date with the Skonto at stake. Approvers can
@@ -369,7 +372,7 @@ one phase at a time:
   PDF-vs-XML check and credit notes (P3b, done), bank change workflow, account holder check and fraud eval
   (P3c, done)
 - **P4 On time, paid right:** Skonto and due dates and the payment proposal list (P4a, done), approval routing,
-  deputies and Skonto reminder (P4b, done), learned supplier rules and PO line matching
+  deputies and Skonto reminder (P4b, done), learned supplier rules and PO line matching (P4c, done)
 - **P5 Proof and release:** a real DATEV import by a tax advisor, agent facts eval, release 2.0.0
 
 ## Limitations
@@ -387,8 +390,10 @@ one phase at a time:
   deleting and adding it. The demo seeds no rules and has no mail server, so it sends no reminder.
 - **PDF against XML:** it proves that the XML's values are printed somewhere, not that they are printed as
   the total or as the account to pay; a scan without a text layer is not checkable.
-- **Checks:** purchase-order lines are paired by position, so reordered or split lines show false differences;
-  two copies of an invoice processed at the same moment can both pass the duplicate check.
+- **Supplier rules:** only the booking account is learned, per supplier and item name without month and year; a
+  renamed item needs new corrections.
+- **Checks:** an order line is found by reference, article number, description or price; a heavily reworded line
+  with a changed price shows as not on the order. Cumulative billing against one order is not tracked. Two copies of an invoice processed at the same moment can both pass the duplicate check.
 - **Inbox:** one IMAP mailbox, polled every 60 s; the poller marks mails `\Seen`, so a person reading the
   same mailbox in a mail client must leave new mails unread (use a mailbox only for invoices). An order
   confirmation with a PDF attached is sorted as an invoice by the rule. Lookalike domains are found by code
@@ -502,7 +507,7 @@ Englisch umstellen.
 ### Grenzen
 
 Eine Demo, kein Produkt: erfundene Daten, nächtlich zurückgesetzt, keine Sicherungen. Keine zertifizierte
-DATEV-Schnittstelle und keine Anbindung an ERP oder Bank. Bestellpositionen werden nach Reihenfolge verglichen.
+DATEV-Schnittstelle und keine Anbindung an ERP oder Bank. Lieferantenregeln lernen nur das Buchungskonto.
 Die Konfidenz des Modells ist selbst eingeschätzt, nicht kalibriert. Das Archiv ist kein zertifiziertes
 GoBD-Archiv. Ein Postfach nur für Rechnungen verwenden: Der Worker markiert abgeholte Mails als gelesen. Texte, die die API selbst schreibt
 (Prüfmeldungen, der Befund des Agenten, Fehlermeldungen), bleiben auch in der deutschen Oberfläche Englisch;

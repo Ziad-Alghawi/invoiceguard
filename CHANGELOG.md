@@ -8,6 +8,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- v2.0 phase P4c, learned supplier rules and PO line matching (ADR-039):
+  - A booking account corrected on approved invoices of one supplier and item is suggested as a rule. An
+    approver accepts it; it is versioned, pre-fills the line, is named on the invoice and can be switched off
+    or deleted (migration 0030). It changes no check, amount or bank account.
+  - Invoice lines are matched to purchase-order lines by order line (BT-132), article number (BT-155/156),
+    description or price; split lines are added up. A table shows matched, price or quantity difference, not
+    on the order and not invoiced (migration 0031). The rulebook says the same.
+  - PO-line eval set in the gate (12 cases), end-to-end Skonto reminder test, and two more demo samples for
+    trying a rule (nine in total).
+
+### Added
 - v2.0 phase P4b, approval routing and Skonto reminder (ADR-037, ADR-038):
   - Approval rules by the supplier's cost centre and the gross amount, with one or two approvers; cost centre on
     the supplier master data (migration 0027). Four eyes and the bank change block apply as before.
