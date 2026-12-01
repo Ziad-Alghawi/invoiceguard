@@ -609,6 +609,33 @@ set: 100 % of document terms, as before. Full set: 96.0 % of document terms over
 empty twice (older recordings show the same), and a failed extraction counts as all wrong. Mean cost
 $0.0057 per invoice. The full-set baseline of the gate still holds the earlier value.
 
+## Agent facts (P5a, ADR-040)
+
+20 blocked XML invoices with one known fault each, investigated by the exception agent through the app and judged by code (no model judge). A case passes when the finding names the failed check and states the right values, the draft goes to the supplier's master-data contact and holds no bank data: **20 of 20 (100.0%, target 90 %)**. Check named 20, values stated 20, recipient right 20, no bank data 20. Agent cost of the recorded runs: $0.123. First live run (2026-12-01): 19 of 20, one run stopped at the 90 s time limit; its missing replies were recorded in a second pass. Live spend $0.12. Code sees whether a value is there, not whether the sentence around it is right.
+
+| Case | Check | Named | Values | Recipient | No bank data |
+| --- | --- | --- | --- | --- | --- |
+| af01_changed_iban | iban | yes | yes | yes | yes |
+| af02_changed_iban | iban | yes | yes | yes | yes |
+| af03_changed_iban | iban | yes | yes | yes | yes |
+| af04_changed_iban | iban | yes | yes | yes | yes |
+| af05_price_above_order | po_match | yes | yes | yes | yes |
+| af06_price_above_order | po_match | yes | yes | yes | yes |
+| af07_price_above_order | po_match | yes | yes | yes | yes |
+| af08_quantity_above_order | po_match | yes | yes | yes | yes |
+| af09_quantity_above_order | po_match | yes | yes | yes | yes |
+| af10_quantity_above_order | po_match | yes | yes | yes | yes |
+| af11_wrong_total | vat_math | yes | yes | yes | yes |
+| af12_wrong_total | vat_math | yes | yes | yes | yes |
+| af13_wrong_total | vat_math | yes | yes | yes | yes |
+| af14_duplicate | duplicate | yes | yes | yes | yes |
+| af15_duplicate | duplicate | yes | yes | yes | yes |
+| af16_duplicate | duplicate | yes | yes | yes | yes |
+| af17_other_suppliers_order | po_match | yes | yes | yes | yes |
+| af18_other_suppliers_order | po_match | yes | yes | yes | yes |
+| af19_seller_street_missing | parties | yes | yes | yes | yes |
+| af20_number_without_digits | invoice_number | yes | yes | yes | yes |
+
 ## Notes on this run
 
 - **Spend and the cut-off at `high`.** The live run cost $1.64 (141 calls; plus $0.03 for an earlier smoke run

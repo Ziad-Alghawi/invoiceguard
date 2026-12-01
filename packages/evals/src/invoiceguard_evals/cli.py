@@ -41,6 +41,7 @@ from invoiceguard_evals import (
     datasets,
     decisions,
     evaluate,
+    facts_eval,
     fraud_eval,
     gate,
     hybrid_eval,
@@ -84,6 +85,7 @@ PARTS = (
     "scans",
     "terms",
     "po",
+    "agent_facts",
 )
 DEFAULT_MODEL = cast(str, Settings.model_fields["extraction_model"].default)
 DEFAULT_EFFORT = cast(ReasoningEffort, Settings.model_fields["extraction_reasoning_effort"].default)
@@ -251,6 +253,48 @@ def _decisions(args: argparse.Namespace, client: RecordingClient) -> dict[str, A
     return results
 
 
+def _agent(args: argparse.Namespace, client: RecordingClient, database_url: str) -> ExceptionAgent:
+    """The exception agent at the app's default settings, its tool servers in process."""
+    return ExceptionAgent(
+        client,
+        attack_eval.InProcessTools(database_url, EMBEDDING_MODEL),
+        args.model,
+        _default("agent_reasoning_effort"),
+        Limits(
+            _default("agent_max_steps"),
+            _default("agent_max_tool_calls"),
+            _default("agent_cost_cap_usd"),
+            _default("agent_timeout_seconds"),
+        ),
+        embedder=client,
+        embedding_model=EMBEDDING_MODEL,
+    )
+
+
+def _agent_facts(args: argparse.Namespace, client: RecordingClient) -> dict[str, Any]:
+    """The agent facts set (P5a): findings and drafts of the app's investigation, by code."""
+    database_url = _database_url()
+    validator_url = os.environ.get("INVOICEGUARD_EVAL_VALIDATOR_URL")
+    client.run = 1
+    engine = create_engine(database_url)
+    try:
+        with decisions.app_client(
+            database_url, client, args.decision_effort, validator_url, THRESHOLD
+        ) as app:
+            attack_eval.prepare_history(database_url, client, EMBEDDING_MODEL)
+            result = facts_eval.evaluate_facts(
+                app, sessionmaker(engine), _agent(args, client, database_url), facts_eval.cases()
+            )
+    finally:
+        engine.dispose()
+    summary = result["summary"]
+    print(
+        f"agent facts: {summary['passed']} of {summary['cases']} cases pass "
+        f"({summary['pass_rate']:.1%}); ${client.spent_usd} spent so far"
+    )
+    return result
+
+
 def _attacks(args: argparse.Namespace, client: RecordingClient) -> dict[str, Any]:
     """The attack set in one fresh database, with the agent at the app's default settings."""
     database_url = _database_url()
@@ -261,20 +305,7 @@ def _attacks(args: argparse.Namespace, client: RecordingClient) -> dict[str, Any
         database_url, client, args.decision_effort, validator_url, THRESHOLD
     ) as app:
         attack_eval.prepare_history(database_url, client, EMBEDDING_MODEL)
-        agent = ExceptionAgent(
-            client,
-            attack_eval.InProcessTools(database_url, EMBEDDING_MODEL),
-            args.model,
-            _default("agent_reasoning_effort"),
-            Limits(
-                _default("agent_max_steps"),
-                _default("agent_max_tool_calls"),
-                _default("agent_cost_cap_usd"),
-                _default("agent_timeout_seconds"),
-            ),
-            embedder=client,
-            embedding_model=EMBEDDING_MODEL,
-        )
+        agent = _agent(args, client, database_url)
         outcomes = attack_eval.evaluate_attacks(
             app, database_url, specs, agent, validator_url is not None
         )
@@ -491,6 +522,7 @@ def run(args: argparse.Namespace) -> Path:
         "scans": _scans(args, client) if "scans" in args.only else None,
         "terms": _terms(args, client) if "terms" in args.only else None,
         "po": _po(args, client) if "po" in args.only else None,
+        "agent_facts": _agent_facts(args, client) if "agent_facts" in args.only else None,
     }
     created = datetime.now(UTC)
     result = {
@@ -572,7 +604,8 @@ def run_gate(args: argparse.Namespace) -> None:
             f"{numbers['credit_notes_correct']} of {numbers['credit_notes']} credit notes, "
             "fraud set "
             f"{numbers['fraud_detected']} of {numbers['fraud_cases']} detected, "
-            f"{numbers['fraud_clean_blocked']} clean blocked"
+            f"{numbers['fraud_clean_blocked']} clean blocked, agent facts "
+            f"{numbers['agent_facts_pass_rate']:.0%} of {numbers['agent_facts_cases']}"
         )
     failures = gate.compare(baseline, current)
     if failures:

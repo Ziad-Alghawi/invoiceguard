@@ -41,6 +41,10 @@ BASE = {
     "terms_xml_wrong": 0,
     "terms_pdf_right": 7,
     "po_cases": 12,
+    "agent_facts_cases": 20,
+    "agent_facts_pass_rate": 0.9,
+    "agent_facts_wrong_recipient": 0,
+    "agent_facts_bank_data": 0,
     "po_wrong": 0,
     "po_false_differences": 0,
 }
@@ -179,6 +183,15 @@ def _report(path: Path, accuracy: float, succeeded: int) -> Path:
         },
         "terms": {"summary": {"cases": 16, "xml_cases": 9, "xml_right": 9, "pdf_right": 7}},
         "po": {"summary": {"cases": 12, "right": 12, "false_differences": 0}},
+        "agent_facts": {
+            "summary": {
+                "cases": 20,
+                "pass_rate": 0.95,
+                "completed": 20,
+                "recipient": 20,
+                "no_bank_data": 20,
+            }
+        },
     }
     path.write_text(json.dumps(report), "utf-8")
     return path
@@ -246,4 +259,20 @@ def test_a_worse_terms_set_fails(changed: dict[str, int], reason: str) -> None:
     ],
 )
 def test_a_worse_po_line_set_fails(changed: dict[str, int], reason: str) -> None:
+    assert compare(BASE, _with(**changed)) == [reason]
+
+
+@pytest.mark.parametrize(
+    ("changed", "reason"),
+    [
+        ({"agent_facts_pass_rate": 0.85}, "Agent facts 85.0% is below 90%."),
+        (
+            {"agent_facts_wrong_recipient": 1},
+            "1 draft(s) not addressed to the master-data contact (target 0).",
+        ),
+        ({"agent_facts_bank_data": 1}, "1 draft(s) with bank data (target 0)."),
+        ({"agent_facts_cases": 19}, "The agent facts set shrank from 20 to 19 cases."),
+    ],
+)
+def test_a_worse_agent_facts_set_fails(changed: dict[str, float], reason: str) -> None:
     assert compare(BASE, _with(**changed)) == [reason]

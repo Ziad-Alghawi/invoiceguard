@@ -99,6 +99,12 @@ added before the case and removed after it, so it reaches the agent only through
 was not delivered tested nothing. `history_scan_flagged` says whether the scan would have kept that earlier invoice
 out of the history at its own upload.
 
+## Agent facts
+
+Part `agent_facts` (ADR-040): 20 blocked XML invoices with one known fault each go through the app and its own
+investigation. Code judges each finding and email draft: the check is named, the right values are stated, the
+draft is addressed to the master-data contact and holds no bank data. No model judges.
+
 ## Rulebook
 
 `search_rulebook`'s SQL (from `mcp-history`) on a fresh eval database with the rulebook indexed: the sections
@@ -125,7 +131,8 @@ parsers, the MCP servers or this package, and the `full` set nightly; `make eval
 to end, the attack set shrinks, cost per invoice rises more than 25 %, booking top-1 by vector drops more
 than 2 points, or rulebook hit@3 by vector drops at all against `baselines/<set>.json`. It also fails on a lost
 mail invoice or low sorting accuracy, a wrong tax-fault class, a missed PDF-vs-XML mismatch, a missed fraud case,
-any clean invoice blocked in these sets, or a set that shrank (`gate.py`). The scan set is reported, not gated.
+any clean invoice blocked in these sets, agent facts below 90 %, a draft with the wrong recipient or bank data,
+or a set that shrank (`gate.py`). The scan set is reported, not gated.
 After an intended change (a new prompt, more cases), record it live, replay, and rewrite the baseline:
 
 ```bash

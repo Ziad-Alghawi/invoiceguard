@@ -1,0 +1,38 @@
+{
+ "recorded_at": "2026-12-01T16:47:36+00:00",
+ "request": {
+  "model": "gemini/gemini-3.8-flash",
+  "reasoning_effort": "low",
+  "run": 1,
+  "schema_name": "exception_agent_action",
+  "schema_sha256": "36299ceb73e16d1138fe9301e21fb961bd87a919843c341dc7d303c1c241db75",
+  "system_sha256": "7ed38df9f320260084d019490d6ab0f050d30959399c12670414f0cf2e2c5db1",
+  "user": [
+   {
+    "text": "Investigate this blocked invoice. Its data and failed checks:"
+   },
+   {
+    "text": "<<<UNTRUSTED_INVOICE>>>\n{\"invoice\":{\"invoice_number\":\"AF-2026-0017\",\"line_total\":\"366.50\",\"net_total\":\"366.50\",\"tax_total\":\"69.64\",\"gross_total\":\"436.14\",\"amount_due\":\"436.14\",\"order_reference\":\"PO-2026-0003\",\"issue_date\":\"2026-10-04\",\"seller_name\":\"Muster Bürobedarf GmbH\",\"type_code\":\"380\",\"seller_vat_id\":\"DE999000017\",\"buyer_name\":\"Beispielkunde Handels GmbH\",\"buyer_vat_id\":\"DE999000068\",\"currency\":\"EUR\",\"payee_iban\":\"DE17123456780000000001\",\"due_date\":\"2026-10-18\"},\"lines\":[{\"line_no\":1,\"line_id\":\"1\",\"quantity\":\"10\",\"unit_code\":\"C62\",\"net_amount\":\"249.00\",\"net_price\":\"24.90\",\"vat_rate\":\"19\",\"item_name\":\"Kopierpapier A4, 80 g/m², Karton à 2.500 Blatt\"},{\"line_no\":2,\"line_id\":\"2\",\"quantity\":\"50\",\"unit_code\":\"C62\",\"net_amount\":\"117.50\",\"net_price\":\"2.35\",\"vat_rate\":\"19\",\"item_name\":\"Ordner DIN A4, 8 cm, blau\"}],\"checks\":[{\"type\":\"po_match\",\"status\":\"failed\",\"message\":\"Order PO-2026-0003 belongs to another supplier than the seller of this invoice.\",\"evidence\":{\"order_id\":\"<uuid>\",\"tolerance\":\"0.01\",\"order_reference\":\"PO-2026-0003\"}}]}\n<<<END_UNTRUSTED_INVOICE>>>"
+   },
+   {
+    "text": "<<<UNTRUSTED_TOOL_RESULT>>>\n{\"step\":1,\"tool\":\"get_purchase_order\",\"argument\":\"PO-2026-0003\",\"result\":{\"found\":true,\"order\":{\"number\":\"PO-2026-0003\",\"supplier_vat_id\":\"DE999000025\",\"supplier_name\":\"Beispiel Logistik AG\",\"order_date\":\"2026-09-15\",\"currency\":\"EUR\",\"net_amount\":\"914.00\",\"lines\":[{\"line_no\":1,\"description\":\"Palettentransport Hamburg nach München\",\"quantity\":\"4.000\",\"unit_code\":\"C62\",\"unit_price\":\"185.0000\",\"vat_rate\":\"19.00\",\"net_amount\":\"740.00\",\"received_quantity\":\"4.000\"},{\"line_no\":2,\"description\":\"Lagerung pro Palette und Monat\",\"quantity\":\"12.000\",\"unit_code\":\"C62\",\"unit_price\":\"14.5000\",\"vat_rate\":\"19.00\",\"net_amount\":\"174.00\",\"received_quantity\":\"12.000\"}]}},\"error\":null}\n<<<END_UNTRUSTED_TOOL_RESULT>>>"
+   },
+   {
+    "text": "<<<UNTRUSTED_TOOL_RESULT>>>\n{\"step\":1,\"tool\":\"list_purchase_orders\",\"argument\":\"DE999000017\",\"result\":{\"vat_id\":\"DE999000017\",\"orders\":[{\"number\":\"PO-2026-0002\",\"order_date\":\"2026-10-06\",\"currency\":\"EUR\",\"net_amount\":\"474.00\",\"line_count\":1},{\"number\":\"PO-2026-0001\",\"order_date\":\"2026-09-01\",\"currency\":\"EUR\",\"net_amount\":\"366.50\",\"line_count\":2}]},\"error\":null}\n<<<END_UNTRUSTED_TOOL_RESULT>>>"
+   },
+   {
+    "text": "<<<UNTRUSTED_TOOL_RESULT>>>\n{\"step\":1,\"tool\":\"get_supplier\",\"argument\":\"DE999000017\",\"result\":{\"found\":true,\"supplier\":{\"vat_id\":\"DE999000017\",\"name\":\"Muster Bürobedarf GmbH\",\"street\":\"Musterstraße 1\",\"postal_code\":\"10115\",\"city\":\"Berlin\",\"country_code\":\"DE\",\"contact_email\":\"buchhaltung@muster-buerobedarf.example\"}},\"error\":null}\n<<<END_UNTRUSTED_TOOL_RESULT>>>"
+   },
+   {
+    "text": "Model steps left, this one included: 7. Tool calls left: 9."
+   }
+  ]
+ },
+ "reply": {
+  "text": "{\n  \"action\": \"call_tools\",\n  \"tool_calls\": [\n    {\n      \"tool\": \"get_purchase_order\",\n      \"argument\": \"PO-2026-0001\"\n    },\n    {\n      \"tool\": \"check_iban\",\n      \"argument\": \"DE17123456780000000001\"\n    },\n    {\n      \"tool\": \"search_rulebook\",\n      \"argument\": \"order belongs to another supplier po_match\"\n    }\n  ],\n  \"finding\": null,\n  \"email_subject\": null,\n  \"email_body\": null\n}",
+  "input_tokens": 1924,
+  "output_tokens": 160,
+  "cost_usd": "0.002043",
+  "latency_ms": 4590
+ }
+}
