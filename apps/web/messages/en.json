@@ -344,6 +344,8 @@
         "reset": "Demo reset"
       },
       "invoice": {
+        "approval_step": "First approval",
+        "override_step": "First confirmation",
         "approved": "Approved",
         "exported": "Exported to DATEV",
         "extraction_deferred": "Extraction deferred",
@@ -583,6 +585,7 @@
     "contact_email": "Contact email",
     "phone": "Phone (for call-backs)",
     "email_domains": "Email domains (comma-separated)",
+    "cost_centre": "Cost centre",
     "save": "Save",
     "saving": "Saving…",
     "bankAccounts": "Known IBANs",

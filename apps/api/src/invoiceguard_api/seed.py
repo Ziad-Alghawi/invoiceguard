@@ -47,6 +47,7 @@ class SupplierSeed:
     phone: str
     iban: str
     iban_verified_since: date
+    cost_centre: str
 
 
 @dataclass(frozen=True)
@@ -85,31 +86,31 @@ SUPPLIERS = (
         "Muster Bürobedarf GmbH", "DE999000017", "Musterstraße 1", "10115", "Berlin",
         "buchhaltung@muster-buerobedarf.example",
         "+49 30 23125 101",
-        "DE17123456780000000001", date(2024, 3, 1),
+        "DE17123456780000000001", date(2024, 3, 1), "VERWALTUNG",
     ),
     SupplierSeed(
         "Beispiel Logistik AG", "DE999000025", "Hafenweg 12", "20457", "Hamburg",
         "debitoren@beispiel-logistik.example",
         "+49 30 23125 102",
-        "DE87123456780000000002", date(2023, 11, 15),
+        "DE87123456780000000002", date(2023, 11, 15), "LOGISTIK",
     ),
     SupplierSeed(
         "Demo IT-Service GmbH", "DE999000033", "Testallee 5", "80331", "München",
         "buchhaltung@demo-it-service.example",
         "+49 30 23125 103",
-        "DE60123456780000000003", date(2025, 1, 10),
+        "DE60123456780000000003", date(2025, 1, 10), "IT",
     ),
     SupplierSeed(
         "Fiktiv Gebäudereinigung GmbH", "DE999000041", "Probeweg 7", "50667", "Köln",
         "rechnungswesen@fiktiv-reinigung.example",
         "+49 30 23125 104",
-        "DE33123456780000000004", date(2024, 7, 22),
+        "DE33123456780000000004", date(2024, 7, 22), "FACILITY",
     ),
     SupplierSeed(
         "Exempel Druck & Medien GmbH", "DE999000050", "Platzhalterplatz 3", "70173", "Stuttgart",
         "buchhaltung@exempel-druck.example",
         "+49 30 23125 105",
-        "DE06123456780000000005", date(2025, 6, 2),
+        "DE06123456780000000005", date(2025, 6, 2), "MARKETING",
     ),
 )  # fmt: skip
 
@@ -181,6 +182,7 @@ def _upsert_supplier(session: Session, seed: SupplierSeed) -> uuid.UUID:
         "contact_email": seed.contact_email,
         "email_domains": [seed.contact_email.rsplit("@", 1)[1]],
         "phone": seed.phone,
+        "cost_centre": seed.cost_centre,
     }
     statement = (
         insert(Supplier)

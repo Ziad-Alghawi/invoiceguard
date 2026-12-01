@@ -13,6 +13,7 @@ describe("supplierFromForm", () => {
     form.set("contact_email", "  ");
     form.set("phone", "+49 30 23125 103");
     form.set("email_domains", "a.example, b.example\n");
+    form.set("cost_centre", " IT ");
     form.set("iban", "DE58876543210000000099"); // pragma: allowlist secret
 
     expect(supplierFromForm(form)).toEqual({
@@ -24,6 +25,7 @@ describe("supplierFromForm", () => {
       contact_email: null,
       phone: "+49 30 23125 103",
       email_domains: ["a.example", "b.example"],
+      cost_centre: "IT",
     });
   });
 });

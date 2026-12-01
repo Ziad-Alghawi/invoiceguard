@@ -13,6 +13,7 @@ export type Supplier = {
   contact_email: string | null;
   phone: string | null;
   email_domains: string[];
+  cost_centre: string | null;
 };
 
 export type SupplierListItem = Supplier & { invoice_count: number };
@@ -68,5 +69,6 @@ export function supplierFromForm(formData: FormData) {
     email_domains: text("email_domains")
       .split(/[\s,;]+/)
       .filter(Boolean),
+    cost_centre: text("cost_centre") || null,
   };
 }

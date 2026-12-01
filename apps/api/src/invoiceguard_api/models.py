@@ -262,6 +262,9 @@ class Supplier(Base):
     # The number to call back before a new bank account is accepted (ADR-035). Master
     # data only: never taken from an invoice or a mail.
     phone: Mapped[str | None] = mapped_column(String(30))
+    # Who approves its invoices follows from this (ADR-037). Master data only, never read from
+    # an invoice: a sender must not choose the approver.
+    cost_centre: Mapped[str | None] = mapped_column(String(20))
     created_at: Mapped[datetime] = _created_at()
 
     bank_accounts: Mapped[list["SupplierBankAccount"]] = relationship(back_populates="supplier")
@@ -476,6 +479,33 @@ class PaymentList(Base):
     invoice_count: Mapped[int] = mapped_column(Integer)
     filename: Mapped[str] = mapped_column(String(255))
     content: Mapped[bytes] = mapped_column(LargeBinary)
+
+
+class ApprovalRule(Base):
+    """Who approves invoices of a cost centre above a gross amount (ADR-037)."""
+
+    __tablename__ = "approval_rules"
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    # Null: every cost centre.
+    cost_centre: Mapped[str | None] = mapped_column(String(20))
+    above_amount: Mapped[Decimal] = mapped_column(Numeric(14, 2))
+    approver_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    # Set: both have to approve.
+    second_approver_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = _created_at()
+
+    __table_args__ = (
+        CheckConstraint("above_amount >= 0", name="above_amount_not_negative"),
+        CheckConstraint("second_approver_id <> approver_id", name="two_people"),
+        Index(
+            "uq_approval_rules_cost_centre_above_amount",
+            "cost_centre",
+            "above_amount",
+            unique=True,
+            postgresql_nulls_not_distinct=True,
+        ),
+    )
 
 
 class AuditEvent(Base):

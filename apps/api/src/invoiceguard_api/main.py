@@ -29,6 +29,7 @@ from invoiceguard_api.metrics import HttpMetricsMiddleware, make_registry
 from invoiceguard_api.metrics import router as metrics_router
 from invoiceguard_api.payment_routes import router as payments_router
 from invoiceguard_api.review import router as review_router
+from invoiceguard_api.routing_routes import router as routing_router
 from invoiceguard_api.security_events import router as security_events_router
 from invoiceguard_api.services import build_services
 from invoiceguard_api.settings import Settings, get_settings
@@ -93,6 +94,7 @@ def create_app(
     app.include_router(auth_router)
     app.include_router(invoices_router)
     app.include_router(review_router)
+    app.include_router(routing_router)
     app.include_router(bank_changes_router)
     app.include_router(bookings_router)
     app.include_router(investigations_router)

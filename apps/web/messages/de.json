@@ -344,6 +344,8 @@
         "reset": "Demo zurückgesetzt"
       },
       "invoice": {
+        "approval_step": "Erste Freigabe",
+        "override_step": "Erste Bestätigung",
         "approved": "Freigegeben",
         "exported": "Nach DATEV exportiert",
         "extraction_deferred": "Extraktion zurückgestellt",
@@ -583,6 +585,7 @@
     "contact_email": "Kontakt-E-Mail",
     "phone": "Telefon (für Rückrufe)",
     "email_domains": "E-Mail-Domains (durch Komma getrennt)",
+    "cost_centre": "Kostenstelle",
     "save": "Speichern",
     "saving": "Wird gespeichert …",
     "bankAccounts": "Bekannte IBANs",

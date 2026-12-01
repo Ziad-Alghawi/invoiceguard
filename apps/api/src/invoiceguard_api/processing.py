@@ -101,6 +101,13 @@ from invoiceguard_api.parsing import (
 )
 from invoiceguard_api.parsing.fields import LINE_TERMS, to_field_rows
 from invoiceguard_api.parsing.payment_terms import skonto_steps
+from invoiceguard_api.routing import (
+    OVERRIDE_STEP_ACTION,
+    STEP_ACTION,
+    Plan,
+    RoutingRefused,
+    plan_approval,
+)
 from invoiceguard_api.security import INJECTION, LOOKALIKE_SENDER, security_event
 from invoiceguard_api.status_reasons import (
     AWAITING_EXTRACTION_REASON,
@@ -135,9 +142,11 @@ IN_REVIEW = frozenset(
 Start = Literal["read", "extract", "review"]
 Action = Literal[
     "approve",
+    "approve_step",
     "reject",
     "request_override",
     "confirm_override",
+    "confirm_step",
     "decline_override",
     "reopen",
     "rerun",
@@ -145,18 +154,23 @@ Action = Literal[
 # The status each decision writes; reject is allowed in every review status.
 NEW_STATUS: dict[Action, InvoiceStatus] = {
     "approve": InvoiceStatus.APPROVED,
+    # The first of two approvals under a rule (ADR-037): the invoice stays where it is.
+    "approve_step": InvoiceStatus.READY,
     "reject": InvoiceStatus.REJECTED,
     "request_override": InvoiceStatus.OVERRIDE_REQUESTED,
     "confirm_override": InvoiceStatus.APPROVED,
+    "confirm_step": InvoiceStatus.OVERRIDE_REQUESTED,
     "decline_override": InvoiceStatus.BLOCKED,
     "reopen": InvoiceStatus.PROCESSING,
     "rerun": InvoiceStatus.PROCESSING,
 }
 AUDIT_ACTION: dict[Action, str] = {
     "approve": "invoice.approved",
+    "approve_step": STEP_ACTION,
     "reject": "invoice.rejected",
     "request_override": "invoice.override_requested",
     "confirm_override": "invoice.override_confirmed",
+    "confirm_step": OVERRIDE_STEP_ACTION,
     "decline_override": "invoice.override_declined",
     "reopen": "invoice.reopened",
     "rerun": "invoice.rerun",
@@ -180,9 +194,15 @@ class Decision(TypedDict):
 
 
 # The decisions that lead to payment: refused while a bank change request blocks it.
-PAYING: frozenset[Action] = frozenset({"approve", "request_override", "confirm_override"})
+PAYING: frozenset[Action] = frozenset(
+    {"approve", "approve_step", "request_override", "confirm_override", "confirm_step"}
+)
 # The decisions that approve an invoice, and with it the accounts chosen for its lines.
 APPROVING: frozenset[Action] = frozenset({"approve", "confirm_override"})
+# The first of two approvals under a rule (ADR-037).
+STEPS: frozenset[Action] = frozenset({"approve_step", "confirm_step"})
+# The approver's side of a requested override.
+CONFIRMING: frozenset[Action] = frozenset({"confirm_override", "confirm_step"})
 
 
 class RunState(TypedDict, total=False):
@@ -635,10 +655,27 @@ def _check_override_decider(session: Session, invoice: Invoice, decision: Decisi
         raise ForbiddenDecision(f"{decision['actor']} requested this override")
 
 
-def _decision_event(session: Session, invoice: Invoice, decision: Decision) -> AuditEvent:
+def _check_routing(session: Session, invoice: Invoice, decision: Decision) -> Plan:
+    """The approval rules (ADR-037), read again at the moment of writing."""
+    user = session.get_one(User, uuid.UUID(decision["user_id"]))
+    try:
+        plan = plan_approval(session, invoice.id, user)
+    except RoutingRefused as error:
+        raise ForbiddenDecision(str(error)) from error
+    # The rules changed since the request: a step must not approve, nor the reverse.
+    if plan.final == (decision["action"] in STEPS):
+        raise StaleDecision(f"The approval rules for invoice {invoice.id} changed")
+    return plan
+
+
+def _decision_event(
+    session: Session, invoice: Invoice, decision: Decision, plan: Plan | None
+) -> AuditEvent:
     action = decision["action"]
     details: dict[str, Any] = {}
-    if action in ("request_override", "confirm_override", "decline_override"):
+    if plan is not None and plan.slot is not None:
+        details["approval_for"] = str(plan.slot)
+    if action in ("request_override", "confirm_override", "confirm_step", "decline_override"):
         details["failed_checks"] = failed_checks(session, invoice.id)
     if decision.get("bookings"):
         details["bookings"] = decision["bookings"]
@@ -666,10 +703,13 @@ def _decide_node(state: RunState, runtime: Runtime[Services]) -> RunState:
             raise StaleDecision(
                 f"Invoice {state['invoice_id']} is no longer {decision['status_before']}"
             )
-        if decision["action"] in ("confirm_override", "decline_override"):
+        if decision["action"] in (*CONFIRMING, "decline_override"):
             _check_override_decider(session, invoice, decision)
         if decision["action"] in PAYING and (blocked := payment_block(session, invoice.id)):
             raise PaymentBlocked(blocked)
+        plan = None
+        if decision["action"] in APPROVING | STEPS:
+            plan = _check_routing(session, invoice, decision)
         if decision["action"] == "reopen" and invoice.status is not InvoiceStatus.REJECTED:
             raise ReopenRefused(f"Invoice {invoice.id} is {invoice.status.value}")
         if decision["action"] == "rerun" and (refused := rerun_refusal(session, invoice)):
@@ -679,13 +719,14 @@ def _decide_node(state: RunState, runtime: Runtime[Services]) -> RunState:
             session.execute(delete(InvoiceField).where(InvoiceField.invoice_id == invoice.id))
             session.execute(delete(Check).where(Check.invoice_id == invoice.id))
             session.execute(delete(SkontoStepRow).where(SkontoStepRow.invoice_id == invoice.id))
-        session.add(_decision_event(session, invoice, decision))
+        session.add(_decision_event(session, invoice, decision, plan))
         if decision["action"] in APPROVING:
             record_bookings(
                 session, invoice.id, uuid.UUID(decision["user_id"]), decision.get("bookings", [])
             )
         invoice.status = NEW_STATUS[decision["action"]]
-        invoice.status_reason = decision["reason"]
+        if decision["action"] not in STEPS:
+            invoice.status_reason = decision["reason"]
         session.commit()
         logger.info("Invoice %s is %s by %s", invoice.id, invoice.status.value, decision["actor"])
     return {}

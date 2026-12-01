@@ -23,7 +23,7 @@ def _it_service(client: TestClient) -> dict[str, Any]:
 def _edit(supplier: dict[str, Any], **changes: Any) -> dict[str, Any]:
     fields = (
         *("name", "street", "postal_code", "city", "country_code"),
-        *("contact_email", "phone", "email_domains"),
+        *("contact_email", "phone", "email_domains", "cost_centre"),
     )
     return {name: supplier[name] for name in fields} | changes
 

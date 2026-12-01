@@ -33,6 +33,7 @@ from invoiceguard_api.filetype import source_type_for
 from invoiceguard_api.invoices import MEDIA_TYPES, add_received
 from invoiceguard_api.logging import configure_logging
 from invoiceguard_api.models import (
+    ApprovalRule,
     ArchiveKind,
     ArchiveRecord,
     ArchiveSource,
@@ -102,6 +103,8 @@ def _clear(
     )
     # Accounts confirmed through bank change requests go: the demo starts from its seed.
     session.execute(delete(SupplierBankAccount))
+    # Rules a visitor added would lock the next one out of approving (ADR-037).
+    session.execute(delete(ApprovalRule))
     seed_demo_data(session)
     import_packaged(session, embedding_model)
     session.commit()
