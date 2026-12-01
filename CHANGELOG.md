@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     Skonto that is about to end.
 
 ### Fixed
+- Web image: OpenSSL upgraded over the base image's version (CVE-2026-124709).
 - A PDF extraction without a unit price no longer fails the whole invoice: the price is calculated from the
   line total and quantity and marked as derived (migration 0026), or left empty with a `po_match` warning.
 
