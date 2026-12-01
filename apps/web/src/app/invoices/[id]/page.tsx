@@ -18,6 +18,7 @@ import {
   submitBankChange,
 } from "@/app/actions";
 import { ActionButton } from "@/components/action-button";
+import { ApprovalRouting } from "@/components/approval-routing";
 import { AuditHistory } from "@/components/audit-history";
 import { BankChangeBanner } from "@/components/bank-change-banner";
 import { CheckList } from "@/components/check-list";
@@ -32,6 +33,7 @@ import { InvestigationPanel } from "@/components/investigation-panel";
 import { StatusBadge } from "@/components/status-badge";
 import { StatusReason } from "@/components/status-reason";
 import { apiGet, ApiError } from "@/lib/api";
+import type { Routing } from "@/lib/approvals";
 import { blocksPayment } from "@/lib/bank-changes";
 import type { Bookings } from "@/lib/bookings";
 import type { Investigation } from "@/lib/investigations";
@@ -65,7 +67,15 @@ function Section({
 async function load(
   id: string,
 ): Promise<
-  [InvoiceDetail, AuditEvent[], User, Investigation, Bookings, Locations]
+  [
+    InvoiceDetail,
+    AuditEvent[],
+    User,
+    Investigation,
+    Bookings,
+    Locations,
+    Routing,
+  ]
 > {
   try {
     return await Promise.all([
@@ -75,6 +85,7 @@ async function load(
       apiGet<Investigation>(`/invoices/${id}/investigation`),
       apiGet<Bookings>(`/invoices/${id}/bookings`),
       apiGet<Locations>(`/invoices/${id}/locations`),
+      apiGet<Routing>(`/invoices/${id}/routing`),
     ]);
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) {
@@ -89,7 +100,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
   if (!isInvoiceId(id)) {
     notFound();
   }
-  const [invoice, history, user, investigation, bookings, locations] =
+  const [invoice, history, user, investigation, bookings, locations, routing] =
     await load(id);
   const t = await getTranslations("Invoice");
   const locale = await getLocale();
@@ -216,6 +227,14 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
             <FieldsTable fields={invoice.fields} locations={locations} />
           </Section>
           <aside className="flex flex-col gap-6">
+            {routing.steps.length > 0 &&
+              (invoice.status === "ready" ||
+                invoice.status === "blocked" ||
+                invoice.status === "override_requested") && (
+                <Section title={t("routing")}>
+                  <ApprovalRouting routing={routing} />
+                </Section>
+              )}
             <Section title={t("decision")}>
               <DecisionPanel
                 status={invoice.status}
@@ -225,6 +244,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
                   requestedBy,
                   blocker: overrideBlocker(user, requestedBy),
                 }}
+                routing={routing}
                 bookings={bookings}
                 actions={{
                   approve: approve.bind(null, invoice.id),

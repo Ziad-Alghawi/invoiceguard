@@ -8,7 +8,8 @@
     "mails": "Mails · InvoiceGuard",
     "jobs": "Jobs · InvoiceGuard",
     "suppliers": "Suppliers · InvoiceGuard",
-    "payments": "Skonto and due dates"
+    "payments": "Skonto and due dates",
+    "approvals": "Approvals"
   },
   "Common": {
     "loading": "Loading…",
@@ -62,7 +63,8 @@
     "mails": "Mails",
     "jobs": "Jobs",
     "suppliers": "Suppliers",
-    "payments": "Payments"
+    "payments": "Payments",
+    "approvals": "Approvals"
   },
   "Queue": {
     "title": "Invoice queue",
@@ -109,7 +111,8 @@
     "rerun": "Run again",
     "rerunning": "Queuing…",
     "rerunHint": "The KoSIT check was skipped, processing failed, or a bank change was confirmed since the checks ran: run it again.",
-    "source": "Received by mail"
+    "source": "Received by mail",
+    "routing": "Who approves"
   },
   "Document": {
     "loading": "Loading the PDF …",
@@ -282,7 +285,8 @@
     "apiStatus": "The API answered {status}.",
     "notFound": "Not found",
     "supplierFields": "Check the entries: email address, phone number, country code and domains.",
-    "bankChangeFields": "Enter who was called and a note."
+    "bankChangeFields": "Enter who was called and a note.",
+    "routingFields": "Check the fields: the amount, two different people, and a date range that is not over."
   },
   "Codes": {
     "invoiceStatus": {
@@ -653,5 +657,48 @@
       "iban_not_verified": "its IBAN is not a verified account",
       "nothing_to_pay": "nothing to pay"
     }
+  },
+  "Routing": {
+    "costCentre": "Cost centre {code}",
+    "next": "Next to approve: {names}",
+    "open": "{name}: open",
+    "openDeputy": "{name}: open, deputy {deputy}",
+    "done": "{name}: approved by {by}",
+    "firstOfTwo": "Yours is the first of two approvals.",
+    "refusal": {
+      "already_approved": "You already approved; a second person has to approve.",
+      "not_routed": "The approval rules name someone else for this invoice.",
+      "own_invoice": "You uploaded or requested this invoice, so you cannot approve it as a deputy."
+    }
+  },
+  "Approvals": {
+    "title": "Approval rules",
+    "intro": "Rules decide who approves an invoice, by the supplier's cost centre and the gross amount. A cost centre's rule comes before a rule for all; of those, the highest amount exceeded applies. Without a rule, one user approves.",
+    "rules": "Rules",
+    "noRules": "No rules yet.",
+    "costCentre": "Cost centre",
+    "costCentreOptional": "Cost centre (empty: all)",
+    "allCostCentres": "All",
+    "above": "Gross amount above (EUR)",
+    "approver": "Approver",
+    "secondApprover": "Second approver",
+    "noSecond": "None",
+    "addRule": "Add rule",
+    "delete": "Delete",
+    "deleting": "Deleting…",
+    "readOnly": "Only approvers can change the rules."
+  },
+  "Deputy": {
+    "title": "Deputies",
+    "none": "No deputy is set.",
+    "entry": "{deputy} acts for {approver} from {from} to {to}",
+    "active": "active today",
+    "form": "My deputy",
+    "deputy": "My deputy",
+    "from": "From",
+    "to": "To",
+    "save": "Save deputy",
+    "remove": "Remove my deputy",
+    "removing": "Removing…"
   }
 }
