@@ -215,3 +215,11 @@ def test_item_and_order_line_ids_are_read(samples: dict[str, bytes], sample: str
         "S-1",
         "B-1",
     )
+
+
+def test_the_ids_survive_a_dump_and_are_left_out_when_absent() -> None:
+    # The graph state carries the parsed invoice between the read and the checks node.
+    given = paper(seller_item_id="S-1")
+
+    assert ParsedLine.model_validate(given.model_dump(mode="json")) == given
+    assert "order_line_reference" not in given.model_dump()

@@ -4,7 +4,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from invoiceguard_api.parsing.profile import Profile
 
@@ -32,6 +32,10 @@ class NoEmbeddedXml(Exception):
 CREDIT_NOTE_TYPE = "381"
 
 
+def _absent(value: object) -> bool:
+    return value is None
+
+
 class ParsedLine(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -44,10 +48,11 @@ class ParsedLine(BaseModel):
     net_amount: Decimal
     vat_rate: Decimal | None
     # BT-132, BT-155, BT-156: only the order match reads them (ADR-039), so they are not
-    # invoice fields and the agent's case file does not change. XML only.
-    order_line_reference: str | None = None
-    seller_item_id: str | None = None
-    buyer_item_id: str | None = None
+    # invoice fields and the agent's case file does not change. XML only, and left out of a
+    # dump when the invoice states none.
+    order_line_reference: str | None = Field(default=None, exclude_if=_absent)
+    seller_item_id: str | None = Field(default=None, exclude_if=_absent)
+    buyer_item_id: str | None = Field(default=None, exclude_if=_absent)
 
 
 class VatBreakdown(BaseModel):
