@@ -45,6 +45,7 @@ from invoiceguard_api.models import (
     MailMessage,
     PaymentList,
     SupplierBankAccount,
+    SupplierRule,
 )
 from invoiceguard_api.payments import today
 from invoiceguard_api.processing import delete_threads, process_invoice
@@ -126,6 +127,8 @@ def _clear(
     # Rules a visitor added would lock the next one out of approving (ADR-037).
     session.execute(delete(ApprovalRule))
     session.execute(delete(Deputy))
+    # A rule a visitor accepted would pre-fill the next one's lines (ADR-039).
+    session.execute(delete(SupplierRule))
     seed_demo_data(session)
     import_packaged(session, embedding_model)
     session.commit()

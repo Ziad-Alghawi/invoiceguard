@@ -12,6 +12,7 @@ TABLES = {
     "invoice_fields",
     "suppliers",
     "supplier_bank_accounts",
+    "supplier_rules",
     "purchase_orders",
     "purchase_order_lines",
     "goods_receipts",

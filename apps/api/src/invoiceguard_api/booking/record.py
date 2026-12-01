@@ -9,7 +9,7 @@ index, PLAN section 5, ASI06).
 
 import uuid
 from datetime import date
-from typing import TypedDict
+from typing import NotRequired, TypedDict
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -29,6 +29,8 @@ class BookingChoice(TypedDict):
     account: str
     # The top suggestion when the person decided; None when there was none.
     suggested_account: str | None
+    # Set when the account is the one an active supplier rule pre-filled (ADR-039).
+    rule_version: NotRequired[int]
 
 
 def _document_terms(session: Session, invoice_id: uuid.UUID) -> dict[str, str]:
@@ -85,5 +87,6 @@ def record_bookings(
                 suggested_account=choice["suggested_account"],
                 searchable=searchable,
                 user_id=user_id,
+                rule_version=choice.get("rule_version"),
             )
         )
