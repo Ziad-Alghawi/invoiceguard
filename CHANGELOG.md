@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- v2.0 phase P4b, approval routing and Skonto reminder (ADR-037, ADR-038):
+  - Approval rules by the supplier's cost centre and the gross amount, with one or two approvers; cost centre on
+    the supplier master data (migration 0027). Four eyes and the bank change block apply as before.
+  - Deputies: an approver sets who acts for them during a date range; never for their own upload or request
+    (migration 0028).
+  - Daily Skonto reminder mail over SMTP to the responsible approver, once per invoice and deadline (migration
+    0029, `INVOICEGUARD_SMTP_*`).
+  - "Approval rules" page (German and English), who approves next on the invoice page.
+  - Payments page: discounts of invoices still waiting for approval. The demo reset loads a seventh sample with a
+    Skonto that is about to end.
+
 ### Fixed
 - A PDF extraction without a unit price no longer fails the whole invoice: the price is calculated from the
   line total and quantity and marked as derived (migration 0026), or left empty with a `po_match` warning.

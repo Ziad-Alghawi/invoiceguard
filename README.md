@@ -65,6 +65,11 @@ exception agent's recorded run (the demo has no model key). Do not upload real i
   Skonto terms are read by code from XML (`#SKONTO#` lines, CII discount terms) and by the extraction from plain
   PDFs. A page lists the open approved invoices by discount or due date with the Skonto at stake. Approvers can
   create a payment proposal list (CSV) with the verified registry IBAN only; the app pays nothing.
+- **Who approves (P4b, [ADR-037](docs/decisions/ADR-037-approval-routing-and-deputies.md)):** rules by the
+  supplier's cost centre and the gross amount name one or two approvers; the cost centre is master data, never
+  read from the invoice. An approver can set a deputy for a date range, who never approves an invoice they
+  uploaded or requested themselves. A daily job mails the responsible approver before a Skonto date, once per
+  invoice and deadline ([ADR-038](docs/decisions/ADR-038-skonto-reminder-mail.md)).
 - **Archive record from receipt:** every received file, mail and validation report is kept as it arrived, with
   its SHA-256, receipt time, source and a retention date (eight years from the end of the year, §147 AO), in an
   append-only table; one ZIP download per invoice.
@@ -357,8 +362,8 @@ one phase at a time:
 - **P3 Tax rules and fraud:** mandatory invoice items and error classes (P3a, done), ZUGFeRD profiles,
   PDF-vs-XML check and credit notes (P3b, done), bank change workflow, account holder check and fraud eval
   (P3c, done)
-- **P4 On time, paid right:** Skonto and due dates and the payment proposal list (P4a, done), approval routing and
-  Skonto reminder, learned supplier rules and PO line matching
+- **P4 On time, paid right:** Skonto and due dates and the payment proposal list (P4a, done), approval routing,
+  deputies and Skonto reminder (P4b, done), learned supplier rules and PO line matching
 - **P5 Proof and release:** a real DATEV import by a tax advisor, agent facts eval, release 2.0.0
 
 ## Limitations
@@ -372,6 +377,8 @@ one phase at a time:
 - **Reading:** ZUGFeRD 1.0 ends in `failed`; only the first payee IBAN is compared with the registry.
 - **Payments:** the app records no payment, so an invoice stays "open" until it is on a payment list, and a list
   cannot be undone. Free-text Skonto wording in XML is not read; days count from the issue date.
+- **Approval rules:** amounts are euros only (other currencies take the strictest rule); a rule is changed by
+  deleting and adding it. The demo seeds no rules and has no mail server, so it sends no reminder.
 - **PDF against XML:** it proves that the XML's values are printed somewhere, not that they are printed as
   the total or as the account to pay; a scan without a text layer is not checkable.
 - **Checks:** purchase-order lines are paired by position, so reordered or split lines show false differences;

@@ -78,7 +78,7 @@ Every command runs as `deploy` on the server. k3s's `kubectl` reads `~/.kube/con
 | Migration hook output | `kubectl -n invoiceguard get jobs`; a failed hook Job stays with its logs, a successful one is deleted |
 
 The demo reset runs every night at 03:00 Europe/Berlin as the CronJob `invoiceguard-demo-reset`: it deletes
-every invoice, reloads the master data, the booking history, the rulebook and the six samples, and resets the
+every invoice, reloads the master data, the booking history, the rulebook and the samples, and resets the
 demo logins. Caddy writes no access log (visitor addresses are personal data). There is no backup: the demo holds
 only sample data and is reset every night.
 
