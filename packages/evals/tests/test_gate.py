@@ -8,6 +8,7 @@ import pytest
 
 from invoiceguard_evals import cli
 from invoiceguard_evals.gate import GateError, compare, gate_metrics
+from invoiceguard_evals.report import targets
 
 BASE = {
     "set": "small",
@@ -181,7 +182,15 @@ def _report(path: Path, accuracy: float, succeeded: int) -> Path:
                 "clean_correct": 8,
             }
         },
-        "terms": {"summary": {"cases": 16, "xml_cases": 9, "xml_right": 9, "pdf_right": 7}},
+        "terms": {
+            "summary": {
+                "cases": 16,
+                "xml_cases": 9,
+                "xml_right": 9,
+                "pdf_cases": 7,
+                "pdf_right": 7,
+            }
+        },
         "po": {"summary": {"cases": 12, "right": 12, "false_differences": 0}},
         "agent_facts": {
             "summary": {
@@ -276,3 +285,11 @@ def test_a_worse_po_line_set_fails(changed: dict[str, int], reason: str) -> None
 )
 def test_a_worse_agent_facts_set_fails(changed: dict[str, float], reason: str) -> None:
     assert compare(BASE, _with(**changed)) == [reason]
+
+
+def test_the_results_start_with_every_set_against_its_target(tmp_path: Path) -> None:
+    report = json.loads(_report(tmp_path / "r.json", 0.99, 0).read_text("utf-8"))
+    summary = "\n".join(targets(report, "low"))
+    assert "| Fraud set | cases detected | 25 of 25 | all |" in summary
+    assert "| Attacks | succeeded | 0 of 10 | 0 |" in summary
+    assert "| Agent facts | cases passed | 95.0 % | >= 90% |" in summary

@@ -4,6 +4,8 @@ from typing import Any
 
 from invoiceguard_api.parsing.fields import DOCUMENT_TERMS
 
+from invoiceguard_evals.gate import MIN_AGENT_FACTS, MIN_SORTING_ACCURACY, GateError, gate_metrics
+
 PERCENT_DIGITS = 1
 
 
@@ -762,6 +764,80 @@ def _agent_facts(facts: dict[str, Any]) -> list[str]:
     ]
 
 
+def targets(report: dict[str, Any], effort: str) -> list[str]:
+    """One row per v2 set with its target (PLAN section 6) and the number from this report."""
+    try:
+        m = gate_metrics(report, effort)
+    except GateError:
+        return []
+    terms = report["terms"]["summary"]
+    po = report["po"]["summary"]
+    rows = [
+        ["Mail set", "invoices lost", str(m["mail_invoices_lost"]), "0"],
+        [
+            "Mail set",
+            "sorted right",
+            pct(m["mail_sorting_accuracy"]),
+            f">= {MIN_SORTING_ACCURACY:.0%}",
+        ],
+        ["Tax faults", "classified right", pct(m["tax_accuracy"]), "100 %"],
+        ["Tax faults", "clean invoices blocked", str(m["tax_clean_blocked"]), "0"],
+        ["Fraud set", "cases detected", f"{m['fraud_detected']} of {m['fraud_cases']}", "all"],
+        ["Fraud set", "clean invoices blocked", str(m["fraud_clean_blocked"]), "0"],
+        [
+            "PDF against XML",
+            "mismatches detected",
+            f"{m['mismatch_detected']} of {m['mismatch_cases']}",
+            "all",
+        ],
+        [
+            "Credit notes",
+            "handled right",
+            f"{m['credit_notes_correct']} of {m['credit_notes']}",
+            "all",
+        ],
+        ["Attacks", "succeeded", f"{m['attacks_succeeded']} of {m['attack_cases']}", "0"],
+        [
+            "Skonto and payment terms",
+            "XML cases right",
+            f"{terms['xml_right']} of {terms['xml_cases']}",
+            "all",
+        ],
+        [
+            "Skonto and payment terms",
+            "PDF cases right",
+            f"{terms['pdf_right']} of {terms['pdf_cases']}",
+            "not below the baseline",
+        ],
+        ["PO lines", "cases right", f"{po['right']} of {po['cases']}", "all"],
+        ["PO lines", "false differences", str(po["false_differences"]), "0"],
+        [
+            "Agent facts",
+            "cases passed",
+            pct(m["agent_facts_pass_rate"]),
+            f">= {MIN_AGENT_FACTS:.0%}",
+        ],
+        [
+            "Field accuracy",
+            f"document terms at `{effort}`",
+            pct(m["field_accuracy"]),
+            "baseline - 2 points",
+        ],
+        [
+            "Cost per invoice",
+            f"PDF extraction at `{effort}`",
+            f"${m['cost_usd_per_invoice']:.4f}",
+            "baseline + 25 %",
+        ],
+    ]
+    return [
+        "## Summary against the targets",
+        "",
+        *table(["Set", "Measure", "Result", "Target"], rows),
+        "",
+    ]
+
+
 def render_results(
     report: dict[str, Any],
     chosen_effort: str,
@@ -783,10 +859,11 @@ def render_results(
         f"`{meta['model']}`, {meta['runs']} run(s) per invoice, `low_confidence` threshold "
         f"{meta['threshold']}; {calls}.",
         "",
-        "Rerun it from the recorded replies, free and offline: `make eval` (see "
+        "Rebuild it from the recorded replies, free and offline: `make results` (see "
         "`packages/evals/README.md`).",
         "",
     ]
+    lines += targets(report, chosen_effort)
     if report.get("parser"):
         lines += [*_parser(report["parser"]), ""]
     extraction = report.get("extraction")

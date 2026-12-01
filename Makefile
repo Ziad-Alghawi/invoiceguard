@@ -30,7 +30,7 @@ SEED_VARS = INVOICEGUARD_SEED_USER_EMAIL INVOICEGUARD_SEED_USER_PASSWORD INVOICE
 export $(SEED_VARS)
 SEED_USER = exec $(foreach var,$(SEED_VARS),-e $(var)) api invoiceguard-seed-user
 
-.PHONY: dev down seed seed-user index check test e2e eval eval-gate eval-models demo-reset grafana grafana-down
+.PHONY: dev down seed seed-user index check test e2e eval results eval-gate eval-models demo-reset grafana grafana-down
 
 dev: ## Build and start api + web + db + validator + MCP servers, wait until all are healthy
 ifeq ($(wildcard .env),)
@@ -87,6 +87,11 @@ e2e: ## Playwright browser test against the running stack (make dev, make seed, 
 eval: ## Eval harness from the recorded replies (ADR-019), free and offline after the first fetch; needs make dev
 	$(EVALS) uv run invoiceguard-eval fetch
 	$(EVALS) uv run invoiceguard-eval run --set full
+
+results: ## Rebuild docs/results.md from the recorded replies (ADR-019): replays every set, then writes the report; free and offline, needs make dev
+	$(EVALS) uv run invoiceguard-eval fetch
+	$(EVALS) uv run invoiceguard-eval run --set full --out reports/full-v2.json
+	$(EVALS) uv run invoiceguard-eval report reports/full-v2.json --notes reports/full-v2.notes.md
 
 eval-gate: ## The CI eval gate locally: replay the small set, compare with baselines/small.json
 	$(EVALS) uv run invoiceguard-eval fetch
