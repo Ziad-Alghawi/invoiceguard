@@ -5,5 +5,5 @@ description: >-
   evaluates the alert rules. Nothing is exposed; Grafana runs on the developer machine and reaches
   Prometheus through kubectl port-forward over SSH.
 type: application
-version: 0.1.0
+version: 2.0.0
 appVersion: "3.16.0"

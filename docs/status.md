@@ -1,6 +1,6 @@
 # Status
 
-**Current milestone:** P5b — results v2, README EN + DE, screenshots (PLAN v2.0, P5)
+**Current milestone:** P5c — release v2.0.0 and Gate 5 (PLAN v2.0, P5): done, waiting for merge, tag and release by Ziad
 **Last updated:** 2026-12-01
 
 ## Done
@@ -237,6 +237,17 @@
 - None for R1. Demo hosting and domain settled in ADR-014.
 
 ## Next
+- P5c — Release v2.0.0 and Gate 5 (v2.0, ADR-041): done on `chore/v2-release`, one PR. Model spend $0.
+  - P5 is done. Versions are 2.0.0 (api, evals, three MCP servers, web, Helm charts); CHANGELOG has a v2.0.0
+    section; the release notes are in the PR description. Ziad creates the tag and the release after the merge.
+  - Gate 5: README and `docs/results.md` are done; "v2.0.0 released" waits for the tag.
+  - Decided: the real DATEV import by a tax advisor moves after the release (ADR-041, for v2.0.1).
+  - Open after v2.0.0:
+    - One DATEV import by a tax advisor (v2.0.1); until then the export is "not tested" in the README.
+    - Question for a tax advisor or the BMF: is a wrong tax amount (BR-CO-14, BR-CO-17, BR-S-09) a content error?
+    - Video v2 (`docs/demo-script.md`), recorded by Ziad.
+    - Field accuracy 99.4 % against 99.6 % in the gate's baseline: type code 575 read as 380 on one invoice
+      (about $0.90 to re-record, not decided).
 - P5b — Results v2, READMEs, screenshots (v2.0): done on `docs/v2-p5b-results-readme`, one PR. Model spend $0.
   - `make results` rebuilds `docs/results.md` from the recorded replies (`reports/full-v2.json` and
     `full-v2.notes.md`), now opening with every set against its target. Gate passes on it.

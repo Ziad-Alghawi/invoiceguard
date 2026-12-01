@@ -45,3 +45,4 @@ New ADRs start from the [template](ADR-000-template.md).
 | [ADR-038](ADR-038-skonto-reminder-mail.md) | Skonto reminder mail | Accepted |
 | [ADR-039](ADR-039-learned-supplier-rules-and-po-line-matching.md) | Learned supplier rules and PO line matching | Accepted |
 | [ADR-040](ADR-040-agent-facts-eval.md) | Agent facts eval, judged by code | Accepted |
+| [ADR-041](ADR-041-datev-advisor-test-after-release.md) | The DATEV import by a tax advisor comes after v2.0.0 | Accepted |

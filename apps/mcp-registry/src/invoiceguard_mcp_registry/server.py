@@ -113,7 +113,7 @@ def build_server(database: Database) -> MCPServer:
     server = MCPServer(
         name="invoiceguard-mcp-registry",
         instructions="Read-only supplier registry: VAT IDs, IBANs and verified bank accounts.",
-        version="0.1.0",
+        version="2.0.0",
     )
 
     def known_supplier(vat_id: str) -> dict[str, object] | None:

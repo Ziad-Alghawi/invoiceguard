@@ -7,148 +7,45 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Security
-- Web lockfile: cross-spawn 7.0.6 to 7.1.2 (GHSA-ghv9-86vm-4v8m, critical) and minimatch 10.2.6 to 11.0.9
-  (GHSA-g3hv-75wg-m249, moderate), the latter through typescript-eslint 8.73.0 and shadcn 4.23.1.
+## [2.0.0] - 2026-12-01
 
-### Fixed
-- Tax-rule check against the BMF letter of 15 October 2025 (ADR-033): KoSIT rules for a required detail are
-  content errors, no longer also listed as "input VAT is not affected"; the format-error effect names the
-  EUR 250 case and the lost deduction where an e-invoice is required.
-- The validator image build retries the XRechnung configuration download, still accepts only the pinned SHA-256,
-  and prints the received size and hash on a mismatch (ADR-009). CI runners had twice received wrong bytes.
+The v2 release: from a checked invoice review to an incoming-invoice desk (ADR-028). Phases P0 to P5; the detail
+per phase is in `docs/status.md` and the ADRs 028 to 041. Run the migrations up to 0031 when you upgrade.
 
 ### Added
-- v2.0 phase P5b: `make results` rebuilds `docs/results.md` from the recorded replies and starts it with every set
-  against its target; short README in English and German (the long version is `docs/reference.md`); screenshots
-  of the invoice list, findings, Skonto, supplier rules and PO match.
-- v2.0 phase P5a: agent facts eval, judged by code (ADR-040), in the eval gate and `docs/results.md`.
-- v2.0 phase P4c, learned supplier rules and PO line matching (ADR-039):
-  - A booking account corrected on approved invoices of one supplier and item is suggested as a rule. An
-    approver accepts it; it is versioned, pre-fills the line, is named on the invoice and can be switched off
-    or deleted (migration 0030). It changes no check, amount or bank account.
-  - Invoice lines are matched to purchase-order lines by order line (BT-132), article number (BT-155/156),
-    description or price; split lines are added up. A table shows matched, price or quantity difference, not
-    on the order and not invoiced (migration 0031). The rulebook says the same.
-  - PO-line eval set in the gate (12 cases), end-to-end Skonto reminder test, and two more demo samples for
-    trying a rule (nine in total).
-- v2.0 phase P4b, approval routing and Skonto reminder (ADR-037, ADR-038):
-  - Approval rules by the supplier's cost centre and the gross amount, with one or two approvers; cost centre on
-    the supplier master data (migration 0027). Four eyes and the bank change block apply as before.
-  - Deputies: an approver sets who acts for them during a date range; never for their own upload or request
-    (migration 0028).
-  - Daily Skonto reminder mail over SMTP to the responsible approver, once per invoice and deadline (migration
-    0029, `INVOICEGUARD_SMTP_*`).
-  - "Approval rules" page (German and English), who approves next on the invoice page.
-  - Payments page: discounts of invoices still waiting for approval. The demo reset loads a seventh sample with a
-    Skonto that is about to end.
-
-### Fixed
-- Web image: OpenSSL upgraded over the base image's version (CVE-2026-124709).
-- A PDF extraction without a unit price no longer fails the whole invoice: the price is calculated from the
-  line total and quantity and marked as derived (migration 0026), or left empty with a `po_match` warning.
-
-### Added
-- v2.0 phase P4a, payment terms, Skonto and the payment proposal list (ADR-036):
-  - Skonto terms read by code from the `#SKONTO#` lines (BT-20, UBL and CII) and CII discount terms, stored per
-    invoice (migration 0024).
-  - PDF extraction reads the payment terms and the account holder name, so the holder check now covers plain PDFs.
-  - "Payments" page (German and English): open approved invoices sorted by discount or due date, with the Skonto
-    at stake; Prometheus gauge `invoiceguard_skonto_at_risk_eur` and a dashboard panel.
-  - Payment proposal list as CSV for approvers: verified registry IBAN only, left-out invoices named with the
-    reason, an invoice on one list only (migration 0025). The app still pays nothing.
-  - Eval: payment-terms set of 16 cases (9 XML, 7 PDF) in the eval gate and `docs/results.md`; extraction
-    recordings renewed for the new schema.
-- v2.0 phase P3c-2, fraud checks and Gate 3:
-  - `payee_name` check (XML): the account holder (BT-85) and payee (BT-59) against the supplier's name,
-    ignoring case, umlaut spelling and legal form. A difference warns on a verified IBAN and blocks together
-    with a new, invalid or missing IBAN (ADR-035).
-  - Eval: fraud set of 33 cases in the eval gate and `docs/results.md` (25 of 25 detected, 0 of 8 clean
-    blocked), and 16 scan-like PDFs through the upload path (all fields right). New eval dependency
-    `pypdfium2`, to rasterise generated PDFs.
-  - Changed: the rulebook says a changed IBAN goes through a bank change request and cannot be overridden;
-    its vectors and the affected agent recordings are renewed.
-- v2.0 phase P3c-1, supplier screen and bank change request (ADR-035):
-  - Suppliers list and detail page (German and English): master data with a new phone number, known IBANs,
-    email domains, invoice history, open findings and open bank change requests. Approvers edit the master
-    data (audited); reviewers only read.
-  - A new IBAN of a known supplier opens a bank change request and is never saved by itself. While it is open
-    or rejected, the invoice cannot be approved or overridden. An approver who is not the requester confirms it
-    after calling the master-data number, or rejects it; both write an audit row and a security event.
-  - Banner on the invoice page, badge in the queue, confirm and reject dialogs.
-  - Changed: a known supplier without any verified account now fails the IBAN check (was a warning), and a
-    changed IBAN can no longer be approved through the four-eyes override alone.
-- v2.0 phase P3b, hybrid invoices and credit notes (ADR-034):
-  - ZUGFeRD / Factur-X MINIMUM, BASIC WL, BASIC and EXTENDED are validated with their own XML schema and
-    Schematron (Factur-X 1.09.2, pinned in the validator image); the profile is shown, and MINIMUM and BASIC
-    WL are a format error.
-  - `pdf_xml` check: a hybrid PDF must print the XML's invoice number, gross total and payee IBAN; a
-    difference blocks, a PDF without a text layer is "not checkable".
-  - UBL credit notes; credit notes are marked "Gutschrift" in the queue and on the invoice page, skip the
-    purchase-order match and are booked reversed in the DATEV export.
-  - Eval: hybrid and credit-note set of 19 cases in the eval gate and `docs/results.md` (9 of 9 mismatches
-    blocked, 0 clean blocked, 5 of 5 credit notes).
-- v2.0 phase P3a, tax rules (ADR-033):
-  - `tax_rules` check by code: the required details of §14 Abs. 4 UStG (names and addresses, tax number or VAT
-    ID, invoice number, quantity and kind, delivery date or period, net amount by rate, rate and tax or
-    exemption note), the shorter §33 UStDV list for invoices up to €250, and for §13b the note
-    "Steuerschuldnerschaft des Leistungsempfängers" and no VAT; BR-S-02 and BR-AE-02 in code.
-  - Error class per finding (format, business rule, content) with its input-VAT effect; content errors block.
-  - `vat_id_vies` check against EU VIES with a 7-day cache (`vies_results`, migration 0021) and recorded replies
-    for the tests; "not checkable" is a warning, never a block. Off without `INVOICEGUARD_VIES_URL`.
-  - Invoice page: the tax findings with class and effect in German and English.
-  - Eval: tax-fault set of 19 cases in the eval gate and `docs/results.md` (19 of 19, 0 clean blocked).
-- v2.0 phase P2, "Every invoice arrives" (ADR-030, ADR-031, ADR-032):
-  - Job queue and worker: a PostgreSQL `jobs` table (claims with `SELECT ... FOR UPDATE SKIP LOCKED`, retries
-    after 30 s and 60 s, three attempts, leases for stopped workers, one open job per kind and invoice). Processing,
-    extraction, embedding, agent runs and mail sorting are jobs; `invoiceguard-worker` runs them from the api
-    image as its own Compose service and Helm Deployment, and recovers unfinished invoices when it starts. An
-    extraction over the daily budget waits until midnight UTC. Approvers see failed jobs (`GET /jobs`, the Jobs
-    page) and run them again, and can run an invoice again whose KoSIT check was skipped or that failed
-    (`POST /invoices/{id}/rerun`). Worker metrics on port 8001 and two alerts (no worker, a failed job).
-  - Mail inbox: the worker polls an IMAP mailbox (`INVOICEGUARD_IMAP_*`, off without a host) under an advisory
-    lock, stores each mail and its attachments, and every PDF or XML attachment becomes an invoice through the
-    upload path (same limits, SHA-256 duplicates), linked to its mail. Size limits, no link following, HTML
-    reduced to text, the injection scan on subject and text. GreenMail (IMAP) in dev and CI; the demo runs no
-    mail server and gets "send sample mail" (`INVOICEGUARD_MAIL_SAMPLES`), which uses the same inbox code.
-  - Mail sorting: rules first (an invoice attachment, a bulk mail); only the rest gets one model call with a
-    closed list (invoice, reminder, order confirmation, question, other), logged with its cost. The type never
-    changes an invoice.
-  - Sender checks for mailed invoices: `sender_authentication` (SPF, DKIM, DMARC from the receiving server's
-    Authentication-Results, `INVOICEGUARD_MAIL_AUTHSERV_ID`) and `sender_domain` against the supplier's known
-    domains (new master-data field `suppliers.email_domains`). A lookalike domain is a warning and a
-    `lookalike_sender_domain` security event; it blocks only together with an IBAN problem.
-  - Archive record: every received file, mail and validation report with its bytes, SHA-256, receipt time,
-    source and retention date (§147 Abs. 3 and 4 AO: eight years from the end of the year of receipt), in an
-    append-only table (trigger; the api's role may only read and insert); a ZIP per invoice
-    (`GET /invoices/{id}/archive`).
-  - UI (German and English): the mail an invoice came with and its sender verdicts, the archive download, "Run
-    again" for approvers, a Mails page with the sorted type and linked invoices, a Jobs page for approvers.
-  - Mail eval set (Gate 2): 63 generated mails over IMAP in the eval gate: 0 of 29 invoices lost, 98.4 % sorted
-    right, receipt to queue 3.5 s at p95 (63.5 s with one poll interval). The gate fails on any lost invoice,
-    sorting below 95 % or 2 minutes at p95.
-- v2.0 phase P1, "Review you can trust" (ADR-028, ADR-029):
-  - Split view: the invoice PDF (pdf.js 6.5.438) on the left, fields, checks and the decision on the right;
-    stacked on narrow screens.
-  - Click-to-highlight: `GET /invoices/{id}/locations` finds each field value in the PDF's text layer by code
-    (pdfminer.six): German and English amounts and dates, IBANs with spaces, line terms on their printed row,
-    LLM fields through their stored evidence. A value not found shows "not located". 98.9 % of the fields of the
-    demo and eval PDFs are located (`docs/results.md`).
-  - Readable XRechnung: the official KoSIT xrechnung-visualization v2026-10-13, pinned by SHA-256, runs in the
-    validator's JVM on a second port (no new pod, +83 MiB); `GET /invoices/{id}/view` serves it without scripts
-    under a sandbox CSP, shown in a sandboxed iframe with the clicked BT row marked. ZUGFeRD PDFs switch between
-    the PDF and their XML.
-  - Keyboard shortcuts: j/k and Enter in the queue; a (approve, after a confirmation), r (reject reason), Esc
-    (back to the queue) and ? (help) on an invoice; never inside text fields.
-  - Dark-mode switch in the header: system by default, the choice in a cookie, applied before the first paint.
-  - Queue columns supplier, gross amount, due date (BT-9) and age, sortable by due date (`GET /invoices?sort=`).
+- Review (P1): split view with the PDF beside the fields and click-to-highlight, XRechnung shown readable with the
+  KoSIT visualization (sandboxed), keyboard shortcuts, dark mode, more queue columns.
+- Intake (P2): a PostgreSQL job queue and worker, an IMAP mail inbox with mail sorting and sender checks (SPF, DKIM,
+  DMARC, lookalike domains), and an append-only archive record from receipt.
+- Tax and fraud (P3): `tax_rules` check against §14 UStG and §33 UStDV with error classes, VIES check, ZUGFeRD
+  profiles, PDF-against-XML check, UBL credit notes, supplier screen, bank change request with four eyes, account
+  holder name check.
+- Payment (P4): payment terms and Skonto by code, "Payments" page, payment proposal CSV, approval routing with
+  deputies, daily Skonto reminder mail, learned supplier rules, purchase-order line matching.
+- Proof (P5): eval sets for tax faults, fraud, scans, mail, payment terms, PO lines and agent facts in the eval
+  gate; `make results` rebuilds `docs/results.md`; short README in English and German (the long version is
+  `docs/reference.md`); screenshots.
+- ADR-041: the real DATEV import by a tax advisor follows in v2.0.1.
 
 ### Changed
-- Background work no longer runs as FastAPI `BackgroundTasks` in the api (ADR-007's execution, superseded by
-  ADR-030); startup recovery moved from the api to the worker.
-- LiteLLM 1.108.1 → 1.110.2 and filelock 3.32.7 → 4.2.2 (ADR-004: each release public for at least a week); the
-  filelock entry is out of `.trivyignore`. The exception agent's schema text was reworded, so its recorded replies
-  were recorded again ($0.32); the eval gates pass unchanged.
+- LiteLLM 1.110.2 (P0); the exception agent's recordings were recorded again.
+- Version 2.0.0 in the api, evals, MCP servers, web app and Helm charts.
+- Known supplier without a verified account now fails the IBAN check; a changed IBAN needs a bank change
+  request and cannot be approved by the four-eyes override alone.
+
+### Fixed
+- An empty unit price in a PDF extraction no longer fails the whole invoice.
+- Tax-rule error classes checked against the BMF letter of 15 October 2025.
+- The validator image build retries the configuration download and prints size and hash on a mismatch.
+
+### Security
+- Web lockfile: cross-spawn and minimatch (GHSA-ghv9-86vm-4v8m, GHSA-g3hv-75wg-m249); web image OpenSSL
+  (CVE-2026-124709).
+
+### Known limits
+- The DATEV export has not been tested by a tax advisor (ADR-041).
+- Whether a wrong tax amount (BR-CO-14, BR-CO-17, BR-S-09) is a content error is open for a tax advisor.
+- Field accuracy on the full set is 99.4 % against 99.6 % in the gate's baseline (type code 575 read as 380).
 
 ## [1.0.0] - 2026-11-22
 

@@ -1,6 +1,6 @@
 [project]
 name = "invoiceguard-evals"
-version = "0.1.0"
+version = "2.0.0"
 description = "Evaluation datasets, generator, metrics and the invoiceguard-eval CLI (ADR-019)"
 readme = "README.md"
 license = "MIT"

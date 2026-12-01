@@ -64,7 +64,7 @@ def create_app(
         yield
         engine_of(services.session_factory).dispose()
 
-    app = FastAPI(title="InvoiceGuard API", version="0.1.0", lifespan=lifespan)
+    app = FastAPI(title="InvoiceGuard API", version="2.0.0", lifespan=lifespan)
     app.state.settings = settings
     app.state.services = services
     app.state.engine = engine_of(services.session_factory)

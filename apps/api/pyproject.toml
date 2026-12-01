@@ -1,6 +1,6 @@
 [project]
 name = "invoiceguard-api"
-version = "0.1.0"
+version = "2.0.0"
 description = "InvoiceGuard backend API"
 readme = "README.md"
 license = "MIT"
