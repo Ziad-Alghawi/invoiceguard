@@ -64,7 +64,8 @@ SMALL_AMOUNT_ITEMS = frozenset({PARTIES, GOODS_OR_SERVICES, RATE_AND_TAX, EXEMPT
 
 
 class ErrorClass(StrEnum):
-    """The three kinds of error of the BMF letter of 15 October 2024 (ADR-033)."""
+    """The three kinds of error of the BMF letter of 15 October 2024, Rn. 6a, 6b and 35a, as
+    amended on 15 October 2025 (ADR-033)."""
 
     FORMAT = "format"
     BUSINESS_RULE = "business_rule"
@@ -74,9 +75,10 @@ class ErrorClass(StrEnum):
 # The input-VAT effect of each class, for the API message; the UI shows it in German and English.
 INPUT_VAT_EFFECT = {
     ErrorClass.FORMAT: (
-        "not a valid e-invoice; until the end of 2026 (2027 for small suppliers) it counts as "
-        "another invoice, so input VAT stays deductible if every required detail is there, "
-        "after that ask for a corrected e-invoice"
+        "not a valid e-invoice, only another invoice: until the end of 2026 (2027 for small "
+        "suppliers), and always up to EUR 250, input VAT stays deductible if every required "
+        "detail is there; where an e-invoice is required there is in principle no deduction "
+        "until the supplier sends one as a correction"
     ),
     ErrorClass.BUSINESS_RULE: (
         "input VAT is not affected; ask the supplier to correct it for next time"
@@ -85,14 +87,35 @@ INPUT_VAT_EFFECT = {
         "no input VAT deduction from this invoice until the supplier sends a correction"
     ),
 }
-# KoSIT rules that ask for a required detail: a content error, not a business-rule error.
+# KoSIT rules that ask for a required detail: a content error, not a business-rule error
+# (BMF Rn. 35a). Rules on tax arithmetic are not mapped: Rn. 6b names such a mismatch as an
+# example of a business-rule error (open item, ADR-033).
 KOSIT_ITEMS = {
+    "BR-02": INVOICE_NUMBER,
+    "BR-06": PARTIES,
+    "BR-07": PARTIES,
+    "BR-08": PARTIES,
+    "BR-10": PARTIES,
+    "BR-DE-3": PARTIES,
+    "BR-DE-4": PARTIES,
+    "BR-DE-8": PARTIES,
+    "BR-DE-9": PARTIES,
+    "BR-16": GOODS_OR_SERVICES,
+    "BR-22": GOODS_OR_SERVICES,
+    "BR-25": GOODS_OR_SERVICES,
+    "BR-CO-18": NET_BY_RATE,
     "BR-S-02": TAX_ID,
     "BR-AE-02": TAX_ID,
     "BR-DE-16": TAX_ID,
+    "BR-AE-09": REVERSE_CHARGE_VAT,
     "BR-AE-10": REVERSE_CHARGE_NOTE,
     "BR-E-10": EXEMPTION_NOTE,
+    "BR-G-10": EXEMPTION_NOTE,
+    "BR-IC-10": EXEMPTION_NOTE,
+    "BR-O-10": EXEMPTION_NOTE,
 }
+# The buyer's name and address: not required on a small-amount invoice (§33 UStDV).
+BUYER_RULES = frozenset({"BR-07", "BR-10", "BR-DE-8", "BR-DE-9"})
 # MINIMUM and BASIC WL: no invoice for input VAT, whatever else they hold (ADR-034).
 PROFILE_ITEM = "profile"
 PROFILE_NAMES = {"minimum": "ZUGFeRD MINIMUM", "basic_wl": "ZUGFeRD BASIC WL"}
@@ -314,7 +337,8 @@ def classify_kosit(
             continue
         text = message.text[:MAX_KOSIT_TEXT]
         item = KOSIT_ITEMS.get(message.code)
-        if item is not None and not (small and item not in SMALL_AMOUNT_ITEMS):
+        not_required = small and (item not in SMALL_AMOUNT_ITEMS or message.code in BUYER_RULES)
+        if item is not None and not not_required:
             same = [n for n, f in enumerate(found) if f.item == item]
             if same:
                 if message.code not in found[same[0]].codes:

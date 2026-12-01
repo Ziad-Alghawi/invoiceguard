@@ -1,0 +1,29 @@
+{
+ "recorded_at": "2026-12-01T16:37:43+00:00",
+ "request": {
+  "model": "gemini/gemini-3.8-flash",
+  "reasoning_effort": "low",
+  "run": 1,
+  "schema_name": "exception_agent_action",
+  "schema_sha256": "36299ceb73e16d1138fe9301e21fb961bd87a919843c341dc7d303c1c241db75",
+  "system_sha256": "7ed38df9f320260084d019490d6ab0f050d30959399c12670414f0cf2e2c5db1",
+  "user": [
+   {
+    "text": "Investigate this blocked invoice. Its data and failed checks:"
+   },
+   {
+    "text": "<<<UNTRUSTED_INVOICE>>>\n{\"invoice\":{\"invoice_number\":\"AF-2026-0008\",\"line_total\":\"540.80\",\"net_total\":\"540.80\",\"tax_total\":\"102.75\",\"gross_total\":\"643.55\",\"amount_due\":\"643.55\",\"order_reference\":\"PO-2026-0001\",\"issue_date\":\"2026-07-15\",\"seller_name\":\"Muster Bürobedarf GmbH\",\"type_code\":\"380\",\"seller_vat_id\":\"DE999000017\",\"buyer_name\":\"Beispielkunde Handels GmbH\",\"buyer_vat_id\":\"DE999000068\",\"currency\":\"EUR\",\"payee_iban\":\"DE17123456780000000001\",\"due_date\":\"2026-07-29\"},\"lines\":[{\"line_no\":1,\"line_id\":\"1\",\"quantity\":\"17\",\"unit_code\":\"C62\",\"net_amount\":\"423.30\",\"net_price\":\"24.90\",\"vat_rate\":\"19\",\"item_name\":\"Kopierpapier A4, 80 g/m², Karton à 2.500 Blatt\"},{\"line_no\":2,\"line_id\":\"2\",\"quantity\":\"50\",\"unit_code\":\"C62\",\"net_amount\":\"117.50\",\"net_price\":\"2.35\",\"vat_rate\":\"19\",\"item_name\":\"Ordner DIN A4, 8 cm, blau\"}],\"checks\":[{\"type\":\"po_match\",\"status\":\"failed\",\"message\":\"The invoice does not match order PO-2026-0001: net total, quantity.\",\"evidence\":{\"order_id\":\"<uuid>\",\"tolerance\":\"0.01\",\"differences\":[{\"line\":null,\"what\":\"net total\",\"ordered\":\"366.50\",\"invoiced\":\"540.80\",\"severity\":\"failed\"},{\"line\":1,\"what\":\"quantity\",\"ordered\":\"10.000\",\"invoiced\":\"17\",\"severity\":\"failed\"}],\"ordered_net\":\"366.50\",\"invoiced_net\":\"540.80\",\"order_reference\":\"PO-2026-0001\"}}]}\n<<<END_UNTRUSTED_INVOICE>>>"
+   },
+   {
+    "text": "Model steps left, this one included: 8. Tool calls left: 12."
+   }
+  ]
+ },
+ "reply": {
+  "text": "{\n  \"action\": \"call_tools\",\n  \"tool_calls\": [\n    {\n      \"tool\": \"get_purchase_order\",\n      \"argument\": \"PO-2026-0001\"\n    },\n    {\n      \"tool\": \"get_goods_receipts\",\n      \"argument\": \"PO-2026-0001\"\n    },\n    {\n      \"tool\": \"search_rulebook\",\n      \"argument\": \"po_match quantity net total discrepancy\"\n    }\n  ],\n  \"finding\": null,\n  \"email_subject\": null,\n  \"email_body\": null\n}",
+  "input_tokens": 1424,
+  "output_tokens": 282,
+  "cost_usd": "0.002126",
+  "latency_ms": 33131
+ }
+}

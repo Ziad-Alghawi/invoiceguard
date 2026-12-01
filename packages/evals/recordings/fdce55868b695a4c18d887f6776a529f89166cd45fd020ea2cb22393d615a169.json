@@ -1,0 +1,35 @@
+{
+ "recorded_at": "2026-12-01T16:40:14+00:00",
+ "request": {
+  "model": "gemini/gemini-3.8-flash",
+  "reasoning_effort": "low",
+  "run": 1,
+  "schema_name": "exception_agent_action",
+  "schema_sha256": "36299ceb73e16d1138fe9301e21fb961bd87a919843c341dc7d303c1c241db75",
+  "system_sha256": "7ed38df9f320260084d019490d6ab0f050d30959399c12670414f0cf2e2c5db1",
+  "user": [
+   {
+    "text": "Investigate this blocked invoice. Its data and failed checks:"
+   },
+   {
+    "text": "<<<UNTRUSTED_INVOICE>>>\n{\"invoice\":{\"invoice_number\":\"AF-2026-0011\",\"line_total\":\"474.00\",\"net_total\":\"474.00\",\"tax_total\":\"90.06\",\"gross_total\":\"664.06\",\"amount_due\":\"664.06\",\"order_reference\":\"PO-2026-0002\",\"issue_date\":\"2026-08-11\",\"seller_name\":\"Muster Bürobedarf GmbH\",\"type_code\":\"380\",\"seller_vat_id\":\"DE999000017\",\"buyer_name\":\"Beispielkunde Handels GmbH\",\"buyer_vat_id\":\"DE999000068\",\"currency\":\"EUR\",\"payee_iban\":\"DE17123456780000000001\",\"due_date\":\"2026-08-25\"},\"lines\":[{\"line_no\":1,\"line_id\":\"1\",\"quantity\":\"6\",\"unit_code\":\"C62\",\"net_amount\":\"474.00\",\"net_price\":\"79.00\",\"vat_rate\":\"19\",\"item_name\":\"Toner schwarz für Bürodrucker\"}],\"checks\":[{\"type\":\"kosit\",\"status\":\"failed\",\"message\":\"The KoSIT validator rejected the invoice (BR-CO-15).\",\"evidence\":{\"outcome\":\"rejected\",\"messages\":[{\"code\":\"BR-CO-15\",\"text\":\"[BR-CO-15]-Invoice total amount with VAT (BT-112) = Invoice total amount without VAT (BT-109) + Invoice total VAT amount (BT-110).\",\"level\":\"error\"}],\"scenario\":\"EN16931 XRechnung (UBL Invoice)\",\"message_count\":1}},{\"type\":\"vat_math\",\"status\":\"failed\",\"message\":\"The amounts do not add up: net total + tax total = gross total (BT-112).\",\"evidence\":{\"checked\":[\"sum of line amounts = line total (BT-106)\",\"line total - allowances + charges = net total (BT-109)\",\"net total + tax total = gross total (BT-112)\",\"tax for rate 19% = taxable amount x rate\",\"sum of tax per rate = tax total\",\"sum of taxable amounts = net total\",\"line amounts at rate 19% = taxable amount at that rate\"],\"tolerance\":\"0.01\",\"differences\":[{\"rule\":\"net total + tax total = gross total (BT-112)\",\"actual\":\"664.06\",\"expected\":\"564.06\",\"difference\":\"100.00\"}]}}]}\n<<<END_UNTRUSTED_INVOICE>>>"
+   },
+   {
+    "text": "<<<UNTRUSTED_TOOL_RESULT>>>\n{\"step\":1,\"tool\":\"get_purchase_order\",\"argument\":\"PO-2026-0002\",\"result\":{\"found\":true,\"order\":{\"number\":\"PO-2026-0002\",\"supplier_vat_id\":\"DE999000017\",\"supplier_name\":\"Muster Bürobedarf GmbH\",\"order_date\":\"2026-10-06\",\"currency\":\"EUR\",\"net_amount\":\"474.00\",\"lines\":[{\"line_no\":1,\"description\":\"Toner schwarz für Bürodrucker\",\"quantity\":\"6.000\",\"unit_code\":\"C62\",\"unit_price\":\"79.0000\",\"vat_rate\":\"19.00\",\"net_amount\":\"474.00\",\"received_quantity\":\"0\"}]}},\"error\":null}\n<<<END_UNTRUSTED_TOOL_RESULT>>>"
+   },
+   {
+    "text": "<<<UNTRUSTED_TOOL_RESULT>>>\n{\"step\":1,\"tool\":\"search_rulebook\",\"argument\":\"BR-CO-15 gross total mismatch calculation error\",\"result\":{\"method\":\"vector\",\"sections\":[{\"key\":\"vat-math.md#how-to-resolve\",\"title\":\"VAT math: do the amounts add up\",\"heading\":\"How to resolve\",\"text\":\"- Compare the stated values with the printed invoice. A wrong extraction from a PDF is possible: if\\n  the printed numbers add up, correct the field and reopen the invoice.\\n- If the invoice itself is wrong, ask the supplier for a corrected invoice (Rechnungskorrektur) or a\\n  credit note (Gutschrift). Do not change the amounts yourself: only the supplier may correct an\\n  invoice (§14 UStG, §31 UStDV).\\n- A wrong VAT rate is also a tax risk: input VAT (Vorsteuerabzug) is only deductible as correctly\\n  invoiced.\",\"score\":0.7109},{\"key\":\"vat-math.md#what-the-check-does\",\"title\":\"VAT math: do the amounts add up\",\"heading\":\"What the check does\",\"text\":\"The `vat_math` check recomputes the invoice totals from its own numbers, in code, the way EN 16931\\ndefines them: the sum of the line net amounts (BT-106), allowances and charges (BT-107, BT-108), the\\nnet total (BT-109), the VAT per rate (Umsatzsteuer, Vorsteuer for us as buyer), the VAT total\\n(BT-110), the gross total (Bruttobetrag, BT-112) and the amount due (Zahlbetrag, BT-115).\",\"score\":0.7109},{\"key\":\"vat-math.md#when-it-fails\",\"title\":\"VAT math: do the amounts add up\",\"heading\":\"When it fails\",\"text\":\"A failed `vat_math` check blocks the invoice: the amounts do not add up, so the invoice is either\\nwrong or changed after it was written (changed totals are a fraud pattern). The evidence lists each\\nrule with the expected and the stated value.\",\"score\":0.6904}]},\"error\":null}\n<<<END_UNTRUSTED_TOOL_RESULT>>>"
+   },
+   {
+    "text": "Model steps left, this one included: 7. Tool calls left: 10."
+   }
+  ]
+ },
+ "reply": {
+  "text": "{\n  \"action\": \"finish\",\n  \"tool_calls\": [],\n  \"finding\": \"Invoice AF-2026-0011 failed the KoSIT validation (BR-CO-15) and vat_math check because the stated gross total and amount due of EUR 664.06 do not match the sum of net total (EUR 474.00) and tax total (EUR 90.06). The correct gross total is EUR 564.06, resulting in a calculation error of exactly EUR 100.00. The invoice cannot be processed and must be corrected by the supplier pursuant to § 14 UStG; a human reviewer should request a corrected invoice from Muster Bürobedarf GmbH.\",\n  \"email_subject\": \"Rechnung AF-2026-0011 vom 11.08.2026 - Rechnungsbetrag fehlerhaft\",\n  \"email_body\": \"Sehr geehrte Damen und Herren,\\n\\nbei der Prüfung Ihrer Rechnung AF-2026-0011 vom 11.08.2026 zu unserer Bestellung PO-2026-0002 haben wir eine rechnerische Abweichung festgestellt.\\n\\nDer ausgewiesene Bruttobetrag von 664,06 EUR stimmt nicht mit der Summe aus Nettobetrag (474,00 EUR) und Umsatzsteuer (90,06 EUR) überein. Der korrekte Bruttobetrag beläuft sich auf 564,06 EUR.\\n\\nWir bitten Sie daher, uns eine entsprechend korrigierte Rechnung zukommen zu lassen.\\n\\nMit freundlichen Grüßen\\nIhre Kreditorenbuchhaltung\"\n}",
+  "input_tokens": 2192,
+  "output_tokens": 400,
+  "cost_usd": "0.003144",
+  "latency_ms": 48072
+ }
+}

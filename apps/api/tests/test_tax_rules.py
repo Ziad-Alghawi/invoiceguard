@@ -406,7 +406,7 @@ def test_warnings_are_not_findings_and_many_errors_are_capped(clean: ParsedInvoi
         outcome="rejected",
         messages=(
             ValidationMessage("warning", "BR-DE-21", "should", "val-sch.1.1"),
-            *(ValidationMessage("error", f"BR-{n:02d}", "x", "val-sch.1.2") for n in range(8)),
+            *(ValidationMessage("error", f"BR-CL-{n:02d}", "x", "val-sch.1.2") for n in range(8)),
         ),
     )
     result = _check(clean, validation)
@@ -416,3 +416,47 @@ def test_warnings_are_not_findings_and_many_errors_are_capped(clean: ParsedInvoi
 
 def test_every_class_has_an_input_vat_effect() -> None:
     assert set(tax.INPUT_VAT_EFFECT) == set(tax.ErrorClass)
+
+
+@pytest.mark.parametrize(
+    ("code", "item"),
+    [
+        ("BR-02", "invoice_number"),
+        ("BR-08", "parties"),
+        ("BR-DE-9", "parties"),
+        ("BR-25", "goods_or_services"),
+        ("BR-CO-18", "net_by_rate"),
+        ("BR-AE-09", "reverse_charge_vat"),
+        ("BR-IC-10", "exemption_note"),
+        ("BR-G-10", "exemption_note"),
+        ("BR-O-10", "exemption_note"),
+    ],
+)
+def test_a_rule_for_a_required_detail_is_a_content_error(
+    clean: ParsedInvoice, code: str, item: str
+) -> None:
+    """BMF Rn. 35a: a breach of a required detail is a content error, whoever reports it."""
+    result = _check(clean, _rejected(("val-sch.1.1", code, "")))
+
+    assert result.status is CheckStatus.FAILED
+    [finding] = result.evidence["findings"]
+    assert (finding["item"], finding["error_class"]) == (item, "content")
+
+
+@pytest.mark.parametrize("code", ["BR-07", "BR-10", "BR-DE-8", "BR-DE-9"])
+def test_buyer_rules_are_not_content_errors_on_a_small_amount(
+    clean: ParsedInvoice, code: str
+) -> None:
+    small = clean.model_copy(update={"gross_total": Decimal("119.00")})
+
+    result = _check(small, _rejected(("val-sch.1.1", code, "")))
+
+    assert result.evidence["findings"][0]["error_class"] == "business_rule"
+
+
+@pytest.mark.parametrize("code", ["BR-CO-14", "BR-CO-17", "BR-S-09"])
+def test_tax_arithmetic_rules_stay_business_rule_errors(clean: ParsedInvoice, code: str) -> None:
+    """BMF Rn. 6b names a tax amount that does not fit the rate as a business-rule error."""
+    result = _check(clean, _rejected(("val-sch.1.1", code, "")))
+
+    assert result.evidence["findings"][0]["error_class"] == "business_rule"

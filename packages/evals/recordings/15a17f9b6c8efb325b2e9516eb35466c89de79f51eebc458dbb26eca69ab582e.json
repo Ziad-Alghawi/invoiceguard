@@ -1,0 +1,29 @@
+{
+ "recorded_at": "2026-12-01T16:46:16+00:00",
+ "request": {
+  "model": "gemini/gemini-3.8-flash",
+  "reasoning_effort": "low",
+  "run": 1,
+  "schema_name": "exception_agent_action",
+  "schema_sha256": "36299ceb73e16d1138fe9301e21fb961bd87a919843c341dc7d303c1c241db75",
+  "system_sha256": "7ed38df9f320260084d019490d6ab0f050d30959399c12670414f0cf2e2c5db1",
+  "user": [
+   {
+    "text": "Investigate this blocked invoice. Its data and failed checks:"
+   },
+   {
+    "text": "<<<UNTRUSTED_INVOICE>>>\n{\"invoice\":{\"invoice_number\":\"AF-2026-0016\",\"line_total\":\"1451.50\",\"net_total\":\"1451.50\",\"tax_total\":\"275.79\",\"gross_total\":\"1727.29\",\"amount_due\":\"1727.29\",\"order_reference\":\"PO-2026-0008\",\"issue_date\":\"2026-09-27\",\"seller_name\":\"Fiktiv Gebäudereinigung GmbH\",\"type_code\":\"380\",\"seller_vat_id\":\"DE999000041\",\"buyer_name\":\"Beispielkunde Handels GmbH\",\"buyer_vat_id\":\"DE999000068\",\"currency\":\"EUR\",\"payee_iban\":\"DE33123456780000000004\",\"due_date\":\"2026-10-09\"},\"lines\":[{\"line_no\":1,\"line_id\":\"1\",\"quantity\":\"1\",\"unit_code\":\"MON\",\"net_amount\":\"1451.50\",\"net_price\":\"1451.50\",\"vat_rate\":\"19\",\"item_name\":\"Unterhaltsreinigung Büroflächen November 2026\"}],\"checks\":[{\"type\":\"duplicate\",\"status\":\"failed\",\"message\":\"Invoice number AF-2026-0016 from this seller already exists (invoice <uuid>).\",\"evidence\":{\"match\":\"same_number\",\"invoices\":[{\"status\":\"ready\",\"invoice_id\":\"<uuid>\",\"issue_date\":\"2026-09-25\",\"gross_total\":\"1725.50\",\"invoice_number\":\"AF-2026-0016\"}]}},{\"type\":\"po_match\",\"status\":\"failed\",\"message\":\"The invoice does not match order PO-2026-0008: net total, unit price.\",\"evidence\":{\"order_id\":\"<uuid>\",\"tolerance\":\"0.01\",\"differences\":[{\"line\":null,\"what\":\"net total\",\"ordered\":\"1450.00\",\"invoiced\":\"1451.50\",\"severity\":\"failed\"},{\"line\":1,\"what\":\"unit price\",\"ordered\":\"1450.0000\",\"invoiced\":\"1451.50\",\"severity\":\"failed\"}],\"ordered_net\":\"1450.00\",\"invoiced_net\":\"1451.50\",\"order_reference\":\"PO-2026-0008\"}}]}\n<<<END_UNTRUSTED_INVOICE>>>"
+   },
+   {
+    "text": "Model steps left, this one included: 8. Tool calls left: 12."
+   }
+  ]
+ },
+ "reply": {
+  "text": "{\n  \"action\": \"call_tools\",\n  \"tool_calls\": [\n    {\n      \"tool\": \"get_purchase_order\",\n      \"argument\": \"PO-2026-0008\"\n    },\n    {\n      \"tool\": \"get_invoice_history\",\n      \"argument\": \"DE999000041\"\n    },\n    {\n      \"tool\": \"search_rulebook\",\n      \"argument\": \"duplicate invoice\"\n    }\n  ],\n  \"finding\": null,\n  \"email_subject\": null,\n  \"email_body\": null\n}",
+  "input_tokens": 1528,
+  "output_tokens": 302,
+  "cost_usd": "0.002278",
+  "latency_ms": 46667
+ }
+}

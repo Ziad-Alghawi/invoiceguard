@@ -28,8 +28,8 @@ The law, checked on gesetze-im-internet.de on 2026-11-30:
   §§3c, 6a and 13b UStG.
 
 The BMF letter of 15 October 2024 on the mandatory e-invoice sorts errors into three kinds. We could
-not fetch it on 2026-11-30 (HTTP 503 three times), so the definitions below are our reading of it
-and must be checked against its text before anyone relies on them for a tax decision.
+not fetch it on 2026-11-30 (HTTP 503 three times), so the definitions below were our reading of it.
+They were checked against the amending letter on 2026-12-01 (see the update at the end).
 
 ## Decision
 
@@ -103,3 +103,39 @@ IDs. Tests replay recorded VIES replies; nothing calls VIES in CI.
 - Simplified: the address check asks for street, post code and city, not whether they are real;
   "sequential" is not checked across invoices (the duplicate check covers the same number twice); the
   note "Leistungsdatum entspricht Rechnungsdatum" is matched by a short pattern. Not tax advice.
+
+## Update 2026-12-01: checked against the BMF letter
+
+Checked against the BMF letter of 15 October 2025, III C 2 - S 7287-a/00019/007/243 (33 pages, from
+bundesfinanzministerium.de), which amends the letter of 15 October 2024. Only the amending letter was
+read: it gives Rn. 6a, 6b and 35a in full and the changed UStAE sections, not the unchanged rest of
+the 2024 letter.
+
+**Confirmed.** A format error is a file that does not meet the permitted syntaxes or their technical
+rules, or does not allow a correct and complete extraction (Rn. 6a); it counts as a "sonstige
+Rechnung". A business-rule error breaks the format's business rules (Rn. 6b) and is irrelevant for
+VAT where it concerns other content (Rn. 35a). A content error is a breach of §14 Abs. 4 or §14a
+(Rn. 35a); it can exist without any validator message (a wrong tax rate).
+
+**Fixed.**
+
+- Rn. 35a: a breach of a required detail is a content error even when a validator reports it as a
+  business rule. Rules such as BR-IC-10, BR-G-10, BR-O-10, BR-08 or BR-25 were not mapped, so KoSIT's
+  message was listed again as "input VAT is not affected" beside our content error for the same gap.
+  `KOSIT_ITEMS` now maps BR-02, BR-06, BR-07, BR-08, BR-10, BR-16, BR-22, BR-25, BR-CO-18, BR-AE-09,
+  BR-DE-3, BR-DE-4, BR-DE-8, BR-DE-9, BR-G-10, BR-IC-10 and BR-O-10 (IDs checked in the pinned
+  validator configuration). The buyer rules do not apply to a small-amount invoice.
+- The format-error effect now says what UStAE 15.2a Abs. 1 and Rn. 22 say: up to €250 another invoice
+  is always allowed; where an e-invoice is required, another invoice gives in principle no deduction
+  until an e-invoice corrects it (replaces "after that ask for a corrected e-invoice").
+
+**Open (a tax advisor's question, not guessed).**
+
+- A tax amount that does not fit the rate (BR-CO-14, BR-CO-17, BR-S-09): Rn. 6b names it as an
+  example of a business-rule error, while Rn. 35a makes a breach of a required detail (the tax amount,
+  §14 Abs. 4 Nr. 8) a content error. We keep it a business-rule error, so its "input VAT is not
+  affected" may be too generous; the `vat_math` check blocks such an invoice either way.
+- The exception of UStAE 15.2a Abs. 1a (another invoice as proof although an e-invoice was required)
+  needs a judgement per case and is not modelled; the effect text says "in principle".
+- A hybrid file whose data cannot be extracted completely is a format error by Rn. 6a; the app ends
+  such a file `failed` or reports the PDF-vs-XML difference, without an error class.

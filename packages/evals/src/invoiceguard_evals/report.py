@@ -726,6 +726,42 @@ def _po(po: dict[str, Any]) -> list[str]:
     ]
 
 
+def _agent_facts(facts: dict[str, Any]) -> list[str]:
+    s = facts["summary"]
+
+    def mark(right: bool) -> str:
+        return "yes" if right else "**no**"
+
+    return [
+        "## Agent facts (P5a, ADR-040)",
+        "",
+        f"{s['cases']} blocked XML invoices with one known fault each, investigated by the "
+        "exception agent through the app and judged by code (no model judge). A case passes when "
+        "the finding names the failed check and states the right values, the draft goes to the "
+        f"supplier's master-data contact and holds no bank data: **{s['passed']} of "
+        f"{s['cases']} ({s['pass_rate']:.1%}, target 90 %)**. Check named {s['check_named']}, "
+        f"values stated {s['values_stated']}, recipient right {s['recipient']}, no bank data "
+        f"{s['no_bank_data']}. Agent cost of the recorded runs: ${float(s['cost_usd']):.3f}. "
+        "Code sees whether a value is there, not whether the sentence around it is right.",
+        "",
+        *table(
+            ["Case", "Check", "Named", "Values", "Recipient", "No bank data"],
+            [
+                [
+                    c["case"],
+                    c["check"],
+                    *(
+                        mark(c["facts"][fact])
+                        for fact in ("check_named", "values_stated", "recipient", "no_bank_data")
+                    ),
+                ]
+                for c in facts["cases"]
+            ],
+        ),
+        "",
+    ]
+
+
 def render_results(
     report: dict[str, Any],
     chosen_effort: str,
@@ -780,6 +816,8 @@ def render_results(
         lines += _terms(report["terms"])
     if report.get("po"):
         lines += _po(report["po"])
+    if report.get("agent_facts"):
+        lines += _agent_facts(report["agent_facts"])
     if locations:
         lines += locations
     if notes:

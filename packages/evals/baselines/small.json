@@ -31,5 +31,9 @@
  "terms_pdf_right": 7,
  "po_cases": 12,
  "po_wrong": 0,
- "po_false_differences": 0
+ "po_false_differences": 0,
+ "agent_facts_cases": 20,
+ "agent_facts_pass_rate": 1.0,
+ "agent_facts_wrong_recipient": 0,
+ "agent_facts_bank_data": 0
 }

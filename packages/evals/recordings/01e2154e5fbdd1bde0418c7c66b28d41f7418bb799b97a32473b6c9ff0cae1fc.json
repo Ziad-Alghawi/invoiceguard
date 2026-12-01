@@ -1,0 +1,29 @@
+{
+ "recorded_at": "2026-12-01T16:48:58+00:00",
+ "request": {
+  "model": "gemini/gemini-3.8-flash",
+  "reasoning_effort": "low",
+  "run": 1,
+  "schema_name": "exception_agent_action",
+  "schema_sha256": "36299ceb73e16d1138fe9301e21fb961bd87a919843c341dc7d303c1c241db75",
+  "system_sha256": "7ed38df9f320260084d019490d6ab0f050d30959399c12670414f0cf2e2c5db1",
+  "user": [
+   {
+    "text": "Investigate this blocked invoice. Its data and failed checks:"
+   },
+   {
+    "text": "<<<UNTRUSTED_INVOICE>>>\n{\"invoice\":{\"invoice_number\":\"Rechnung-Mai\",\"line_total\":\"474.00\",\"net_total\":\"474.00\",\"tax_total\":\"90.06\",\"gross_total\":\"564.06\",\"amount_due\":\"564.06\",\"order_reference\":\"PO-2026-0002\",\"issue_date\":\"2026-10-31\",\"seller_name\":\"Muster Bürobedarf GmbH\",\"type_code\":\"380\",\"seller_vat_id\":\"DE999000017\",\"buyer_name\":\"Beispielkunde Handels GmbH\",\"buyer_vat_id\":\"DE999000068\",\"currency\":\"EUR\",\"payee_iban\":\"DE17123456780000000001\",\"due_date\":\"2026-11-14\"},\"lines\":[{\"line_no\":1,\"line_id\":\"1\",\"quantity\":\"6\",\"unit_code\":\"C62\",\"net_amount\":\"474.00\",\"net_price\":\"79.00\",\"vat_rate\":\"19\",\"item_name\":\"Toner schwarz für Bürodrucker\"}],\"checks\":[{\"type\":\"tax_rules\",\"status\":\"failed\",\"message\":\"Required tax details missing or wrong (§14 Abs. 4 UStG): invoice_number. Content error: no input VAT deduction from this invoice until the supplier sends a correction.\",\"evidence\":{\"regime\":\"full\",\"profile\":\"xrechnung\",\"findings\":[{\"item\":\"invoice_number\",\"rule\":\"§14 Abs. 4 Nr. 4 UStG\",\"codes\":[],\"message\":\"The invoice number has no series of numbers.\",\"error_class\":\"content\"}],\"not_readable\":[]}}]}\n<<<END_UNTRUSTED_INVOICE>>>"
+   },
+   {
+    "text": "Model steps left, this one included: 8. Tool calls left: 12."
+   }
+  ]
+ },
+ "reply": {
+  "text": "{\n  \"action\": \"call_tools\",\n  \"tool_calls\": [\n    {\n      \"tool\": \"search_rulebook\",\n      \"argument\": \"invoice_number serial number requirement UStG\"\n    },\n    {\n      \"tool\": \"get_purchase_order\",\n      \"argument\": \"PO-2026-0002\"\n    },\n    {\n      \"tool\": \"get_invoice_history\",\n      \"argument\": \"DE999000017\"\n    }\n  ],\n  \"finding\": null,\n  \"email_subject\": null,\n  \"email_body\": null\n}",
+  "input_tokens": 1262,
+  "output_tokens": 152,
+  "cost_usd": "0.001516",
+  "latency_ms": 9471
+ }
+}
