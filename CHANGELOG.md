@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `make video`: pitch and tour demo videos from the live demo (Playwright, edge-tts, ffmpeg) with camera zoom,
+  highlights and word-by-word subtitles; `make video-clip` previews one scene. Videos are not committed.
+
 ## [2.0.0] - 2026-12-01
 
 The v2 release: from a checked invoice review to an incoming-invoice desk (ADR-028). Phases P0 to P5; the detail

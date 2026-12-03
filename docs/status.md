@@ -237,6 +237,12 @@
 - None for R1. Demo hosting and domain settled in ADR-014.
 
 ## Next
+- Demo videos v2 (pitch and tour): done on `docs/v2-demo-video`, one PR. Model spend $0. App code unchanged.
+  - `make video` records the live demo (Playwright, 2x lossless frames), adds an edge-tts voice, camera zoom, circles,
+    icons and karaoke subtitles, and joins them with ffmpeg; `SCENES=` redoes single scenes, `make video-clip` previews one.
+  - Pitch about 51 s (-15.9 LUFS), tour about 2 min 9 s (-16.0 LUFS), 1920 x 1080, 30 fps. The files stay out of git.
+  - The recorder adds demo data (sample mails, uploads, a Skonto invoice, one rule that it removes); the nightly reset clears it.
+  - Open: the sender-check result cannot be filmed on the live demo (see `docs/demo-script.md`, known gaps).
 - P5c — Release v2.0.0 and Gate 5 (v2.0, ADR-041): done on `chore/v2-release`, one PR. Model spend $0.
   - P5 is done. Versions are 2.0.0 (api, evals, three MCP servers, web, Helm charts); CHANGELOG has a v2.0.0
     section; the release notes are in the PR description. Ziad creates the tag and the release after the merge.
@@ -245,7 +251,7 @@
   - Open after v2.0.0:
     - One DATEV import by a tax advisor (v2.0.1); until then the export is "not tested" in the README.
     - Question for a tax advisor or the BMF: is a wrong tax amount (BR-CO-14, BR-CO-17, BR-S-09) a content error?
-    - Video v2 (`docs/demo-script.md`), recorded by Ziad.
+    - Video v2: done (see the demo video entry above); publishing the two videos is Ziad's.
     - Field accuracy 99.4 % against 99.6 % in the gate's baseline: type code 575 read as 380 on one invoice
       (about $0.90 to re-record, not decided).
 - P5b — Results v2, READMEs, screenshots (v2.0): done on `docs/v2-p5b-results-readme`, one PR. Model spend $0.
