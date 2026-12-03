@@ -1,0 +1,94 @@
+{
+ "voice": "en-US-AndrewNeural",
+ "rate": "+8%",
+ "videos": {
+  "pitch": [
+   {
+    "id": "p1_mail",
+    "text": "An invoice arrives by email. InvoiceGuard reads it and runs its checks."
+   },
+   {
+    "id": "p2_iban",
+    "text": "A mail arrives. It claims a new bank account. The sender domain is a fake, one letter off. The IBAN is not in the master data. So InvoiceGuard blocks the payment."
+   },
+   {
+    "id": "p3_tax",
+    "text": "Another invoice has no delivery date. The checks name the law, and the VAT you would lose."
+   },
+   {
+    "id": "p4_skonto",
+    "text": "This one is clean, with a two percent discount. The payments page shows what it is worth."
+   },
+   {
+    "id": "p5_approve",
+    "text": "A person checks the account and approves. The tool pays nothing, and every step is logged."
+   },
+   {
+    "id": "p6_numbers",
+    "text": "The numbers are measured. Zero of fifty-four attacks worked. All nineteen tax faults found. All twenty-five fraud cases caught."
+   },
+   {
+    "id": "p7_end",
+    "text": "AI reads. Code decides. A person approves."
+   }
+  ],
+  "tour": [
+   {
+    "id": "t01_intro",
+    "text": "This is InvoiceGuard version two: an inbox for incoming invoices. Some are ready, some are blocked."
+   },
+   {
+    "id": "t02_mail",
+    "text": "Invoices arrive by email. The inbox sorts them: invoices go on, newsletters do not."
+   },
+   {
+    "id": "t03_sender",
+    "text": "It checks the sender too: SPF, DKIM, DMARC, and look-alike domains. This one swaps a letter. The real domain is stored with the supplier."
+   },
+   {
+    "id": "t04_pdf",
+    "text": "A ZUGFeRD invoice shows the PDF beside the fields. Click a field, and the value lights up on the page."
+   },
+   {
+    "id": "t05_xrechnung",
+    "text": "An XRechnung is plain XML, rendered as a readable invoice. Click a field, and its element is marked."
+   },
+   {
+    "id": "t06_tax",
+    "text": "Tax rules run in code. A missing delivery date is a content error, with the law, and the effect on input VAT."
+   },
+   {
+    "id": "t07_po",
+    "text": "Every line is matched to the purchase order. Here the price is three eighty against three twenty, so it is blocked."
+   },
+   {
+    "id": "t08_rules",
+    "text": "Keep correcting the same account, and InvoiceGuard suggests a supplier rule. A person accepts it. The next invoice uses it. The rule shows as applied."
+   },
+   {
+    "id": "t09_approval",
+    "text": "Approval rules decide who signs, by cost centre and amount. Deputies can step in. Without the right role, there is no approve button."
+   },
+   {
+    "id": "t10_pay",
+    "text": "Approved invoices land on the payments page. One click makes a payment proposal as a CSV. InvoiceGuard only prepares the list."
+   },
+   {
+    "id": "t11_jobs",
+    "text": "Everything runs as background jobs, with retries. A failing job shows up here."
+   },
+   {
+    "id": "t12_security",
+    "text": "Attacks are logged too. This invoice tried to talk to the AI, so it was blocked, and never reached a model."
+   },
+   {
+    "id": "t13_dark",
+    "text": "English is one click away, the keyboard works too, and yes, there is dark mode."
+   },
+   {
+    "id": "t14_end",
+    "text": "AI reads. Code decides. A person approves. Demo and code are linked here."
+   }
+  ]
+ }
+}
