@@ -51,3 +51,6 @@ apps/api/data/
 packages/evals/.cache/
 # Reports of local runs; the reports behind docs/results.md are committed under their own names.
 packages/evals/reports/latest-*.json
+
+# Demo videos, audio and build files (never in git)
+videos/
