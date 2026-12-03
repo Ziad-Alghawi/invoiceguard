@@ -30,7 +30,7 @@ ENV NODE_ENV=production \
     PORT=3000
 WORKDIR /app
 # CVE-2026-124709: the base image still ships OpenSSL 3.5.9-r0. Drop this once it ships r2.
-RUN apk upgrade --no-cache libcrypto3 libssl3
+RUN apk upgrade --no-cache libcrypto3 libssl3 busybox busybox-binsh ssl_client
 # The server needs only `node`: drop the package managers the base image ships (npm, corepack), so
 # their bundled packages are not in the image or its scan.
 RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
