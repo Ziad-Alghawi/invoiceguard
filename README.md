@@ -6,6 +6,16 @@
 
 English · [Deutsch](README.de.md)
 
+## Demo video
+
+**Pitch (50 s)**
+
+[![InvoiceGuard pitch video](https://img.youtube.com/vi/79y-CDCUNfQ/maxresdefault.jpg)](https://youtu.be/79y-CDCUNfQ)
+
+**Tour (2 min)**
+
+[![InvoiceGuard tour video](https://img.youtube.com/vi/Gq2ahgEpZdA/maxresdefault.jpg)](https://youtu.be/Gq2ahgEpZdA)
+
 ## The problem
 
 A German accounts-payable team receives supplier invoices by mail, as XRechnung, ZUGFeRD or plain PDF. Since 2025
