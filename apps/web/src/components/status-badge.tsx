@@ -3,9 +3,9 @@ import { useTranslations } from "next-intl";
 import type { CheckStatus, InvoiceStatus } from "@/lib/invoices";
 import { cn } from "@/lib/utils";
 
-const GOOD = "border-emerald-600/30 bg-emerald-600/10 text-emerald-700";
+const GOOD = "border-ok/30 bg-ok-soft text-ok";
 const BAD = "border-destructive/30 bg-destructive/10 text-destructive";
-const WARN = "border-amber-500/40 bg-amber-500/10 text-amber-800";
+const WARN = "border-ask/40 bg-ask-soft text-ask";
 const NEUTRAL = "border-border bg-muted text-muted-foreground";
 
 const INVOICE_STYLES: Record<InvoiceStatus, string> = {

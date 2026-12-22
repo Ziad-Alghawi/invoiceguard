@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 
 const SEVERITY: Record<Severity, string> = {
   high: "border-destructive/30 bg-destructive/10 text-destructive",
-  medium: "border-amber-500/40 bg-amber-500/10 text-amber-800",
+  medium: "border-ask/40 bg-ask-soft text-ask",
   low: "border-border bg-muted text-muted-foreground",
 };
 

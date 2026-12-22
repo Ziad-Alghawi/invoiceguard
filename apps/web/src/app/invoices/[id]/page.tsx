@@ -230,7 +230,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
           )}
           <Section title={t("fields")}>
             {lowConfidence.length > 0 && (
-              <p className="text-sm text-amber-800">
+              <p className="text-sm text-ask">
                 {t("lowConfidence", { count: lowConfidence.length })}
               </p>
             )}

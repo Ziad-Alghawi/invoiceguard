@@ -5,7 +5,7 @@ import { type ErrorClass, isTaxItem, type TaxEvidence } from "@/lib/tax";
 
 const CLASS_STYLES: Record<ErrorClass, string> = {
   content: "border-destructive/30 bg-destructive/10 text-destructive",
-  format: "border-amber-500/40 bg-amber-500/10 text-amber-800",
+  format: "border-ask/40 bg-ask-soft text-ask",
   business_rule: "border-border bg-muted text-muted-foreground",
 };
 

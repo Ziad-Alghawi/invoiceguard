@@ -38,7 +38,7 @@ function FieldRows({
         data-selected={selected === key || undefined}
         className={cn(
           "border-t align-top",
-          field.low_confidence && "bg-amber-500/10",
+          field.low_confidence && "bg-ask-soft",
           selected === key && "bg-yellow-300/30",
         )}
       >
@@ -70,7 +70,7 @@ function FieldRows({
               <span
                 className={cn(
                   "inline-flex items-center gap-1",
-                  field.low_confidence && "font-medium text-amber-800",
+                  field.low_confidence && "font-medium text-ask",
                 )}
               >
                 {field.low_confidence && (

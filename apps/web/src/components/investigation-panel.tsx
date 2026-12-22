@@ -152,7 +152,7 @@ function RunSummary({ run }: { run: AgentRun }) {
       </p>
       {run.status === "running" && <p>{t("running")}</p>}
       {run.error && (
-        <p role="status" className="text-amber-800">
+        <p role="status" className="text-ask">
           {run.error}
         </p>
       )}

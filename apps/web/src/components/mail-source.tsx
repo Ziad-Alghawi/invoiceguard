@@ -8,12 +8,12 @@ const VERDICTS = ["spf", "dkim", "dmarc"] as const;
 
 function verdictClass(result: string | null): string {
   if (result === "pass") {
-    return "border-emerald-600 text-emerald-800 dark:text-emerald-300";
+    return "border-ok text-ok";
   }
   if (result === null || result === "none" || result === "neutral") {
     return "text-muted-foreground";
   }
-  return "border-amber-600 text-amber-800 dark:text-amber-300";
+  return "border-ask text-ask";
 }
 
 /**

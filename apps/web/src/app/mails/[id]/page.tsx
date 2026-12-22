@@ -52,7 +52,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
           {mail.type_source && ` (${t(`by.${mail.type_source}`)})`}
         </p>
         {mail.status !== "received" && (
-          <p className="text-sm text-amber-800">{t(`status.${mail.status}`)}</p>
+          <p className="text-sm text-ask">{t(`status.${mail.status}`)}</p>
         )}
       </div>
       {mail.injection_findings.length > 0 && (

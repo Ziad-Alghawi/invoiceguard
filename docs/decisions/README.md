@@ -47,3 +47,4 @@ New ADRs start from the [template](ADR-000-template.md).
 | [ADR-040](ADR-040-agent-facts-eval.md) | Agent facts eval, judged by code | Accepted |
 | [ADR-041](ADR-041-datev-advisor-test-after-release.md) | The DATEV import by a tax advisor comes after v2.0.0 | Accepted |
 | [ADR-042](ADR-042-landing-page-and-one-click-demo-login.md) | Landing page and one-click demo login | Accepted |
+| [ADR-043](ADR-043-visual-identity-petrol-german-first.md) | Visual identity v3: Petrol, German first, notes on the invoice | Accepted |

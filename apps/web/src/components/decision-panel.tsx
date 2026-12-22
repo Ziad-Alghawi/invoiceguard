@@ -45,7 +45,7 @@ const UNROUTED = { can_approve: true, final: true };
 const BUTTON =
   "inline-flex h-9 items-center justify-center rounded-md px-4 text-sm font-medium disabled:opacity-50";
 const PRIMARY = `${BUTTON} bg-primary text-primary-foreground`;
-const DANGER = `${BUTTON} bg-destructive text-white`;
+const DANGER = `${BUTTON} bg-destructive text-white dark:text-background`;
 const OUTLINE = `${BUTTON} border bg-background`;
 const TEXTAREA = "w-full rounded-md border bg-background p-2 text-sm";
 const SELECT = "h-9 w-full rounded-md border bg-background px-2 text-sm";

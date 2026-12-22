@@ -52,7 +52,7 @@ export function InvoiceDocument({
     <div className="flex flex-col gap-2">
       {hasXml && <ViewSwitch view={view} setView={setView} />}
       {field !== null && !location?.located && (
-        <p role="status" className="text-sm text-amber-800">
+        <p role="status" className="text-sm text-ask">
           {t("notLocated", { field: label })}
         </p>
       )}
