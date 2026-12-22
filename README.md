@@ -45,8 +45,8 @@ mail to the supplier). Invoice, mail and tool text is treated as untrusted data 
 
 ## Demo
 
-**https://invoiceguard.ziadalghawi.com** shows the shared demo logins (reviewer and approver) and nine made-up
-invoices, reset every night. Do not upload real invoices. What each sample shows:
+**https://invoiceguard.ziadalghawi.com** opens in one click, no password: choose reviewer or approver. It
+holds nine made-up invoices, reset every night. Do not upload real invoices. What each sample shows:
 [docs/reference.md](docs/reference.md#demo-samples).
 
 | Invoice list | Invoice with findings (changed IBAN) |

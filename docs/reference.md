@@ -5,8 +5,8 @@ and the known limits. Numbers live in [results.md](results.md), the current stat
 
 ## Demo samples
 
-**https://invoiceguard.ziadalghawi.com**: the login page shows the shared demo accounts, a reviewer
-(Prüfer) and an approver (Freigeber). Nine made-up sample invoices are loaded and reset every night:
+**https://invoiceguard.ziadalghawi.com**: one click on the landing page logs you in to a shared demo
+account, a reviewer (Prüfer) or an approver (Freigeber); no password (ADR-042). Nine made-up sample invoices are loaded and reset every night:
 
 | Sample | What happens |
 | --- | --- |
@@ -326,8 +326,8 @@ one phase at a time:
 
 ## Limitations
 
-- **Demo, not a product:** made-up sample data only, reset every night; no backups, no SLA. The demo login is
-  shared and shown on the login page, so anyone can lock it for 15 minutes with wrong passwords.
+- **Demo, not a product:** made-up sample data only, reset every night; no backups, no SLA. The demo
+  accounts are shared, so visitors see each other's changes until the reset.
 - **Not a certified DATEV interface,** and no connection to an ERP or bank: InvoiceGuard prepares a decision and
   a booking file, it never pays or posts. Not yet imported into a real DATEV installation. Rows per account and
   VAT rate need lines that add up to the totals; an invoice with a document allowance stays one row. One
