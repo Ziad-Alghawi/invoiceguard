@@ -69,6 +69,12 @@ RUN javac --release 21 -Xlint:all -Werror -cp /build/validator.jar -d /build/cla
 # --- runtime: JRE only, non-root ---------------------------------------------------------------
 FROM eclipse-temurin:21-jre-noble@sha256:977602aad3cf25b74bbb4c8e7532060eef80e1f1288932da35f5fbecd6159b65
 
+# CVE-2026-136270 (glibc) and CVE-2026-150246 (shadow): the base image still ships the old packages.
+# Drop this once it ships glibc 2.39-0ubuntu8.13 and shadow 4.13+dfsg1-4ubuntu3.4.
+RUN apt-get update \
+    && apt-get install --yes --only-upgrade --no-install-recommends libc-bin libc6 locales login passwd \
+    && rm -rf /var/lib/apt/lists/*
+
 # Fixed IDs, so Kubernetes can check runAsNonRoot and the chart sets the same user (R4-3).
 RUN groupadd --system --gid 999 kosit && useradd --system --uid 999 --gid kosit --no-create-home --shell /usr/sbin/nologin kosit
 COPY --from=download --chown=root:root /opt/kosit /opt/kosit
