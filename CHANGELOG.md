@@ -22,6 +22,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - In demo mode the seeded demo accounts are not locked after failed logins; every failure is still in the audit log.
   All other accounts keep the lockout.
 
+### Security
+- pypdf 7.0.1 → 7.4.2: a crafted PDF with large CMap entries could use a lot of memory (CVE-2026-150312,
+  GHSA-vxwm-8m4v-3m2w).
+- filelock 4.2.2 → 4.7.0 (transitive): 30 advisories, CVE-2026-144333 to CVE-2026-144405, all fixed by 4.3.0.
+
 ## [2.0.0] - 2026-12-01
 
 The v2 release: from a checked invoice review to an incoming-invoice desk (ADR-028). Phases P0 to P5; the detail
