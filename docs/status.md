@@ -1,6 +1,6 @@
 # Status
 
-**Current milestone:** A1 — landing page and one-click demo login (PLAN v3.0 "Cockpit"): done, waiting for review
+**Current milestone:** V1 — new look (Petrol, German first) and landing page (ADR-043): done, waiting for review
 **Last updated:** 2026-12-22
 
 ## Done
@@ -237,8 +237,15 @@
 - None for R1. Demo hosting and domain settled in ADR-014.
 
 ## Next
-- A1 — Landing page and one-click demo login (v3.0, ADR-042): done on `feat/landing-page-demo-login`, one PR. Model
-  spend $0. Next: A2, the dashboard after login.
+- V1 — New look and landing page (ADR-043): done on `feat/v3-look-landing`, one PR. Model spend $0. Next: further
+  design steps are planned after V1 is merged.
+  - Petrol tokens for the whole app, light and dark; text and buttons reach WCAG AA in both themes. The red is a little
+    darker than before: it was below 4.5:1 on the new background. The logged-in pages keep their layout.
+  - `/` is rebuilt from `apps/web/src/components/landing/`. `InvoiceNotesCard` shows an invoice with numbered notes and
+    takes plain props, so the app can use it later. Its three samples (`apps/web/src/lib/landing-samples.ts`) copy the
+    demo seed: change both together.
+- A1 — Landing page and one-click demo login (v3.0, ADR-042): merged (PR #62). Model
+  spend $0. V1 replaced its page content.
   - `/` is a landing page in German and English with three numbers from `docs/results.md`; nothing on it loads from
     another site. Open Graph and Twitter tags with `apps/web/public/og.png`; absolute URLs come from `WEB_URL`, which
     the Helm chart sets from `ingress.host`.

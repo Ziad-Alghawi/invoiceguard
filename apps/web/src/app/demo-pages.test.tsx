@@ -82,11 +82,11 @@ describe.each(PAGES)("%s", (_name, page) => {
 describe("landing page", () => {
   it("loads nothing from another site", async () => {
     const content = await html(<Home />, "de");
-    const sources = [...content.matchAll(/\ssrc(?:set)?="([^"]*)"/gi)];
-    expect(sources.length).toBeGreaterThan(0);
-    for (const [, source] of sources) {
-      expect(source).toMatch(/^\/(?!\/)/);
-    }
+    const sources = [
+      ...content.matchAll(/\ssrc(?:set)?="([^"]*)"/gi),
+      ...content.matchAll(/url\(([^)]*)\)/gi),
+    ].map(([, source]) => source);
+    expect(sources.filter((source) => !/^\/(?!\/)/.test(source))).toEqual([]);
     expect(content).not.toContain("<iframe");
   });
 });

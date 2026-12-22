@@ -11,7 +11,7 @@ export function CreditNoteBadge({
   const t = useTranslations("CreditNote");
   if (!isCreditNote(typeCode)) return null;
   return (
-    <span className="inline-flex w-fit items-center rounded-md border border-sky-500/40 bg-sky-500/10 px-2 py-0.5 text-xs font-medium whitespace-nowrap">
+    <span className="inline-flex w-fit items-center rounded-md border border-info/40 bg-info-soft px-2 py-0.5 text-xs font-medium whitespace-nowrap">
       {t("label")}
     </span>
   );
