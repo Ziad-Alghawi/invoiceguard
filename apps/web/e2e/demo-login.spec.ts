@@ -5,8 +5,8 @@ import { expect, test } from "@playwright/test";
  * set to the two seeded users.
  */
 for (const { button, role } of [
-  { button: "Als Prüfer testen", role: "Prüfer" },
-  { button: "Als Freigeber testen", role: "Freigeber" },
+  { button: "Demo öffnen", role: "Prüfer" },
+  { button: "Als Freigeber", role: "Freigeber" },
 ]) {
   test(`"${button}" opens the queue as ${role}`, async ({ page }) => {
     const errors: string[] = [];
@@ -18,7 +18,12 @@ for (const { button, role } of [
     });
 
     await page.goto("/");
-    await page.getByRole("button", { name: button }).click();
+    // The hero's buttons; the header and the call to action repeat the first one.
+    await page
+      .getByRole("main")
+      .getByRole("button", { name: button, exact: true })
+      .first()
+      .click();
 
     await expect(page).toHaveURL(/\/invoices$/);
     await expect(

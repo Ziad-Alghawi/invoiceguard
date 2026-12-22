@@ -8,10 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- Landing page at `/` (German and English): what InvoiceGuard does, three measured numbers, how it works, video and
-  GitHub, with a link preview image (ADR-042).
-- One-click demo login: "Als Prüfer testen" and "Als Freigeber testen" on the landing and login pages. The server
-  reads the credentials; the browser sends only the role.
+- New look (ADR-043): Petrol colours in light and dark, Inter and Inter Tight (self-hosted), and new tokens for notes
+  (`ok`, `ask`, `info`, `mark`) used by the whole app.
+- Landing page at `/`, German first: three demo invoices with short numbered notes that point at the place on the
+  invoice, how it works, connections, principles and test results, with a link preview image (ADR-042, ADR-043).
+- One-click demo login: "Demo öffnen" (reviewer) and "Als Freigeber" (approver) on the landing and login pages. The
+  server reads the credentials; the browser sends only the role.
 - `make video`: pitch and tour demo videos from the live demo (Playwright, edge-tts, ffmpeg) with camera zoom,
   highlights and word-by-word subtitles; `make video-clip` previews one scene. Videos are not committed.
 

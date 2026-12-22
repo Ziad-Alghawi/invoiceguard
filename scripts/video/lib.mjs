@@ -25,7 +25,7 @@ const smooth = (u) => u * u * (3 - 2 * u);
 
 /** The one-click demo login on the landing and login pages (ADR-042); no password is involved. */
 export const demoButton = (page, role) =>
-  page.getByRole("button", { name: { reviewer: "Als Prüfer testen", approver: "Als Freigeber testen" }[role] });
+  page.getByRole("button", { name: { reviewer: "Demo öffnen", approver: "Als Freigeber" }[role], exact: true });
 
 export async function login(page, role) {
   await page.goto(`${BASE}/login`);

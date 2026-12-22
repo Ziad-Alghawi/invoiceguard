@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist_Mono, Inter, Inter_Tight } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
@@ -9,9 +9,15 @@ import { DEFAULT_LOCALE, HTML_LANG_SCRIPT } from "@/i18n/config";
 import { THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
-const geistSans = Geist({
+const inter = Inter({
   variable: "--font-sans",
   subsets: ["latin"],
+});
+
+const interTight = Inter_Tight({
+  variable: "--font-heading",
+  subsets: ["latin"],
+  weight: ["500", "600"],
 });
 
 const geistMono = Geist_Mono({
@@ -22,7 +28,9 @@ const geistMono = Geist_Mono({
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Metadata");
   const home = await getTranslations("Home");
-  const title = `InvoiceGuard: ${home("headline")}`;
+  // The headline without its marker tag.
+  const headline = home.markup("headline", { mark: (chunks) => chunks });
+  const title = `InvoiceGuard: ${headline}`;
   const description = home("subline");
   // Read at request time like the demo logins: a link preview needs absolute URLs (ADR-042).
   const webUrl = process.env.WEB_URL || "http://localhost:3000";
@@ -41,7 +49,7 @@ export async function generateMetadata(): Promise<Metadata> {
           url: "/og.png",
           width: 1200,
           height: 630,
-          alt: home("screenshotAlt"),
+          alt: home("previewAlt"),
         },
       ],
     },
@@ -76,7 +84,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang={DEFAULT_LOCALE}
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${inter.variable} ${interTight.variable} ${geistMono.variable} h-full antialiased`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: HTML_LANG_SCRIPT }} />
