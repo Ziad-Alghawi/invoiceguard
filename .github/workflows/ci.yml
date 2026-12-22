@@ -377,8 +377,15 @@ jobs:
         run: |
           cp .env.example .env
           echo "INVOICEGUARD_APP_DB_PASSWORD=$(openssl rand -hex 24)" >> .env
-          echo "INVOICEGUARD_SEED_USER_PASSWORD=$(openssl rand -hex 24)" >> .env
-          echo "INVOICEGUARD_SEED_APPROVER_PASSWORD=$(openssl rand -hex 24)" >> .env
+          reviewer_password=$(openssl rand -hex 24)
+          approver_password=$(openssl rand -hex 24)
+          echo "INVOICEGUARD_SEED_USER_PASSWORD=$reviewer_password" >> .env
+          echo "INVOICEGUARD_SEED_APPROVER_PASSWORD=$approver_password" >> .env
+          # One-click demo login (ADR-042): the two seeded users of .env.example.
+          echo "DEMO_LOGIN_EMAIL=reviewer@example.com" >> .env
+          echo "DEMO_LOGIN_PASSWORD=$reviewer_password" >> .env
+          echo "DEMO_APPROVER_EMAIL=approver@example.com" >> .env
+          echo "DEMO_APPROVER_PASSWORD=$approver_password" >> .env
           echo "INVOICEGUARD_MCP_ERP_DB_PASSWORD=$(openssl rand -hex 24)" >> .env
           echo "INVOICEGUARD_MCP_REGISTRY_DB_PASSWORD=$(openssl rand -hex 24)" >> .env
           echo "INVOICEGUARD_MCP_HISTORY_DB_PASSWORD=$(openssl rand -hex 24)" >> .env
