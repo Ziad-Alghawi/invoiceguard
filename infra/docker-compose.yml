@@ -242,6 +242,13 @@ services:
     environment:
       # Address of the api service on the Compose network (not localhost).
       API_URL: http://api:8000
+      # The public address, for the absolute URLs of the link preview.
+      WEB_URL: ${INVOICEGUARD_WEB_URL:-http://localhost:${WEB_PORT:-3000}}
+      # One-click demo login (ADR-042): the seeded users' logins; empty = no demo buttons.
+      DEMO_LOGIN_EMAIL: ${DEMO_LOGIN_EMAIL:-}
+      DEMO_LOGIN_PASSWORD: ${DEMO_LOGIN_PASSWORD:-}
+      DEMO_APPROVER_EMAIL: ${DEMO_APPROVER_EMAIL:-}
+      DEMO_APPROVER_PASSWORD: ${DEMO_APPROVER_PASSWORD:-}
     ports:
       - "127.0.0.1:${WEB_PORT:-3000}:3000"
     depends_on:
