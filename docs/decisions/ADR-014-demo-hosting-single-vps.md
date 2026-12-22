@@ -1,7 +1,8 @@
 # ADR-014: R1 demo on one VPS with Docker Compose and Caddy
 
 - **Status:** Accepted; hosting superseded by [ADR-021](ADR-021-platform-k3s-argocd.md) and
-  [ADR-024](ADR-024-edge-and-cluster-bootstrap.md): k3s and Argo CD on the same server since R4-4 (2026-11-20)
+  [ADR-024](ADR-024-edge-and-cluster-bootstrap.md): k3s and Argo CD on the same server since R4-4 (2026-11-20);
+  the lockout consequence amended by [ADR-042](ADR-042-landing-page-and-one-click-demo-login.md)
 - **Date:** 2026-11-14 (updated 2026-11-18 with R2-7: upload page, demo upload rules)
 
 ## Context
@@ -67,6 +68,8 @@ stack** we test in CI, plus a production override (`infra/docker-compose.prod.ym
 - One API process stays a requirement (ADR-007); a single VPS fits it.
 - The shared demo password is public on the login page, so anyone can lock the demo account for 15 minutes with
   wrong passwords (ADR-011); the nightly reset unlocks it, and a per-IP rate limit comes with the ingress in R4.
+  *Amended by ADR-042 (2026-12-22): the login page no longer shows the password, and in demo mode the demo accounts
+  are not locked.*
 - Adding a site is a file and a reload, without touching InvoiceGuard; a broken site file stops Caddy's reload
   for all sites, so `caddy validate` runs first (CI validates ours).
 - In R4 the same images move to the cluster; Caddy's job goes to the ingress controller and cert-manager, the

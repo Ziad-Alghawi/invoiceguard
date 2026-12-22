@@ -198,6 +198,63 @@ def test_login_works_again_after_the_lockout(
     assert (user.failed_logins, user.locked_until) == (0, None)
 
 
+@pytest.fixture
+def demo_settings(settings: Settings, approver: User) -> Settings:
+    """Demo mode with the approver as a seeded demo account; the reviewer is a normal one."""
+    return settings.model_copy(
+        update={"demo_mode": True, "seed_approver_email": f" {approver.email.upper()} "}
+    )
+
+
+def test_demo_mode_does_not_lock_a_demo_account(
+    demo_settings: Settings, approver: User, db_session: Session
+) -> None:
+    failures = MAX_FAILURES + 1
+    with TestClient(create_app(demo_settings)) as client:
+        for _ in range(failures):
+            assert login(client, approver.email, "wrong-password").status_code == 401
+        assert login(client, approver.email, REVIEWER_PASSWORD).status_code == 200
+
+    reasons = [event.reason for event in events(db_session, "auth.login_failed")]
+    assert reasons == ["wrong_password"] * failures
+    assert events(db_session, "auth.locked") == []
+
+
+def test_demo_mode_ignores_an_earlier_lock_of_a_demo_account(
+    demo_settings: Settings, approver: User, db_session: Session
+) -> None:
+    db_session.execute(update(User).values(locked_until=datetime.now(UTC) + timedelta(minutes=5)))
+    db_session.commit()
+
+    with TestClient(create_app(demo_settings)) as client:
+        assert login(client, approver.email, REVIEWER_PASSWORD).status_code == 200
+
+    assert reload(db_session, approver).locked_until is None
+
+
+def test_demo_mode_still_locks_a_normal_account(
+    demo_settings: Settings, reviewer: User, db_session: Session
+) -> None:
+    with TestClient(create_app(demo_settings)) as client:
+        for _ in range(MAX_FAILURES):
+            login(client, REVIEWER_EMAIL, "wrong-password")
+        assert login(client, REVIEWER_EMAIL, REVIEWER_PASSWORD).status_code == 429
+
+    assert reload(db_session, reviewer).locked_until is not None
+
+
+def test_outside_demo_mode_a_demo_account_is_locked(
+    demo_settings: Settings, approver: User, db_session: Session
+) -> None:
+    settings = demo_settings.model_copy(update={"demo_mode": False})
+    with TestClient(create_app(settings)) as client:
+        for _ in range(MAX_FAILURES):
+            login(client, approver.email, "wrong-password")
+        assert login(client, approver.email, REVIEWER_PASSWORD).status_code == 429
+
+    assert reload(db_session, approver).locked_until is not None
+
+
 def test_successful_login_resets_the_failure_count(
     anon_client: TestClient, reviewer: User, db_session: Session
 ) -> None:

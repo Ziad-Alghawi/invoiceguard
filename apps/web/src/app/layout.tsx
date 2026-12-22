@@ -21,7 +21,37 @@ const geistMono = Geist_Mono({
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Metadata");
-  return { title: "InvoiceGuard", description: t("description") };
+  const home = await getTranslations("Home");
+  const title = `InvoiceGuard: ${home("headline")}`;
+  const description = home("subline");
+  // Read at request time like the demo logins: a link preview needs absolute URLs (ADR-042).
+  const webUrl = process.env.WEB_URL || "http://localhost:3000";
+  return {
+    metadataBase: new URL(webUrl),
+    title: "InvoiceGuard",
+    description: t("description"),
+    openGraph: {
+      type: "website",
+      siteName: "InvoiceGuard",
+      url: "/",
+      title,
+      description,
+      images: [
+        {
+          url: "/og.png",
+          width: 1200,
+          height: 630,
+          alt: home("screenshotAlt"),
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: ["/og.png"],
+    },
+  };
 }
 
 /** Messages and the locale from the cookie, for server and client components below. */

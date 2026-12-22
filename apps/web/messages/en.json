@@ -34,8 +34,33 @@
     "home": "Open the review queue"
   },
   "Home": {
+    "tagline": "Invoice checks with a human approval gate",
+    "login": "Log in",
+    "headline": "Stop fake invoices before money leaves.",
+    "subline": "InvoiceGuard reads incoming invoices, checks IBAN, tax and purchase order with plain code, and leaves every approval to a person.",
+    "screenshotAlt": "A blocked invoice: the IBAN does not belong to the supplier, so the payment is blocked.",
+    "numbersTitle": "Measured, not claimed",
+    "attacksValue": "0 of 54",
+    "attacksLabel": "attacks on the AI succeeded.",
+    "fraudValue": "25 of 25",
+    "fraudLabel": "fraud cases found, 0 clean invoices blocked.",
+    "costValue": "$0.0057",
+    "costLabel": "AI cost per PDF invoice.",
+    "numbersSource": "All results and test data",
+    "stepsTitle": "How it works",
+    "arriveTitle": "An invoice arrives",
+    "arriveText": "By email or upload, as XRechnung, ZUGFeRD or PDF. Only plain PDFs are read by an AI.",
+    "checkTitle": "Code checks it",
+    "checkText": "IBAN, mandatory details, VAT, duplicates and purchase order. A finding blocks the invoice.",
+    "decideTitle": "A person decides",
+    "decideText": "Approve or reject, with evidence for every check. Blocked invoices need four eyes.",
+    "moreTitle": "See more",
+    "videoTitle": "Watch the video (50 seconds)",
+    "videoText": "One invoice with a new IBAN, from the email to the block. On YouTube, in English.",
+    "videoAlt": "Video preview: Fake IBAN? Blocked.",
+    "codeTitle": "Code on GitHub",
+    "codeText": "Source, architecture, decisions and test results.",
     "checkingApi": "Checking API…",
-    "openQueue": "Open the review queue",
     "apiOk": "API: ok",
     "apiUnreachable": "API: unreachable"
   },
@@ -46,13 +71,12 @@
     "submit": "Log in",
     "submitting": "Logging in…"
   },
-  "DemoCredentials": {
-    "label": "Demo login",
-    "title": "Public demo accounts",
-    "role": "Role",
-    "email": "Email",
-    "password": "Password",
-    "note": "A blocked invoice needs both: the reviewer requests an override, the approver confirms it. Here one visitor can use both accounts, so the demo shows the mechanism, not a real separation of duties. Made-up sample invoices, reset every night. Do not upload real data."
+  "DemoLogin": {
+    "label": "Try the demo",
+    "reviewer": "Try as reviewer",
+    "approver": "Try as approver",
+    "pending": "Logging in…",
+    "note": "One click, no password. Made-up data, reset every night. Please do not upload real invoices."
   },
   "Header": {
     "home": "InvoiceGuard · Review",
@@ -288,7 +312,8 @@
     "notFound": "Not found",
     "supplierFields": "Check the entries: email address, phone number, country code and domains.",
     "bankChangeFields": "Enter who was called and a note.",
-    "routingFields": "Check the fields: the amount, two different people, and a date range that is not over."
+    "routingFields": "Check the fields: the amount, two different people, and a date range that is not over.",
+    "demoLogin": "This demo login does not exist."
   },
   "Codes": {
     "invoiceStatus": {

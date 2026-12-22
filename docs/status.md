@@ -1,7 +1,7 @@
 # Status
 
-**Current milestone:** P5c — release v2.0.0 and Gate 5 (PLAN v2.0, P5): done, waiting for merge, tag and release by Ziad
-**Last updated:** 2026-12-01
+**Current milestone:** A1 — landing page and one-click demo login (PLAN v3.0 "Cockpit"): done, waiting for review
+**Last updated:** 2026-12-22
 
 ## Done
 - R0 — Foundation (complete)
@@ -237,6 +237,17 @@
 - None for R1. Demo hosting and domain settled in ADR-014.
 
 ## Next
+- A1 — Landing page and one-click demo login (v3.0, ADR-042): done on `feat/landing-page-demo-login`, one PR. Model
+  spend $0. Next: A2, the dashboard after login.
+  - `/` is a landing page in German and English with three numbers from `docs/results.md`; nothing on it loads from
+    another site. Open Graph and Twitter tags with `apps/web/public/og.png`; absolute URLs come from `WEB_URL`, which
+    the Helm chart sets from `ingress.host`.
+  - Two buttons on `/` and `/login` log in as reviewer or approver through a server action; no page contains a demo
+    password. Without the `DEMO_*` variables there are no buttons.
+  - In demo mode the api does not lock the seeded demo accounts. The chart passes it their emails, not the passwords.
+  - Sessions from many one-click logins: each lives 8 hours, and every login deletes the expired ones, so they do not
+    pile up. The nightly reset does not delete sessions.
+  - The video recorder logs in with the buttons now; the videos were not recorded again.
 - Demo videos v2 (pitch and tour): done on `docs/v2-demo-video`, one PR. Model spend $0. App code unchanged.
   - `make video` records the live demo (Playwright, 2x lossless frames), adds an edge-tts voice, camera zoom, circles,
     icons and karaoke subtitles, and joins them with ffmpeg; `SCENES=` redoes single scenes, `make video-clip` previews one.
@@ -689,8 +700,8 @@
   demo accounts are shared, so on the demo it caps all visitors together. One file per upload (no bulk upload);
   there is no sample picker: visitors bring their own XRechnung or ZUGFeRD file.
 - Demo (ADR-014, ADR-021, ADR-024): one VPS with 4 GB (about 1.3 GB available at idle, so Prometheus stays
-  small and Grafana runs on the developer machine, ADR-025), no backups (sample data, reset nightly); the shared demo login can be locked for 15
-  minutes by anyone, the nightly reset unlocks it. The Hetzner firewall is the only layer in front of ports 8880,
+  small and Grafana runs on the developer machine, ADR-025), no backups (sample data, reset nightly); the demo accounts are
+  shared and never locked (ADR-042). The Hetzner firewall is the only layer in front of ports 8880,
   6443 and 10250. Platform upgrades (k3s, Argo CD, sealed-secrets) are manual, with new pins and hashes.
 - Metrics (ADR-025): counters live in the api and worker processes and restart at 0 with them; rows written by the nightly
   reset CronJob and the migration hook are not counted. No Alertmanager: a firing alert shows in Prometheus and

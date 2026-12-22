@@ -23,34 +23,21 @@ export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const smooth = (u) => u * u * (3 - 2 * u);
 
-/** Fresh demo logins, read from the public login page (nothing is stored in the repo). */
-export async function demoLogins(browser) {
-  const page = await browser.newPage();
-  await page.goto(`${BASE}/login`);
-  await page.waitForLoadState("load");
-  const text = await page.locator("body").innerText();
-  await page.close();
-  const pick = (role) => {
-    const m = text.match(new RegExp(`${role}\\s+E-Mail\\s+(\\S+)\\s+Passwort\\s+(\\S+)`));
-    if (!m) throw new Error(`demo login for ${role} not found on the login page`);
-    return { email: m[1], password: m[2] };
-  };
-  return { reviewer: pick("Prüfer"), approver: pick("Freigeber") };
-}
+/** The one-click demo login on the landing and login pages (ADR-042); no password is involved. */
+export const demoButton = (page, role) =>
+  page.getByRole("button", { name: { reviewer: "Als Prüfer testen", approver: "Als Freigeber testen" }[role] });
 
-export async function login(page, { email, password }) {
+export async function login(page, role) {
   await page.goto(`${BASE}/login`);
-  await page.getByLabel("E-Mail").fill(email);
-  await page.getByLabel("Passwort").fill(password);
-  await page.getByRole("button", { name: "Anmelden" }).click();
+  await demoButton(page, role).click();
   await page.getByRole("heading", { name: "Rechnungseingang" }).waitFor();
 }
 
 /** Saves a logged-in session so scenes start signed in without recording the login. */
-export async function saveSession(browser, creds, file) {
+export async function saveSession(browser, role, file) {
   const context = await browser.newContext({ viewport: VIEWPORT, locale: "de-DE" });
   const page = await context.newPage();
-  await login(page, creds);
+  await login(page, role);
   await context.storageState({ path: file });
   await context.close();
 }
@@ -437,7 +424,7 @@ export class Actor {
  * Records one scene in its own browser context. `speech` holds the voice-over timings; the act
  * receives the Actor. Returns the length in seconds and the camera track for ffmpeg.
  */
-export async function recordScene(browser, { id, session, startUrl, act, speech, ctx }) {
+export async function recordScene(browser, { id, session, startUrl, act, speech }) {
   const context = await browser.newContext({
     viewport: VIEWPORT,
     deviceScaleFactor: PIXEL_RATIO,
@@ -461,7 +448,7 @@ export async function recordScene(browser, { id, session, startUrl, act, speech,
   await page.evaluate(() => window.__fx?.nudge());
   const actor = new Actor(page, clock, capture, { lead: 0.35, words: [], sentences: [], ...speech });
   try {
-    await act(actor, page, ctx);
+    await act(actor, page);
   } finally {
     const duration = clock.now();
     const frames = await capture.stop(duration);

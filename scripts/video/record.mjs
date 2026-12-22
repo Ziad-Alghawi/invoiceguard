@@ -3,7 +3,7 @@
 import { mkdir, readFile, rm } from "node:fs/promises";
 import path from "node:path";
 
-import { BUILD, chromium, demoLogins, recordScene, saveSession } from "./lib.mjs";
+import { BUILD, chromium, recordScene, saveSession } from "./lib.mjs";
 import { hiddenPage } from "./prep.mjs";
 import { CLEANUP, PREP, SCENES } from "./scenes.mjs";
 
@@ -29,11 +29,10 @@ async function speechFor(id) {
 
 await mkdir(path.join(BUILD, "raw"), { recursive: true });
 const browser = await chromium.launch();
-const logins = await demoLogins(browser);
 const sessions = {};
 for (const role of ["approver", "reviewer"]) {
   sessions[role] = path.join(BUILD, `${role}.json`);
-  await saveSession(browser, logins[role], sessions[role]);
+  await saveSession(browser, role, sessions[role]);
 }
 
 const prepared = new Set();
@@ -45,7 +44,7 @@ for (const id of todo) {
     for (const need of scene.needs ?? []) {
       if (prepared.has(need)) continue;
       console.log(`   preparing ${need}`);
-      const hidden = await hiddenPage(browser, logins.approver);
+      const hidden = await hiddenPage(browser, "approver");
       try {
         await PREP[need](hidden.page);
       } finally {
@@ -60,11 +59,10 @@ for (const id of todo) {
       session: scene.session ? sessions[scene.session] : null,
       startUrl: scene.url,
       speech: await speechFor(id),
-      ctx: { logins },
       act: scene.act,
     }), timeout]).finally(async () => {
       if (!scene.cleanup) return;
-      const hidden = await hiddenPage(browser, logins.approver);
+      const hidden = await hiddenPage(browser, "approver");
       try {
         await CLEANUP[scene.cleanup](hidden.page);
       } finally {
@@ -73,7 +71,7 @@ for (const id of todo) {
     });
     if (scene.relogin) {
       // The scene signed out, which ends the saved sessions on the server.
-      for (const role of ["approver", "reviewer"]) await saveSession(browser, logins[role], sessions[role]);
+      for (const role of ["approver", "reviewer"]) await saveSession(browser, role, sessions[role]);
     }
     console.log(`   ok: ${result.duration.toFixed(1)} s, ${result.frames} frames (${(result.frames / result.duration).toFixed(0)} per second)`);
   } catch (error) {

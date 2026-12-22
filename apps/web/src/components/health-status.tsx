@@ -12,13 +12,11 @@ export function HealthStatus({ status }: { status: ApiHealth }) {
     <p
       role="status"
       className={cn(
-        "inline-flex w-fit items-center gap-2 rounded-md border px-3 py-1.5 text-sm font-medium",
-        ok
-          ? "border-emerald-600/30 bg-emerald-600/10 text-emerald-700 dark:text-emerald-400"
-          : "border-destructive/30 bg-destructive/10 text-destructive",
+        "inline-flex items-center gap-1.5",
+        ok ? "text-emerald-700 dark:text-emerald-400" : "text-destructive",
       )}
     >
-      <Icon aria-hidden="true" className="size-4" />
+      <Icon aria-hidden="true" className="size-3.5" />
       {t(ok ? "apiOk" : "apiUnreachable")}
     </p>
   );

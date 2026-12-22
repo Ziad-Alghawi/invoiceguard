@@ -178,6 +178,10 @@ class Settings(BaseSettings):
     # The public demo (ADR-014): allows `invoiceguard-demo-reset`, which deletes every invoice,
     # and refuses PDF uploads without embedded e-invoice XML (no visitor PDF goes to a model).
     demo_mode: bool = False
+    # The seeded demo accounts, from the variables `invoiceguard-seed-user` reads (never their
+    # passwords). In demo mode they are not locked after failed logins (ADR-042).
+    seed_user_email: str | None = None
+    seed_approver_email: str | None = None
 
     @model_validator(mode="after")
     def _imap_complete(self) -> "Settings":

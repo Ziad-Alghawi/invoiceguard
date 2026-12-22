@@ -145,6 +145,20 @@ database role, the MCP servers, the model key and the api.env settings. */}}
       name: {{ .Values.secrets.app }}
       key: llm-api-key
       optional: true
+{{- if .Values.demoMode }}
+# The shared demo accounts (emails only): not locked after failed logins (ADR-042).
+- name: INVOICEGUARD_SEED_USER_EMAIL
+  valueFrom:
+    secretKeyRef:
+      name: {{ .Values.secrets.app }}
+      key: seed-user-email
+- name: INVOICEGUARD_SEED_APPROVER_EMAIL
+  valueFrom:
+    secretKeyRef:
+      name: {{ .Values.secrets.app }}
+      key: seed-approver-email
+      optional: true
+{{- end }}
 {{- range $name, $value := .Values.api.env }}
 - name: {{ $name }}
   value: {{ $value | quote }}

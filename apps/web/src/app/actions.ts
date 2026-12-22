@@ -9,6 +9,7 @@ import { isLocale, LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE } from "@/i18n/config";
 import { apiFetch, apiPostAnonymous, errorMessage } from "@/lib/api";
 import { deputyFromForm, ruleFromForm } from "@/lib/approvals";
 import { type BookingChoice, bookingsFromForm } from "@/lib/bookings";
+import { getDemoLogins, isDemoRole } from "@/lib/demo";
 import type { ExportState } from "@/lib/exports";
 import {
   type Invoice,
@@ -34,16 +35,11 @@ function text(formData: FormData, name: string): string {
   return raw(formData, name).trim();
 }
 
-export async function login(
-  _previous: ActionState,
-  formData: FormData,
+/** Logs in at the API, hands its session cookie to the browser and opens the queue. */
+async function startSession(
+  email: string,
+  password: string,
 ): Promise<ActionState> {
-  const email = text(formData, "email");
-  // Not trimmed: spaces can be part of a password.
-  const password = raw(formData, "password");
-  if (!email || !password) {
-    return { error: (await getTranslations("Errors"))("loginMissing") };
-  }
   const response = await apiPostAnonymous("/auth/login", { email, password });
   if (!response.ok) {
     return { error: await errorMessage(response) };
@@ -60,6 +56,37 @@ export async function login(
     maxAge: session.maxAge,
   });
   redirect("/invoices");
+}
+
+export async function login(
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const email = text(formData, "email");
+  // Not trimmed: spaces can be part of a password.
+  const password = raw(formData, "password");
+  if (!email || !password) {
+    return { error: (await getTranslations("Errors"))("loginMissing") };
+  }
+  return startSession(email, password);
+}
+
+/**
+ * One-click demo login (ADR-042). The browser sends only the role; the credentials are read here
+ * and never reach it.
+ */
+export async function loginAsDemo(
+  _previous: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const role = raw(formData, "role");
+  const account = isDemoRole(role)
+    ? getDemoLogins().find((demo) => demo.role === role)
+    : undefined;
+  if (account === undefined) {
+    return { error: (await getTranslations("Errors"))("demoLogin") };
+  }
+  return startSession(account.email, account.password);
 }
 
 export async function logout(): Promise<void> {

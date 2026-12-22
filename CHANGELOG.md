@@ -8,8 +8,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Landing page at `/` (German and English): what InvoiceGuard does, three measured numbers, how it works, video and
+  GitHub, with a link preview image (ADR-042).
+- One-click demo login: "Als Prüfer testen" and "Als Freigeber testen" on the landing and login pages. The server
+  reads the credentials; the browser sends only the role.
 - `make video`: pitch and tour demo videos from the live demo (Playwright, edge-tts, ffmpeg) with camera zoom,
   highlights and word-by-word subtitles; `make video-clip` previews one scene. Videos are not committed.
+
+### Changed
+- The login page no longer shows the demo passwords.
+- In demo mode the seeded demo accounts are not locked after failed logins; every failure is still in the audit log.
+  All other accounts keep the lockout.
 
 ## [2.0.0] - 2026-12-01
 

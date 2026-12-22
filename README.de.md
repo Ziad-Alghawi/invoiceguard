@@ -49,9 +49,9 @@ nicht vertrauenswürdige Daten, nie als Anweisung.
 
 ## Demo
 
-**https://invoiceguard.ziadalghawi.com** zeigt die gemeinsamen Demo-Anmeldungen (Prüfer und Freigeber) und neun
-erfundene Rechnungen, jede Nacht neu geladen. Keine echten Rechnungen hochladen. Was jedes Beispiel zeigt (auf
-Englisch): [docs/reference.md](docs/reference.md#demo-samples).
+**https://invoiceguard.ziadalghawi.com** öffnet sich mit einem Klick, ohne Passwort: als Prüfer oder als
+Freigeber. Darin liegen neun erfundene Rechnungen, jede Nacht neu geladen. Keine echten Rechnungen hochladen.
+Was jedes Beispiel zeigt (auf Englisch): [docs/reference.md](docs/reference.md#demo-samples).
 
 | Rechnungseingang | Rechnung mit Befunden (geänderte IBAN) |
 | --- | --- |

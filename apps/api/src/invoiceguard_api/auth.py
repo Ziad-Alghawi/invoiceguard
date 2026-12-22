@@ -3,6 +3,7 @@
 The cookie holds a random token; the database stores only its SHA-256, so a leaked database does
 not contain usable sessions, and logout ends the session on the server. Failed logins in a row
 lock the account for a while. Every login, logout and failed login is written to the audit log.
+The public demo's shared accounts are never locked (ADR-042): anyone could lock out every visitor.
 
 On top of that, one client address may fail only so often within a window, whatever accounts it
 tries (R4-2): then it gets 429 before any account is looked up or any password hashed. The
@@ -165,12 +166,19 @@ def _count_failure(session: Session, client_ip: str | None, now: datetime) -> No
         session.add(LoginFailure(client_ip=client_ip, at=now))
 
 
+def _is_demo_account(user: User, settings: Settings) -> bool:
+    """One of the public demo's shared accounts; always False outside demo mode."""
+    seeded = (settings.seed_user_email, settings.seed_approver_email)
+    emails = {normalise_email(email) for email in seeded if email}
+    return settings.demo_mode and user.email in emails
+
+
 def _failed(session: Session, user: User, now: datetime, settings: Settings) -> None:
-    """Count a wrong password; the last allowed one starts a lockout."""
+    """Count a wrong password; the last allowed one starts a lockout, except for demo accounts."""
     user.failed_logins += 1
     session.add(_event("auth.login_failed", str(user.id), reason="wrong_password"))
     session.add(_login_failed("wrong_password", user, failed_logins=user.failed_logins))
-    if user.failed_logins >= settings.login_max_failures:
+    if user.failed_logins >= settings.login_max_failures and not _is_demo_account(user, settings):
         user.locked_until = now + timedelta(minutes=settings.login_lockout_minutes)
         reason = f"{user.failed_logins} failed logins in a row"
         session.add(
@@ -233,7 +241,11 @@ def login(body: LoginIn, session: DbSession, request: Request, response: Respons
         session.commit()
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, LOGIN_FAILED)
 
-    if user.locked_until is not None and user.locked_until > now:
+    if (
+        user.locked_until is not None
+        and user.locked_until > now
+        and not _is_demo_account(user, settings)
+    ):
         # The password is not checked while locked, so guessing gains nothing.
         session.add(_event("auth.login_failed", str(user.id), reason="locked"))
         session.add(_login_failed("locked", user))

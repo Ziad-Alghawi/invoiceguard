@@ -1,9 +1,6 @@
-import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { DemoCredentials } from "@/components/demo-credentials";
 import { getDemoLogins } from "@/lib/demo";
-import { renderWithIntl } from "@/test/intl";
 
 // Made up for the tests; the real demo passwords come from the server environment.
 const PASSWORD = "shared-demo-pass"; // pragma: allowlist secret
@@ -16,7 +13,6 @@ const VARIABLES = [
 ];
 
 afterEach(() => {
-  cleanup();
   vi.unstubAllEnvs();
 });
 
@@ -52,32 +48,5 @@ describe("getDemoLogins", () => {
       "reviewer",
       "approver",
     ]);
-  });
-});
-
-describe("DemoCredentials", () => {
-  it("shows each account with its role", () => {
-    renderWithIntl(
-      <DemoCredentials
-        logins={[
-          { role: "reviewer", email: "demo@example.com", password: PASSWORD },
-          {
-            role: "approver",
-            email: "approver@example.com",
-            password: APPROVER_PASSWORD,
-          },
-        ]}
-      />,
-    );
-    const box = screen.getByRole("region", { name: "Demo login" });
-    for (const text of [
-      "reviewer",
-      "demo@example.com",
-      PASSWORD,
-      "approver@example.com",
-      APPROVER_PASSWORD,
-    ]) {
-      expect(box.textContent).toContain(text);
-    }
   });
 });

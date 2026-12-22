@@ -18,7 +18,7 @@ New ADRs start from the [template](ADR-000-template.md).
 | [ADR-011](ADR-011-session-cookie-auth.md) | Server-side sessions in an HttpOnly cookie, with a lockout | Accepted |
 | [ADR-012](ADR-012-review-decisions-in-r1.md) | Review decisions in R1: a status change by one reviewer, override with a reason | Accepted |
 | [ADR-013](ADR-013-datev-style-export.md) | DATEV-style booking export (EXTF Buchungsstapel), one row per invoice | Accepted |
-| [ADR-014](ADR-014-demo-hosting-single-vps.md) | R1 demo on one VPS with Docker Compose and Caddy | Accepted; hosting superseded by ADR-021 and ADR-024 (k3s since R4-4) |
+| [ADR-014](ADR-014-demo-hosting-single-vps.md) | R1 demo on one VPS with Docker Compose and Caddy | Accepted; hosting superseded by ADR-021 and ADR-024 (k3s since R4-4); lockout consequence amended by ADR-042 |
 | [ADR-015](ADR-015-processing-graph-approval-interrupt.md) | Processing graph with LangGraph, approval as `interrupt()` | Accepted |
 | [ADR-016](ADR-016-four-eyes-override-and-reopen.md) | Four-eyes override of blocked invoices, and reopening rejected invoices | Accepted |
 | [ADR-017](ADR-017-read-only-mcp-servers.md) | Read-only MCP servers with one database role each | Accepted |
@@ -46,3 +46,4 @@ New ADRs start from the [template](ADR-000-template.md).
 | [ADR-039](ADR-039-learned-supplier-rules-and-po-line-matching.md) | Learned supplier rules and PO line matching | Accepted |
 | [ADR-040](ADR-040-agent-facts-eval.md) | Agent facts eval, judged by code | Accepted |
 | [ADR-041](ADR-041-datev-advisor-test-after-release.md) | The DATEV import by a tax advisor comes after v2.0.0 | Accepted |
+| [ADR-042](ADR-042-landing-page-and-one-click-demo-login.md) | Landing page and one-click demo login | Accepted |

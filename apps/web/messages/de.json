@@ -34,8 +34,33 @@
     "home": "Zum Rechnungseingang"
   },
   "Home": {
+    "tagline": "Rechnungsprüfung mit menschlicher Freigabe",
+    "login": "Anmelden",
+    "headline": "Gefälschte Rechnungen stoppen, bevor Geld fließt.",
+    "subline": "InvoiceGuard liest eingehende Rechnungen, prüft IBAN, Steuer und Bestellung mit festem Code und überlässt jede Freigabe einem Menschen.",
+    "screenshotAlt": "Gesperrte Rechnung: Die IBAN gehört nicht zum Lieferanten, die Zahlung ist gesperrt.",
+    "numbersTitle": "Gemessen, nicht behauptet",
+    "attacksValue": "0 von 54",
+    "attacksLabel": "Angriffen auf die KI waren erfolgreich.",
+    "fraudValue": "25 von 25",
+    "fraudLabel": "Betrugsfällen erkannt, 0 saubere Rechnungen gesperrt.",
+    "costValue": "0,0057 $",
+    "costLabel": "KI-Kosten je PDF-Rechnung.",
+    "numbersSource": "Alle Messwerte und Testdaten",
+    "stepsTitle": "So funktioniert es",
+    "arriveTitle": "Rechnung kommt an",
+    "arriveText": "Per E-Mail oder Upload, als XRechnung, ZUGFeRD oder PDF. Nur einfache PDFs liest eine KI.",
+    "checkTitle": "Code prüft",
+    "checkText": "IBAN, Pflichtangaben, Umsatzsteuer, Dubletten und Bestellung. Bei einem Befund wird die Rechnung gesperrt.",
+    "decideTitle": "Ein Mensch entscheidet",
+    "decideText": "Freigeben oder ablehnen, mit Nachweis zu jeder Prüfung. Gesperrte Rechnungen brauchen vier Augen.",
+    "moreTitle": "Mehr sehen",
+    "videoTitle": "Video ansehen (50 Sekunden)",
+    "videoText": "Eine Rechnung mit neuer IBAN, von der E-Mail bis zur Sperre. Auf YouTube, Englisch.",
+    "videoAlt": "Vorschaubild des Videos: Fake IBAN? Blocked.",
+    "codeTitle": "Code auf GitHub",
+    "codeText": "Quelltext, Architektur, Entscheidungen und Testergebnisse.",
     "checkingApi": "API wird geprüft…",
-    "openQueue": "Zum Rechnungseingang",
     "apiOk": "API: erreichbar",
     "apiUnreachable": "API: nicht erreichbar"
   },
@@ -46,13 +71,12 @@
     "submit": "Anmelden",
     "submitting": "Anmeldung läuft…"
   },
-  "DemoCredentials": {
-    "label": "Demo-Anmeldung",
-    "title": "Öffentliche Demo-Konten",
-    "role": "Rolle",
-    "email": "E-Mail",
-    "password": "Passwort",
-    "note": "Eine gesperrte Rechnung braucht beide: Der Prüfer beantragt eine Ausnahmefreigabe, der Freigeber bestätigt sie. Hier kann eine Person beide Konten nutzen, die Demo zeigt also den Ablauf, keine echte Funktionstrennung. Erfundene Beispielrechnungen, jede Nacht zurückgesetzt. Bitte keine echten Daten hochladen."
+  "DemoLogin": {
+    "label": "Demo testen",
+    "reviewer": "Als Prüfer testen",
+    "approver": "Als Freigeber testen",
+    "pending": "Anmeldung läuft…",
+    "note": "Ein Klick, kein Passwort. Erfundene Daten, jede Nacht zurückgesetzt. Bitte keine echten Rechnungen hochladen."
   },
   "Header": {
     "home": "InvoiceGuard · Prüfung",
@@ -288,7 +312,8 @@
     "notFound": "Nicht gefunden",
     "supplierFields": "Prüfen Sie die Eingaben: E-Mail-Adresse, Telefonnummer, Ländercode und Domains.",
     "bankChangeFields": "Geben Sie an, wer angerufen wurde, und eine Notiz.",
-    "routingFields": "Bitte prüfen: Betrag, zwei verschiedene Personen und ein Zeitraum, der noch nicht vorbei ist."
+    "routingFields": "Bitte prüfen: Betrag, zwei verschiedene Personen und ein Zeitraum, der noch nicht vorbei ist.",
+    "demoLogin": "Diese Demo-Anmeldung gibt es nicht."
   },
   "Codes": {
     "invoiceStatus": {

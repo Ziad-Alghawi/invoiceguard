@@ -4,8 +4,8 @@ import { getTranslations } from "next-intl/server";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
-import { login, setLocale } from "@/app/actions";
-import { DemoCredentials } from "@/components/demo-credentials";
+import { login, loginAsDemo, setLocale } from "@/app/actions";
+import { DemoLogin } from "@/components/demo-login";
 import { LocaleSwitch } from "@/components/locale-switch";
 import { LoginForm } from "@/components/login-form";
 import { getDemoLogins } from "@/lib/demo";
@@ -17,8 +17,8 @@ export async function generateMetadata(): Promise<Metadata> {
 async function Demo() {
   // Read at request time, not at build time: one image serves local runs and the demo.
   await connection();
-  const logins = getDemoLogins();
-  return logins.length > 0 && <DemoCredentials logins={logins} />;
+  const roles = getDemoLogins().map((account) => account.role);
+  return roles.length > 0 && <DemoLogin roles={roles} login={loginAsDemo} />;
 }
 
 export default function LoginPage() {
