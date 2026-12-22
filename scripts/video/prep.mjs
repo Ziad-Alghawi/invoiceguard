@@ -17,11 +17,11 @@ export const FILES = {
 export const RULE_ITEM = "Wartungsvertrag Rechenzentrum";
 export const RULE_ACCOUNT = "4964";
 
-export async function hiddenPage(browser, creds) {
+export async function hiddenPage(browser, role) {
   const context = await browser.newContext({ viewport: VIEWPORT, locale: "de-DE" });
   const page = await context.newPage();
   page.setDefaultTimeout(30_000);
-  await login(page, creds);
+  await login(page, role);
   return { page, close: () => context.close() };
 }
 

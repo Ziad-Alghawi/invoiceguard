@@ -2,7 +2,7 @@
 // the audio files; `h.cue(i)` and `h.word(w)` wait for the voice, so an action lands on its words.
 // Every scene moves the whole time: the cursor travels, the camera zooms, circles draw themselves.
 import * as prep from "./prep.mjs";
-import { BASE, sleep } from "./lib.mjs";
+import { BASE, demoButton, sleep } from "./lib.mjs";
 
 const SAMPLE_BANK_MAIL = "Rechnung 2026-IT-0816 - neue Bankverbindung";
 const SAMPLE_NEWSLETTER = "Neu im Herbst: Kalender und Mailings für Ihre Kunden";
@@ -250,10 +250,8 @@ export const SCENES = {
   t01_intro: {
     session: null,
     url: "/login",
-    act: async (h, page, ctx) => {
-      await h.type(page.getByLabel("E-Mail"), ctx.logins.reviewer.email, 28);
-      await h.type(page.getByLabel("Passwort"), ctx.logins.reviewer.password, 22);
-      await h.click(page.getByRole("button", { name: "Anmelden" }), {
+    act: async (h, page) => {
+      await h.click(demoButton(page, "reviewer"), {
         nav: page.getByRole("heading", { name: "Rechnungseingang" }),
       });
       await h.cue(1);
@@ -417,7 +415,7 @@ export const SCENES = {
     url: "/approvals",
     cleanup: "rules",
     relogin: true,
-    act: async (h, page, ctx) => {
+    act: async (h, page) => {
       const form = page.getByRole("form", { name: "Regel hinzufügen" });
       await h.zoom(form, { z: 1.3 });
       await h.type(form.getByLabel("Kostenstelle (leer: alle)"), "IT", 60);
@@ -430,9 +428,7 @@ export const SCENES = {
       await h.cue(2, 0.5);
       h.zoomOut();
       await h.click(page.getByRole("button", { name: "Abmelden" }), { nav: page.getByLabel("E-Mail") });
-      await h.type(page.getByLabel("E-Mail"), ctx.logins.reviewer.email, 15);
-      await h.type(page.getByLabel("Passwort"), ctx.logins.reviewer.password, 12);
-      await h.click(page.getByRole("button", { name: "Anmelden" }), {
+      await h.click(demoButton(page, "reviewer"), {
         nav: page.getByRole("heading", { name: "Rechnungseingang" }),
       });
       const next = page.getByText(/Als Nächstes gibt frei/);

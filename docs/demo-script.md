@@ -6,7 +6,7 @@ English voice-over (edge-tts, `en-US-AndrewNeural`, rate +8 %) and word-by-word 
 - **Pitch**, about 51 s: one story, from the mail to the numbers. A plain `.srt` goes with it for YouTube.
 - **Tour**, about 2 min 10 s: every main v2 feature.
 
-Nothing needs a model key; model spend is $0. The recorder only uses the shared demo logins from the login page.
+Nothing needs a model key; model spend is $0. The recorder only uses the one-click demo login (ADR-042).
 
 ## Make the videos
 
@@ -98,7 +98,7 @@ All of it is removed by the nightly reset (03:00 Europe/Berlin). Record after th
   existing invoice and no SPF, DKIM, DMARC or look-alike result is shown. The scenes show the look-alike address and
   the supplier's stored domain instead. To film the result itself, record against a local stack that has not run
   `make demo-reset` (`make dev`, `make seed`, `make seed-user`) with `VIDEO_BASE_URL=http://localhost:3000` (not tried;
-  the recorder reads the logins from the login page, so the stack must show them, as in demo mode).
+  the recorder uses the one-click demo login, so set the `DEMO_*` variables of `.env.example`).
 - **Deputy.** The demo has one approver, so the deputy list is empty; the scene shows the section but saves none.
 - The XRechnung view carries the stylesheet's own red "without JavaScript" banner.
 - The uploaded PDF invoice shows a failed "Dublette" check (a copy of sample 04).
