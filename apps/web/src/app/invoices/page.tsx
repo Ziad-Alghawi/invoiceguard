@@ -2,6 +2,7 @@ import { Check } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
+import { connection } from "next/server";
 import { cache, Suspense } from "react";
 
 import { exportDatev } from "@/app/actions";
@@ -93,6 +94,7 @@ async function Greeting({ searchParams }: { searchParams: SearchParams }) {
   if (counts && counts.ready + counts.needs === 0) {
     return t("waiting.none");
   }
+  await connection();
   const greeting = t(`greeting.${greetingAt(new Date())}`);
   if (!counts) {
     return greeting;
