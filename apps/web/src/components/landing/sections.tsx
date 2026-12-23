@@ -139,17 +139,34 @@ export function Steps() {
   );
 }
 
-function Flow({ title, items }: { title: string; items: string[] }) {
+/**
+ * On wide screens the parts are grid items: the titles share the first row (`className` sets their
+ * column), the boxes the second, where they fill the height so the arrows point at their middle.
+ */
+function Flow({
+  title,
+  items,
+  className,
+}: {
+  title: string;
+  items: string[];
+  className: string;
+}) {
   return (
-    <div>
-      <h3 className="mb-3 text-sm font-medium text-sidebar-foreground">
+    <div className="md:contents">
+      <h3
+        className={cn(
+          "mb-3 text-sm font-medium text-sidebar-foreground md:row-start-1 md:mb-0",
+          className,
+        )}
+      >
         {title}
       </h3>
-      <ul className="flex flex-col gap-3">
+      <ul className="flex flex-col gap-3 md:row-start-2 md:self-stretch">
         {items.map((item) => (
           <li
             key={item}
-            className="rounded-xl border border-white/14 bg-white/6 px-4 py-3 text-sm"
+            className="flex flex-1 items-center rounded-xl border border-white/14 bg-white/6 px-4 py-3 text-sm"
           >
             {item}
           </li>
@@ -163,7 +180,7 @@ function FlowArrow() {
   return (
     <ArrowRight
       aria-hidden="true"
-      className="hidden size-6 text-sidebar-foreground md:block"
+      className="hidden size-6 text-sidebar-foreground md:row-start-2 md:block"
     />
   );
 }
@@ -180,10 +197,14 @@ export function Connections() {
       <div className={CONTENT}>
         <Heading id="connections-title">{t("title")}</Heading>
         <p className="mt-4 text-lg text-sidebar-foreground">{t("subline")}</p>
-        <div className="mt-12 grid items-center gap-8 md:grid-cols-[1fr_auto_1.3fr_auto_1fr] md:gap-6">
-          <Flow title={t("in")} items={[t("mailbox"), t("upload")]} />
+        <div className="mt-12 grid items-center gap-8 md:grid-cols-[1fr_auto_1.3fr_auto_1fr] md:gap-x-6 md:gap-y-3">
+          <Flow
+            title={t("in")}
+            items={[t("mailbox"), t("upload")]}
+            className="md:col-start-1"
+          />
           <FlowArrow />
-          <div className="rounded-[20px] bg-accent p-6 text-accent-foreground">
+          <div className="rounded-[20px] bg-accent p-6 text-accent-foreground md:row-start-2">
             <h3 className="font-heading text-xl font-semibold">InvoiceGuard</h3>
             <p className="mt-2">{t("middle")}</p>
             <p className="mt-4 border-t border-accent-foreground/20 pt-4 text-sm">
@@ -196,6 +217,7 @@ export function Connections() {
           <Flow
             title={t("out")}
             items={[t("booking"), t("payments"), t("replies")]}
+            className="md:col-start-5"
           />
         </div>
         <p className="mt-12 max-w-2xl text-sm text-pretty text-sidebar-foreground">

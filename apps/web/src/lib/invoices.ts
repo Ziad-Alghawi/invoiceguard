@@ -282,6 +282,25 @@ export function formatDate(isoDate: string, locale: string): string {
   }).format(new Date(Date.UTC(year, month - 1, day)));
 }
 
+/** "19.11.2026" or "19 Nov 2026"; without the year "19.11." or "19 Nov". */
+export function formatDay(
+  isoDate: string,
+  locale: string,
+  withYear = true,
+): string {
+  const day = new Date(isoDate);
+  if (Number.isNaN(day.getTime())) {
+    return isoDate;
+  }
+  const german = locale === "de";
+  return new Intl.DateTimeFormat(german ? "de-DE" : "en-GB", {
+    day: german ? "2-digit" : "numeric",
+    month: german ? "2-digit" : "short",
+    year: withYear ? "numeric" : undefined,
+    timeZone: "UTC",
+  }).format(day);
+}
+
 /** Whole days since the invoice was received, as counted in the company's time zone. */
 export function ageInDays(receivedIso: string, now: Date): number {
   const day = (date: Date) =>
