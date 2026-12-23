@@ -252,7 +252,7 @@ export const SCENES = {
     url: "/login",
     act: async (h, page) => {
       await h.click(demoButton(page, "reviewer"), {
-        nav: page.getByRole("heading", { name: "Rechnungseingang" }),
+        nav: page.getByRole("heading", { name: "Ihre Rechnungen" }),
       });
       await h.cue(1);
       const blocked = page.getByRole("row").filter({ hasText: "03_logistik_over_po.xml" });
@@ -429,7 +429,7 @@ export const SCENES = {
       h.zoomOut();
       await h.click(page.getByRole("button", { name: "Abmelden" }), { nav: page.getByLabel("E-Mail") });
       await h.click(demoButton(page, "reviewer"), {
-        nav: page.getByRole("heading", { name: "Rechnungseingang" }),
+        nav: page.getByRole("heading", { name: "Ihre Rechnungen" }),
       });
       const next = page.getByText(/Als Nächstes gibt frei/);
       await h.click(page.getByRole("link", { name: "09_it_service_support_september.xml", exact: true }), { nav: next });

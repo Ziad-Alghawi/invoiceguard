@@ -125,7 +125,7 @@ export async function logIn(page: Page, login: Login) {
   await page.getByLabel("Passwort").fill(login.password);
   await page.getByRole("button", { name: "Anmelden" }).click();
   await expect(
-    page.getByRole("heading", { name: "Rechnungseingang" }),
+    page.getByRole("heading", { name: "Ihre Rechnungen" }),
   ).toBeVisible();
 }
 

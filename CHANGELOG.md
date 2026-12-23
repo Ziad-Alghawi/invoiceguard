@@ -18,6 +18,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   highlights and word-by-word subtitles; `make video-clip` previews one scene. Videos are not committed.
 
 ### Changed
+- The logged-in pages share a petrol sidebar (a top bar with a menu on phones and tablets) with a skip link, in place
+  of the row of text links.
+- `/invoices` is a calm inbox: a greeting with the real counts, how many invoices are ready to approve, two cards
+  ("Kurz ansehen", "Bereit zur Freigabe") and a short note per invoice in place of check codes. "gesperrt" is no
+  longer red, also on the invoice page; red stays for "fehlgeschlagen".
 - The login page no longer shows the demo passwords.
 - In demo mode the seeded demo accounts are not locked after failed logins; every failure is still in the audit log.
   All other accounts keep the lockout.

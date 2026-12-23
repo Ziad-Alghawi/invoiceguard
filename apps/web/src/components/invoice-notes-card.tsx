@@ -2,9 +2,9 @@
 
 import { Check, Info } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
-import { formatAmount } from "@/lib/invoices";
+import { formatAmount, formatDay } from "@/lib/invoices";
 import { cn } from "@/lib/utils";
 
 /** The places on the invoice a note can point at. */
@@ -76,17 +76,6 @@ const PAPER = {
   due: "Zahlbar bis",
   iban: "IBAN",
 } as const;
-
-/** "19.11.2026" or "19 Nov 2026"; without the year "19.11." or "19 Nov". */
-function formatDay(isoDate: string, locale: string, withYear = true): string {
-  const german = locale === "de";
-  return new Intl.DateTimeFormat(german ? "de-DE" : "en-GB", {
-    day: german ? "2-digit" : "numeric",
-    month: german ? "2-digit" : "short",
-    year: withYear ? "numeric" : undefined,
-    timeZone: "UTC",
-  }).format(new Date(isoDate));
-}
 
 function Badge({ number, tone }: { number: number; tone: NoteTone }) {
   return (
@@ -217,8 +206,19 @@ function Paper({
 function Actions({ actions }: { actions: NoteAction[] }) {
   const t = useTranslations("InvoiceNotes");
   const [chosen, setChosen] = useState<NoteAction | null>(null);
-  // Undo puts the keyboard focus back on the buttons; the first render must not take it.
-  const [undone, setUndone] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  // A click removes its own button, so the focus moves to the one that takes its place, without
+  // scrolling the page. The first render must not take the focus.
+  const clicked = useRef(false);
+  useEffect(() => {
+    if (clicked.current) {
+      button.current?.focus({ preventScroll: true });
+    }
+  }, [chosen]);
+  const choose = (action: NoteAction | null) => {
+    clicked.current = true;
+    setChosen(action);
+  };
   return (
     <div className="mt-auto pt-2">
       <div role="status" className="text-sm">
@@ -238,12 +238,9 @@ function Actions({ actions }: { actions: NoteAction[] }) {
       </div>
       {chosen ? (
         <button
+          ref={button}
           type="button"
-          autoFocus
-          onClick={() => {
-            setChosen(null);
-            setUndone(true);
-          }}
+          onClick={() => choose(null)}
           className="mt-2 rounded text-sm underline underline-offset-4"
         >
           {t("undo")}
@@ -253,9 +250,9 @@ function Actions({ actions }: { actions: NoteAction[] }) {
           {actions.map((action, index) => (
             <button
               key={action.label}
+              ref={index === 0 ? button : undefined}
               type="button"
-              autoFocus={undone && index === 0}
-              onClick={() => setChosen(action)}
+              onClick={() => choose(action)}
               className={cn(
                 "min-h-10 rounded-lg px-4 py-2 text-sm font-medium transition-colors",
                 index === 0

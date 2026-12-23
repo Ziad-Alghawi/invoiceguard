@@ -176,19 +176,22 @@
     "note": "Ein Klick, kein Passwort. Erfundene Daten, jede Nacht zurückgesetzt. Bitte keine echten Rechnungen hochladen."
   },
   "Header": {
-    "home": "InvoiceGuard · Prüfung",
     "upload": "Hochladen",
     "security": "Sicherheitsereignisse",
-    "user": "{name} · {role}",
     "logout": "Abmelden",
     "mails": "Mails",
     "jobs": "Jobs",
     "suppliers": "Lieferanten",
     "payments": "Zahlungen",
-    "approvals": "Freigaberegeln"
+    "approvals": "Freigaberegeln",
+    "invoices": "Rechnungen",
+    "navLabel": "Hauptnavigation",
+    "menu": "Menü",
+    "skip": "Zum Inhalt springen",
+    "demoData": "Beispieldaten, jede Nacht zurückgesetzt."
   },
   "Queue": {
-    "title": "Rechnungseingang",
+    "title": "Ihre Rechnungen",
     "filterLabel": "Filter",
     "filters": {
       "review": "Zu prüfen",
@@ -200,21 +203,58 @@
       "all": "Alle"
     },
     "empty": "Hier sind keine Rechnungen.",
-    "file": "Datei",
-    "status": "Status",
     "pagesLabel": "Seiten",
     "previous": "Zurück",
     "next": "Weiter",
     "pageInfo": "Seite {page} von {pages} · {total, plural, one {# Rechnung} other {# Rechnungen}}",
-    "shortcutsHint": "Tasten: j / k wechseln, Enter öffnet, ? Hilfe",
     "supplier": "Lieferant",
     "gross": "Bruttobetrag",
-    "due": "Fällig am",
-    "dueSortedAsc": "Fällig am ↑",
-    "dueSortedDesc": "Fällig am ↓",
-    "age": "Alter",
     "ageDays": "{days, plural, =0 {heute} one {# Tag} other {# Tage}}",
-    "bankChange": "Bankänderung offen"
+    "upload": "Rechnung hochladen",
+    "greeting": {
+      "morning": "Guten Morgen.",
+      "day": "Guten Tag.",
+      "evening": "Guten Abend."
+    },
+    "waiting": {
+      "both": "{needs, plural, one {# Rechnung braucht} other {# Rechnungen brauchen}} Sie, {ready, plural, one {# ist} other {# sind}} bereit zur Freigabe.",
+      "needs": "{needs, plural, one {# Rechnung braucht} other {# Rechnungen brauchen}} Sie.",
+      "ready": "{ready, plural, one {# Rechnung ist} other {# Rechnungen sind}} bereit zur Freigabe.",
+      "none": "Alles erledigt. Keine Rechnung wartet auf Sie."
+    },
+    "summary": "{ready} von {total} bereit zur Freigabe",
+    "summaryBar": "{ready} bereit zur Freigabe, {needs} kurz ansehen",
+    "legendReady": "{ready} bereit",
+    "legendNeeds": "{needs} kurz ansehen",
+    "tip": "Tipp: Mit j und k wechseln Sie die Rechnung, Enter öffnet sie, ? zeigt alle Tasten.",
+    "look": "Kurz ansehen",
+    "ready": "Bereit zur Freigabe",
+    "due": "fällig {date}",
+    "noDueDate": "ohne Fälligkeitsdatum",
+    "noSupplier": "Ohne Lieferantennamen",
+    "emptyReview": "Neue Rechnungen erscheinen hier, sobald sie geprüft sind.",
+    "sortDue": "Nach Fälligkeit sortieren",
+    "sortedAsc": "Fälligkeit: früheste zuerst ↑",
+    "sortedDesc": "Fälligkeit: späteste zuerst ↓",
+    "notes": {
+      "iban": "Neues Bankkonto, bitte bestätigen",
+      "po_match": "Weicht von der Bestellung ab",
+      "prompt_injection": "Versteckter Hinweis an die KI gefunden",
+      "duplicate": "Sieht aus wie eine doppelte Rechnung",
+      "kosit": "Formfehler in der E-Rechnung",
+      "pdf_xml": "PDF und XML stimmen nicht überein",
+      "payee_name": "Kontoinhaber passt nicht zum Lieferanten",
+      "vat_math": "USt-Berechnung stimmt nicht",
+      "tax_rules": "Eine Pflichtangabe fehlt",
+      "supplier_known": "Unbekannter Lieferant",
+      "vat_id_vies": "USt-IdNr. nicht bestätigt",
+      "sender_domain": "Absender-Domain passt nicht",
+      "sender_authentication": "Absender nicht bestätigt",
+      "low_confidence": "Einige Felder unsicher gelesen",
+      "other": "Prüfung offen: {label}",
+      "override": "Ausnahme beantragt, wartet auf zweite Person",
+      "more": "und {count} weitere"
+    }
   },
   "Invoice": {
     "received": "{source} · eingegangen am {date}",

@@ -47,7 +47,7 @@ test("a reviewer requests an override and a second person approves it", async ({
 }) => {
   // The reviewer: a blocked invoice cannot be approved directly, only an override requested.
   await logIn(page, reviewer);
-  await expect(page.getByText("· Prüfer")).toBeVisible();
+  await expect(page.getByText("Prüfer", { exact: true })).toBeVisible();
   await page.getByRole("link", { name: fraud.file }).click();
   await expect(
     page.getByText(/Gesperrt durch fehlgeschlagene Prüfungen: IBAN\./),
@@ -81,7 +81,7 @@ test("a reviewer requests an override and a second person approves it", async ({
 
   // The approver: a different person confirms, with a reason of their own.
   await logIn(page, approver);
-  await expect(page.getByText("· Freigeber")).toBeVisible();
+  await expect(page.getByText("Freigeber", { exact: true })).toBeVisible();
   await page.getByRole("link", { name: fraud.file }).click();
   const note = "Checked the call notes and the new bank letter.";
   await page.getByLabel("Begründung des Freigebers").fill(note);

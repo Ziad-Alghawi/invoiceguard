@@ -60,7 +60,7 @@ test("a poisoned invoice is blocked and shows in the approver's security log", a
     page
       .getByRole("row")
       .filter({ hasText: poisoned.file })
-      .getByText("Fehlgeschlagene Prüfungen: Prompt-Injection."),
+      .getByText("Versteckter Hinweis an die KI gefunden", { exact: true }),
   ).toBeVisible();
   await expect(page.getByRole("main")).not.toContainText("Failed checks");
   await page.getByRole("link", { name: "Sicherheitsereignisse" }).click();

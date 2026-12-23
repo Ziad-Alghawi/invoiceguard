@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { InvoiceSamples } from "@/components/landing/invoice-samples";
 import { renderWithIntl } from "@/test/intl";
@@ -92,6 +92,24 @@ describe("InvoiceNotesCard with the landing samples", () => {
     expect(screen.getByRole("button", { name: "Freigeben" })).toBe(
       document.activeElement,
     );
+  });
+
+  it("moves the focus to undo and back without scrolling the page", () => {
+    show();
+    click("Laptops");
+    const focus = vi.spyOn(HTMLElement.prototype, "focus");
+    for (const [clicked, focused] of [
+      ["Nachricht an Lieferanten entwerfen", "Rückgängig"],
+      ["Rückgängig", "Nachricht an Lieferanten entwerfen"],
+    ]) {
+      focus.mockClear();
+      click(clicked);
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: focused }),
+      );
+      expect(focus.mock.calls).toEqual([[{ preventScroll: true }]]);
+    }
+    focus.mockRestore();
   });
 
   it("shows the German draft in English too", () => {
