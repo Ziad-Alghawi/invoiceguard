@@ -30,7 +30,7 @@ export const demoButton = (page, role) =>
 export async function login(page, role) {
   await page.goto(`${BASE}/login`);
   await demoButton(page, role).click();
-  await page.getByRole("heading", { name: "Rechnungseingang" }).waitFor();
+  await page.getByRole("heading", { name: "Ihre Rechnungen" }).waitFor();
 }
 
 /** Saves a logged-in session so scenes start signed in without recording the login. */

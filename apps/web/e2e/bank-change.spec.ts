@@ -57,7 +57,9 @@ test("an approver confirms a new IBAN after a call-back", async ({ page }) => {
   // The reviewer uploaded it: they see the request, but no decision and no override.
   await logIn(page, reviewer);
   const row = page.getByRole("row").filter({ hasText: file });
-  await expect(row.getByText("Bankänderung offen")).toBeVisible();
+  await expect(
+    row.getByText("Neues Bankkonto, bitte bestätigen"),
+  ).toBeVisible();
   await row.getByRole("link", { name: file }).click();
   await expect(banner).toContainText(iban);
   await expect(banner).toContainText("+49 30 23125 105");

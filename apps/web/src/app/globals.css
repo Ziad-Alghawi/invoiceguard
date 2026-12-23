@@ -140,6 +140,15 @@
   --info-soft: oklch(0.2809 0.0473 254.18);
 }
 
+/* On the sidebar the shared controls take its colours: petrol with light text in both themes. */
+.on-petrol {
+  --primary: var(--sidebar-primary);
+  --primary-foreground: var(--sidebar-primary-foreground);
+  --foreground: var(--sidebar-accent-foreground);
+  --muted-foreground: var(--sidebar-foreground);
+  --ring: var(--sidebar-ring);
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

@@ -1,11 +1,9 @@
-import { NextIntlClientProvider } from "next-intl";
 import type { ReactElement } from "react";
-import { renderToReadableStream } from "react-dom/server.edge";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import LoginPage from "@/app/login/page";
 import Home from "@/app/page";
-import { type Locale, TIME_ZONE } from "@/i18n/config";
+import { html } from "@/test/html";
 import { MESSAGES } from "@/test/intl";
 
 vi.mock("next/server", () => ({ connection: async () => undefined }));
@@ -28,21 +26,6 @@ const PAGES: [string, () => ReactElement][] = [
   ["landing page", () => <Home />],
   ["login page", () => <LoginPage />],
 ];
-
-/** The page's HTML as the server sends it, with everything inside Suspense. */
-async function html(page: ReactElement, locale: Locale): Promise<string> {
-  const stream = await renderToReadableStream(
-    <NextIntlClientProvider
-      locale={locale}
-      messages={MESSAGES[locale]}
-      timeZone={TIME_ZONE}
-    >
-      {page}
-    </NextIntlClientProvider>,
-  );
-  await stream.allReady;
-  return new Response(stream).text();
-}
 
 beforeEach(() => {
   vi.stubEnv("API_URL", "");

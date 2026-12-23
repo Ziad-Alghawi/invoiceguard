@@ -62,6 +62,6 @@ test("approve a ready invoice by keyboard", async ({ page }) => {
   // Esc goes back to the queue.
   await page.keyboard.press("Escape");
   await expect(
-    page.getByRole("heading", { name: "Rechnungseingang" }),
+    page.getByRole("heading", { name: "Ihre Rechnungen" }),
   ).toBeVisible();
 });

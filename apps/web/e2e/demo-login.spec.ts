@@ -27,9 +27,9 @@ for (const { button, role } of [
 
     await expect(page).toHaveURL(/\/invoices$/);
     await expect(
-      page.getByRole("heading", { name: "Rechnungseingang" }),
+      page.getByRole("heading", { name: "Ihre Rechnungen" }),
     ).toBeVisible();
-    await expect(page.getByText(`· ${role}`)).toBeVisible();
+    await expect(page.getByText(role, { exact: true })).toBeVisible();
     expect(errors).toEqual([]);
   });
 }

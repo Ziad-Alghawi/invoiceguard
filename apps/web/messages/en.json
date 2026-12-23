@@ -176,19 +176,22 @@
     "note": "One click, no password. Made-up data, reset every night. Please do not upload real invoices."
   },
   "Header": {
-    "home": "InvoiceGuard · Review",
     "upload": "Upload",
     "security": "Security events",
-    "user": "{name} · {role}",
     "logout": "Log out",
     "mails": "Mails",
     "jobs": "Jobs",
     "suppliers": "Suppliers",
     "payments": "Payments",
-    "approvals": "Approvals"
+    "approvals": "Approvals",
+    "invoices": "Invoices",
+    "navLabel": "Main navigation",
+    "menu": "Menu",
+    "skip": "Skip to content",
+    "demoData": "Sample data, reset every night."
   },
   "Queue": {
-    "title": "Invoice queue",
+    "title": "Your invoices",
     "filterLabel": "Queue filter",
     "filters": {
       "review": "To review",
@@ -200,21 +203,58 @@
       "all": "All"
     },
     "empty": "No invoices here.",
-    "file": "File",
-    "status": "Status",
     "pagesLabel": "Pages",
     "previous": "Previous",
     "next": "Next",
     "pageInfo": "Page {page} of {pages} · {total, plural, one {# invoice} other {# invoices}}",
-    "shortcutsHint": "Keys: j / k to move, Enter to open, ? for help",
     "supplier": "Supplier",
     "gross": "Gross amount",
-    "due": "Due date",
-    "dueSortedAsc": "Due date ↑",
-    "dueSortedDesc": "Due date ↓",
-    "age": "Age",
     "ageDays": "{days, plural, =0 {today} one {# day} other {# days}}",
-    "bankChange": "Bank change open"
+    "upload": "Upload an invoice",
+    "greeting": {
+      "morning": "Good morning.",
+      "day": "Good afternoon.",
+      "evening": "Good evening."
+    },
+    "waiting": {
+      "both": "{needs, plural, one {# invoice needs} other {# invoices need}} you, {ready, plural, one {# is} other {# are}} ready for approval.",
+      "needs": "{needs, plural, one {# invoice needs} other {# invoices need}} you.",
+      "ready": "{ready, plural, one {# invoice is} other {# invoices are}} ready for approval.",
+      "none": "All done. No invoice is waiting for you."
+    },
+    "summary": "{ready} of {total} ready for approval",
+    "summaryBar": "{ready} ready for approval, {needs} for a quick look",
+    "legendReady": "{ready} ready",
+    "legendNeeds": "{needs} for a quick look",
+    "tip": "Tip: j and k move between invoices, Enter opens one, ? shows all keys.",
+    "look": "Quick look",
+    "ready": "Ready for approval",
+    "due": "due {date}",
+    "noDueDate": "no due date",
+    "noSupplier": "No supplier name",
+    "emptyReview": "New invoices appear here once they are checked.",
+    "sortDue": "Sort by due date",
+    "sortedAsc": "Due date: earliest first ↑",
+    "sortedDesc": "Due date: latest first ↓",
+    "notes": {
+      "iban": "New bank account, please confirm",
+      "po_match": "Differs from the purchase order",
+      "prompt_injection": "Hidden instructions for the AI found",
+      "duplicate": "Looks like a duplicate",
+      "kosit": "Format errors in the e-invoice",
+      "pdf_xml": "PDF and XML don't match",
+      "payee_name": "Account holder doesn't match the supplier",
+      "vat_math": "VAT doesn't add up",
+      "tax_rules": "A required detail is missing",
+      "supplier_known": "Unknown supplier",
+      "vat_id_vies": "VAT ID not confirmed",
+      "sender_domain": "Sender domain doesn't match",
+      "sender_authentication": "Sender not verified",
+      "low_confidence": "Some fields read with low confidence",
+      "other": "Check to review: {label}",
+      "override": "Exception requested, waiting for a second person",
+      "more": "and {count} more"
+    }
   },
   "Invoice": {
     "received": "{source} · received {date}",

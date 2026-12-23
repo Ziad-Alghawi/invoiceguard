@@ -4,9 +4,12 @@ import {
   ageInDays,
   formatAmount,
   formatDate,
+  formatDay,
+  type InvoiceStatus,
   isQueueSort,
   nextDueSort,
 } from "@/lib/invoices";
+import { greetingAt, groupForReview, queueNote } from "@/lib/queue";
 
 describe("queue columns", () => {
   it("formats the gross amount in its currency and the UI language", () => {
@@ -22,6 +25,9 @@ describe("queue columns", () => {
     expect(formatDate("2026-11-19", "de")).toBe("19.11.2026");
     expect(formatDate("2026-11-19", "en")).toBe("Nov 19, 2026");
     expect(formatDate("garbage", "de")).toBe("garbage");
+    expect(formatDay("2026-11-19", "de", false)).toBe("19.11.");
+    expect(formatDay("2026-11-19", "en", false)).toBe("19 Nov");
+    expect(formatDay("garbage", "de")).toBe("garbage");
   });
 
   it("counts the age in whole days in Berlin time", () => {
@@ -39,5 +45,78 @@ describe("queue columns", () => {
     expect(nextDueSort("-due_date")).toBe("due_date");
     expect(isQueueSort("-due_date")).toBe(true);
     expect(isQueueSort("amount")).toBe(false);
+  });
+});
+
+const invoice = (
+  checks: string[],
+  { bank = false, status = "blocked" as InvoiceStatus } = {},
+) => ({ status, bank_change_open: bank, status_reason_checks: checks });
+
+describe("queueNote", () => {
+  it("puts an open bank change first and counts its IBAN check once", () => {
+    expect(queueNote(invoice(["po_match", "iban"], { bank: true }))).toEqual({
+      key: "iban",
+      more: 1,
+    });
+    expect(queueNote(invoice(["iban"], { bank: true }))).toEqual({
+      key: "iban",
+      more: 0,
+    });
+  });
+
+  it("takes the first failed check and counts the others", () => {
+    expect(queueNote(invoice(["po_match", "iban", "kosit"]))).toEqual({
+      key: "po_match",
+      more: 2,
+    });
+  });
+
+  it("names a check without a note of its own", () => {
+    expect(queueNote(invoice(["brand_new"]))).toEqual({
+      key: "other",
+      check: "brand_new",
+      more: 0,
+    });
+  });
+
+  it("says that a requested exception waits, whatever failed", () => {
+    expect(
+      queueNote(invoice(["iban"], { status: "override_requested" })),
+    ).toEqual({ key: "override", more: 0 });
+  });
+
+  it("has no note without a failed check", () => {
+    expect(queueNote(invoice([]))).toBeNull();
+  });
+});
+
+describe("groupForReview", () => {
+  it("splits the page into the two cards and keeps the order", () => {
+    const item = (id: number, status: InvoiceStatus) => ({ id, status });
+    const { look, ready } = groupForReview([
+      item(1, "ready"),
+      item(2, "override_requested"),
+      item(3, "blocked"),
+      item(4, "ready"),
+    ]);
+    expect(look.map(({ id }) => id)).toEqual([2, 3]);
+    expect(ready.map(({ id }) => id)).toEqual([1, 4]);
+  });
+});
+
+describe("greetingAt", () => {
+  // Berlin is UTC+1 in winter and UTC+2 in summer.
+  it.each([
+    ["2026-12-22T23:00:00Z", "morning"],
+    ["2026-12-23T09:59:59Z", "morning"],
+    ["2026-12-23T10:00:00Z", "day"],
+    ["2026-12-23T16:59:59Z", "day"],
+    ["2026-12-23T17:00:00Z", "evening"],
+    ["2026-07-01T08:59:59Z", "morning"],
+    ["2026-07-01T09:00:00Z", "day"],
+    ["2026-07-01T16:00:00Z", "evening"],
+  ])("%s is %s", (now, greeting) => {
+    expect(greetingAt(new Date(now))).toBe(greeting);
   });
 });

@@ -30,13 +30,13 @@ test("the UI starts in German and switches to English and back", async ({
   await page.getByLabel("Password").fill(login.password);
   await page.getByRole("button", { name: "Log in" }).click();
   await expect(
-    page.getByRole("heading", { name: "Invoice queue" }),
+    page.getByRole("heading", { name: "Your invoices" }),
   ).toBeVisible();
   await expect(page.getByRole("link", { name: "To review" })).toBeVisible();
 
   await page.getByRole("button", { name: "Deutsch" }).click();
   await expect(
-    page.getByRole("heading", { name: "Rechnungseingang" }),
+    page.getByRole("heading", { name: "Ihre Rechnungen" }),
   ).toBeVisible();
   await expect(page.getByRole("link", { name: "Zu prüfen" })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "de");
