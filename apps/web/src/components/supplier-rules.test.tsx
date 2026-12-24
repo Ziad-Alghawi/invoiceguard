@@ -152,6 +152,26 @@ describe("PoLineTable", () => {
     expect(screen.getAllByText("60 / 50")).toHaveLength(3);
   });
 
+  it("keeps the headers short and explains the pairs once", () => {
+    renderWithIntl(
+      <PoLineTable
+        lines={poLines({ lines: [{ line_no: 1, item: "<b>Ordner</b>" }] })}
+      />,
+      { locale: "de" },
+    );
+
+    const table = screen.getByRole("table", {
+      name: "Positionen gegen die Bestellung",
+    });
+    expect(
+      screen.getAllByRole("columnheader").map((header) => header.textContent),
+    ).toEqual(["Pos.", "Artikel", "Menge", "Einzelpreis", "Ergebnis"]);
+    expect(screen.getAllByText(/berechnet \/ bestellt/)).toHaveLength(1);
+    expect(screen.getByText("<b>Ordner</b>")).toBeDefined();
+    // Nothing around the table may hide the result behind a sideways scroll.
+    expect(table.closest(".overflow-x-auto")).toBeNull();
+  });
+
   it("is absent without rows", () => {
     renderWithIntl(<PoLineTable lines={poLines({})} />);
 
