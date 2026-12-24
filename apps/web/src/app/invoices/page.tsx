@@ -7,6 +7,7 @@ import { cache, Suspense } from "react";
 
 import { exportDatev } from "@/app/actions";
 import { ExportButton } from "@/components/export-button";
+import { FilterTabs } from "@/components/filter-tabs";
 import { InvoiceCard } from "@/components/invoice-card";
 import { QueueShortcuts } from "@/components/queue-shortcuts";
 import { ReviewSummary } from "@/components/review-summary";
@@ -135,10 +136,7 @@ async function Queue({ searchParams }: { searchParams: SearchParams }) {
         <ReviewSummary {...counts} />
       )}
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-        <nav
-          aria-label={t("filterLabel")}
-          className="flex max-w-full gap-1 overflow-x-auto rounded-xl bg-secondary p-1"
-        >
+        <FilterTabs label={t("filterLabel")} active={filter}>
           {(Object.keys(QUEUE_FILTERS) as QueueFilter[]).map((key) => (
             <Link
               key={key}
@@ -154,7 +152,7 @@ async function Queue({ searchParams }: { searchParams: SearchParams }) {
               {t(`filters.${key}`)}
             </Link>
           ))}
-        </nav>
+        </FilterTabs>
         <Link
           href={queueHref(filter, 1, nextDueSort(sort))}
           className={cn(LINK, "text-sm text-muted-foreground")}
