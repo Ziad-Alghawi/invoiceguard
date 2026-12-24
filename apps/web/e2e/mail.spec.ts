@@ -31,7 +31,10 @@ test("a sample mail's invoice appears in the queue", async ({ page }) => {
   const isNew = (await attachment.textContent())?.includes("neue Rechnung");
 
   await attachment.getByRole("link", { name: "Rechnung öffnen" }).click();
-  await expect(page.getByRole("heading", { name: ATTACHMENT })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Demo IT-Service GmbH" }),
+  ).toBeVisible();
+  await expect(page.getByRole("main").getByText(ATTACHMENT)).toBeVisible();
   if (isNew) {
     await expect(
       page.getByRole("heading", { name: "Per Mail erhalten" }),

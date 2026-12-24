@@ -5,6 +5,7 @@ import {
   history,
   invoiceXml,
   logIn,
+  openCard,
   reviewerLogin,
   upload,
 } from "./helpers";
@@ -50,6 +51,7 @@ test("reject an invoice and reopen it", async ({ page }) => {
     page.getByRole("button", { name: "Freigeben", exact: true }),
   ).toBeVisible();
   await expect(page.getByLabel("Grund für das Wiederöffnen")).toHaveCount(0);
+  await openCard(page, "Verlauf");
   // Audit actions; exact, so the lower-case status badges do not match.
   await expect(
     history(page).getByText("Abgelehnt", { exact: true }),

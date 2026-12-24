@@ -22,14 +22,14 @@ const NOTED_CHECKS = [
   "low_confidence",
 ] as const satisfies readonly CheckType[];
 
-type NotedCheck = (typeof NOTED_CHECKS)[number];
+export type NotedCheck = (typeof NOTED_CHECKS)[number];
 
 /** One note per row: its message, how many more there are, and the check when it has no note. */
 export type QueueNote =
   | { key: NotedCheck | "override"; more: number }
   | { key: "other"; check: string; more: number };
 
-function isNoted(check: string): check is NotedCheck {
+export function isNoted(check: string): check is NotedCheck {
   return isCheckType(check) && NOTED_CHECKS.some((noted) => noted === check);
 }
 

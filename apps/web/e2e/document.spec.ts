@@ -4,6 +4,9 @@ import {
   apiAs,
   invoiceXml,
   logIn,
+  openCard,
+  openNote,
+  openPassed,
   reviewerLogin,
   upload,
   uploadFixture,
@@ -44,6 +47,7 @@ test("click the IBAN of a PDF invoice: its place on the page is marked", async (
   await expect(pdfPage).toBeVisible();
   await expect(page.getByTestId("pdf-highlight")).toHaveCount(0);
 
+  await openCard(page, "Ausgelesene Felder");
   await page
     .getByRole("button", {
       name: "IBAN des Zahlungsempfängers im Dokument zeigen",
@@ -67,6 +71,7 @@ test("open an XRechnung: the visualization shows it, the clicked term is marked"
   await expect(frame.getByText(xml.number).first()).toBeVisible();
   await expect(frame.locator("#highlight")).toHaveCount(0);
 
+  await openCard(page, "Ausgelesene Felder");
   await page
     .getByRole("button", {
       name: "IBAN des Zahlungsempfängers im Dokument zeigen",
@@ -75,4 +80,15 @@ test("open an XRechnung: the visualization shows it, the clicked term is marked"
   const mark = frame.locator("#highlight");
   await expect(mark).toBeVisible();
   await expect(mark).toHaveClass(/BT-84/);
+});
+
+test("a note marks its field on the document", async ({ page }) => {
+  await logIn(page, login);
+  await page.goto(`/invoices/${pdfId}`);
+  await expect(page.getByRole("img", { name: "Seite 1 von 1" })).toBeVisible();
+  await expect(page.getByTestId("pdf-highlight")).toHaveCount(0);
+
+  await openPassed(page);
+  await openNote(page, /USt und Gesamtbetrag stimmen/);
+  await expect(page.getByTestId("pdf-highlight").first()).toBeVisible();
 });

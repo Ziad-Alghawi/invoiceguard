@@ -257,10 +257,9 @@
     }
   },
   "Invoice": {
-    "received": "{source} · received {date}",
+    "received": "received {date}",
     "download": "Download original",
     "llmCalls": "{count, plural, one {# LLM call} other {# LLM calls}}, ${cost}",
-    "checks": "Checks",
     "investigation": "Investigation",
     "fields": "Extracted fields",
     "decision": "Decision",
@@ -274,7 +273,49 @@
     "rerunHint": "The KoSIT check was skipped, processing failed, or a bank change was confirmed since the checks ran: run it again.",
     "source": "Received by mail",
     "routing": "Who approves",
-    "appliedRules": "Applied rules"
+    "appliedRules": "Applied rules",
+    "summary": {
+      "ready": "Everything checks out. Ready for approval.",
+      "question": "One question before approval: {note}.",
+      "points": "{count} points before approval",
+      "approved": "This invoice is approved.",
+      "rejected": "This invoice is rejected.",
+      "failed": "This invoice could not be processed.",
+      "blocked": "This invoice is blocked.",
+      "waiting": "This invoice has not been checked yet."
+    },
+    "notes": "Notes",
+    "notesCount": "{count, plural, one {# note} other {# notes}}",
+    "folded": "{passed, plural, =0 {No check passed} one {# check passed} other {# checks passed}}{skipped, plural, =0 {} other {, # not run}}",
+    "open": {
+      "ibanInvalid": "The IBAN is not valid",
+      "ibanNotCompared": "Bank account can't be compared, unknown supplier",
+      "noIban": "No IBAN on the invoice",
+      "manyIbans": "More than one IBAN on the invoice",
+      "noOrder": "No order number on the invoice",
+      "unknownOrder": "Purchase order not found",
+      "kositHints": "Remarks on the e-invoice format",
+      "pdfNotReadable": "PDF without readable text, not compared with the XML"
+    },
+    "passed": {
+      "duplicate": "No duplicate invoice found",
+      "iban": "Paid to the known bank account",
+      "kosit": "E-invoice formally valid",
+      "low_confidence": "All fields read with enough confidence",
+      "pdf_xml": "PDF and XML match",
+      "payee_name": "Account holder matches the supplier",
+      "po_match": "{order, select, none {Matches the purchase order} other {Matches purchase order {order}}}",
+      "prompt_injection": "No hidden instructions for the AI",
+      "sender_authentication": "Sender verified",
+      "sender_domain": "Known sender domain",
+      "supplier_known": "Known supplier",
+      "tax_rules": "All required details present",
+      "vat_id_vies": "VAT ID confirmed",
+      "vat_math": "VAT and total add up",
+      "taxPartly": "Required details present, as far as readable",
+      "other": "{label}: fine"
+    },
+    "skipped": "{label}: not checked"
   },
   "Document": {
     "loading": "Loading the PDF …",
@@ -287,7 +328,6 @@
     "viewXml": "E-invoice (XML)"
   },
   "Checks": {
-    "none": "No checks run yet.",
     "evidence": "Evidence"
   },
   "Fields": {

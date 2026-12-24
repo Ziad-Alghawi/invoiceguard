@@ -36,7 +36,10 @@ test("approve a ready invoice by keyboard", async ({ page }) => {
   }
   await expect(link).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("heading", { name: invoice.file })).toBeVisible();
+  // The invoice page is headed by the supplier; the file name is in the line below.
+  const title = page.getByRole("heading", { name: "Demo IT-Service GmbH" });
+  await expect(title).toBeVisible();
+  await expect(page.getByRole("main").getByText(invoice.file)).toBeVisible();
 
   // ? lists the keys; Esc closes the list, not the invoice.
   await page.keyboard.press("?");
@@ -44,7 +47,8 @@ test("approve a ready invoice by keyboard", async ({ page }) => {
   await expect(help).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(help).toBeHidden();
-  await expect(page.getByRole("heading", { name: invoice.file })).toBeVisible();
+  await expect(title).toBeVisible();
+  await expect(page.getByRole("main").getByText(invoice.file)).toBeVisible();
 
   // a asks first; Enter confirms (the confirm button has the focus).
   await page.keyboard.press("a");

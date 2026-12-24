@@ -6,6 +6,9 @@ import {
   history,
   invoiceXml,
   logIn,
+  openCard,
+  openNote,
+  openPassed,
   reviewerLogin,
   upload,
 } from "./helpers";
@@ -82,12 +85,18 @@ test("an approver confirms a new IBAN after a call-back", async ({ page }) => {
   await dialog.getByRole("button", { name: "Bestätigen" }).click();
 
   await expect(page.getByText(/nach Anruf bei Frau Beispiel/)).toBeVisible();
+  await openCard(page, "Verlauf");
   await expect(
     history(page).getByText("Bankänderung bestätigt", { exact: true }),
   ).toBeVisible();
   // The worker runs the checks again on the new master data.
   await expect(async () => {
     await page.reload();
+    await expect(
+      history(page).getByText("Zahlung an das bekannte Bankkonto"),
+    ).toBeAttached({ timeout: 1_000 });
+    await openPassed(page);
+    await openNote(page, /Zahlung an das bekannte Bankkonto/);
     await expect(page.getByText(/matches a verified account of/)).toBeVisible({
       timeout: 1_000,
     });

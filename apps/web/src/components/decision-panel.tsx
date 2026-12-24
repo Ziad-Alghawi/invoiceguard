@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useActionState, useEffect, useRef } from "react";
 
 import type { ActionState } from "@/app/actions";
-import { useCheckTypeLabel } from "@/components/check-list";
+import { useCheckTypeLabel } from "@/components/check-type-label";
 import {
   accountField,
   type Bookings,
@@ -43,12 +43,11 @@ export type OverrideRequest = {
 const INITIAL: ActionState = { error: null };
 const UNROUTED = { can_approve: true, final: true };
 const BUTTON =
-  "inline-flex h-9 items-center justify-center rounded-md px-4 text-sm font-medium disabled:opacity-50";
-const PRIMARY = `${BUTTON} bg-primary text-primary-foreground`;
-const DANGER = `${BUTTON} bg-destructive text-white dark:text-background`;
-const OUTLINE = `${BUTTON} border bg-background`;
-const TEXTAREA = "w-full rounded-md border bg-background p-2 text-sm";
-const SELECT = "h-9 w-full rounded-md border bg-background px-2 text-sm";
+  "inline-flex min-h-10 items-center justify-center rounded-lg px-4 py-2 text-sm font-medium transition-colors disabled:opacity-50";
+const PRIMARY = `${BUTTON} bg-primary text-primary-foreground hover:bg-primary/90`;
+const OUTLINE = `${BUTTON} border bg-card hover:bg-muted`;
+const TEXTAREA = "w-full rounded-lg border bg-background p-2 text-sm";
+const SELECT = "h-9 w-full rounded-lg border bg-background px-2 text-sm";
 
 function ErrorText({ state }: { state: ActionState }) {
   return state.error ? (
@@ -256,7 +255,7 @@ export function DecisionPanel({
           <dialog
             ref={approveDialog}
             aria-labelledby="approve-confirm-title"
-            className="m-auto rounded-md border bg-background p-4 text-foreground shadow-lg backdrop:bg-black/40"
+            className="m-auto rounded-2xl border bg-background p-4 text-foreground shadow-lg backdrop:bg-black/40"
           >
             <p id="approve-confirm-title" className="mb-4 text-sm font-medium">
               {t("confirmApprove")}
@@ -290,15 +289,13 @@ export function DecisionPanel({
           aria-label={t("requestForm")}
           className="flex flex-col gap-2"
         >
-          <p className="text-sm text-destructive">
-            {t("blockedBy", { checks })}
-          </p>
+          <p className="text-sm">{t("blockedBy", { checks })}</p>
           <ReasonField label={t("overrideReason")} name="override_reason" />
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" name="confirm" required />
             {t("confirmChecked")}
           </label>
-          <button type="submit" disabled={busy} className={DANGER}>
+          <button type="submit" disabled={busy} className={PRIMARY}>
             {t("requestOverride")}
           </button>
           <ErrorText state={requestState} />
@@ -324,7 +321,7 @@ export function DecisionPanel({
                     type="submit"
                     formAction={confirmAction}
                     disabled={busy}
-                    className={DANGER}
+                    className={PRIMARY}
                   >
                     {t("confirmOverride")}
                   </button>

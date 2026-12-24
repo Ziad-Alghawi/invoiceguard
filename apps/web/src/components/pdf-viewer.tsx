@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
+import { useSelection } from "@/components/review-selection";
 import { type Highlight, highlightStyle } from "@/lib/locations";
 
 type PdfDocument = import("pdfjs-dist").PDFDocumentProxy;
@@ -64,9 +65,12 @@ function PdfPage({
 
   const first = highlights[0];
   const markRef = useRef<HTMLDivElement>(null);
+  const { follow } = useSelection();
   useEffect(() => {
-    markRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
-  }, [first]);
+    if (follow) {
+      markRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+    }
+  }, [first, follow]);
 
   return (
     <div

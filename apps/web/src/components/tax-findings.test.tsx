@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import de from "../../messages/de.json";
 import en from "../../messages/en.json";
-import { CheckList } from "@/components/check-list";
+import { CheckDetails } from "@/components/check-details";
 import type { InvoiceCheck } from "@/lib/invoices";
 import { ERROR_CLASSES, TAX_ITEMS, taxEvidence } from "@/lib/tax";
 import { renderWithIntl } from "@/test/intl";
@@ -40,9 +40,8 @@ const TAX_CHECK: InvoiceCheck = {
 
 describe("TaxFindings", () => {
   it("shows each finding with its error class and input-VAT effect in German", () => {
-    renderWithIntl(<CheckList checks={[TAX_CHECK]} />, { locale: "de" });
+    renderWithIntl(<CheckDetails check={TAX_CHECK} />, { locale: "de" });
 
-    expect(screen.getByText("Pflichtangaben (§14 UStG)")).toBeTruthy();
     expect(screen.getByText("Inhaltlicher Fehler")).toBeTruthy();
     expect(screen.getByText("Leistungsdatum")).toBeTruthy();
     expect(screen.getByText("§14 Abs. 4 Nr. 6 UStG")).toBeTruthy();
@@ -67,7 +66,7 @@ describe("TaxFindings", () => {
         not_readable: ["delivery_date", "parties"],
       },
     };
-    renderWithIntl(<CheckList checks={[check]} />, { locale: "en" });
+    renderWithIntl(<CheckDetails check={check} />, { locale: "en" });
 
     expect(screen.getByText(/Small-amount invoice up to €250/)).toBeTruthy();
     expect(

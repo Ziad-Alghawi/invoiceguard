@@ -6,6 +6,7 @@ import {
   history,
   invoiceXml,
   logIn,
+  openCard,
   reviewerLogin,
   upload,
 } from "./helpers";
@@ -52,7 +53,7 @@ test("a reviewer requests an override and a second person approves it", async ({
   await expect(
     page.getByText(/Gesperrt durch fehlgeschlagene Prüfungen: IBAN\./),
   ).toBeVisible();
-  // The status reason under the title and in the history, in German (ADR-027).
+  // The failed checks in the decision and in the history, in German (ADR-027).
   await expect(
     page.getByText("Fehlgeschlagene Prüfungen: IBAN.").first(),
   ).toBeVisible();
@@ -91,6 +92,7 @@ test("a reviewer requests an override and a second person approves it", async ({
       "Keine Entscheidung möglich, solange die Rechnung freigegeben ist.",
     ),
   ).toBeVisible();
+  await openCard(page, "Verlauf");
   // The audit history (exact: the paragraph above also says "beantragt von").
   await expect(
     history(page).getByText("Ausnahmefreigabe beantragt", { exact: true }),

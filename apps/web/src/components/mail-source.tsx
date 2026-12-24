@@ -27,7 +27,7 @@ export function MailSource({ mail }: { mail: InvoiceMail }) {
   const locale = useLocale();
   const from = sender(mail) ?? t("unknownSender");
   return (
-    <div className="flex flex-col gap-2 rounded-md border p-3 text-sm">
+    <div className="flex flex-col gap-2 text-sm">
       <p>
         {t("receivedBy", {
           from,

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { history, invoiceXml, logIn, reviewerLogin } from "./helpers";
+import { history, invoiceXml, logIn, openCard, reviewerLogin } from "./helpers";
 
 /**
  * The upload page (R2-7): a reviewer uploads an XRechnung XML, sees it checked and finds it in
@@ -53,6 +53,7 @@ test("upload an XML invoice and find it in the queue", async ({ page }) => {
   await page.getByRole("link", { name: "← Rechnungseingang" }).click();
   await expect(page.getByRole("link", { name: file })).toBeVisible();
   await page.getByRole("link", { name: file }).click();
+  await openCard(page, "Verlauf");
   await expect(
     history(page).getByText("Eingegangen", { exact: true }),
   ).toBeVisible();

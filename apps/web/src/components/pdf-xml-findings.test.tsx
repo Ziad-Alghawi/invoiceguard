@@ -1,7 +1,7 @@
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { CheckList } from "@/components/check-list";
+import { CheckDetails } from "@/components/check-details";
 import { CreditNoteBadge } from "@/components/credit-note-badge";
 import type { InvoiceCheck } from "@/lib/invoices";
 import { pdfXmlEvidence } from "@/lib/pdf-xml";
@@ -22,21 +22,19 @@ function check(evidence: Record<string, unknown>): InvoiceCheck {
 describe("PdfXmlFindings", () => {
   it("names the XML value and what the PDF prints instead", () => {
     renderWithIntl(
-      <CheckList
-        checks={[
-          check({
-            checkable: true,
-            compared: ["BT-1", "BT-112", "BT-84"],
-            mismatches: [
-              {
-                term: "BT-84",
-                xml: "DE111",
-                pdf: ["<b>DE222</b>"],
-              },
-              { term: "BT-112", xml: "100.00 EUR" },
-            ],
-          }),
-        ]}
+      <CheckDetails
+        check={check({
+          checkable: true,
+          compared: ["BT-1", "BT-112", "BT-84"],
+          mismatches: [
+            {
+              term: "BT-84",
+              xml: "DE111",
+              pdf: ["<b>DE222</b>"],
+            },
+            { term: "BT-112", xml: "100.00 EUR" },
+          ],
+        })}
       />,
     );
 
@@ -49,7 +47,7 @@ describe("PdfXmlFindings", () => {
   });
 
   it("says when the PDF could not be compared", () => {
-    renderWithIntl(<CheckList checks={[check({ checkable: false })]} />, {
+    renderWithIntl(<CheckDetails check={check({ checkable: false })} />, {
       locale: "de",
     });
 
