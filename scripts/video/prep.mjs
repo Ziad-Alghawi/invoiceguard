@@ -10,7 +10,7 @@ const FIXTURES = path.join(ROOT, "apps", "api", "tests", "fixtures");
 const E2E_FIXTURES = path.join(ROOT, "apps", "web", "e2e", "fixtures");
 
 export const FILES = {
-  tax: "video-tax-no-delivery-date.xml",
+  tax: "video-tax-missing-date.xml",
   pdf: "zugferd-buerobedarf.pdf",
   rule: (n) => `video-rule-${n}.xml`,
 };
@@ -90,11 +90,16 @@ export async function ensureMail(page, subject) {
   throw new Error(`sample mail "${subject}" did not arrive`);
 }
 
-/** An XRechnung without a delivery date: a content error under §14 Abs. 4 Nr. 6 UStG. */
+/**
+ * An XRechnung without a delivery date: a content error under §14 Abs. 4 Nr. 6 UStG. It is dated 16
+ * days before the sample it copies, or the duplicate check would flag it too.
+ */
 export async function ensureTaxInvoice(page) {
   if (await invoiceLinkHref(page, FILES.tax)) return;
-  const xml = await fixtureXml("ubl_xrechnung.xml", "2026-IT-0815", "VIDEO-TAX-1", (text) =>
-    text.replace(/<cac:Delivery>[\s\S]*?<\/cac:Delivery>/, ""),
+  const xml = await fixtureXml("ubl_xrechnung.xml", "2026-IT-0815", "VIDEO-TAX-2", (text) =>
+    text
+      .replace(/<cac:Delivery>[\s\S]*?<\/cac:Delivery>/, "")
+      .replace(/(<cbc:(?:Issue|Due)Date>)([\d-]+)/g, (_, tag, day) => tag + daysBefore(day, 16)),
   );
   const row = await upload(page, FILES.tax, "application/xml", xml);
   if (!/gesperrt/.test(row)) throw new Error(`tax invoice is not blocked: ${row}`);

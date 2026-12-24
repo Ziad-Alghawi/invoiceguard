@@ -50,7 +50,10 @@ for (const id of todo) {
       prepared.add(need);
     }
     await rm(path.join(BUILD, "raw", id), { recursive: true, force: true });
-    const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error("scene took longer than 4 minutes")), 240_000));
+    let timer;
+    const timeout = new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error("scene took longer than 4 minutes")), 240_000);
+    });
     const result = await Promise.race([recordScene(browser, {
       id,
       session: scene.session ? sessions[scene.session] : null,
@@ -59,6 +62,7 @@ for (const id of todo) {
       speech: await speechFor(id),
       act: scene.act,
     }), timeout]).finally(async () => {
+      clearTimeout(timer);
       if (!scene.cleanup) return;
       const hidden = await hiddenPage(browser, "approver");
       try {

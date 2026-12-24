@@ -156,27 +156,29 @@ export function overlay() {
     });
   };
 
-  /** A hand-drawn loop that draws itself around a rectangle, then fades. */
-  fx.circle = (r, { color = "#F3E07A", hold = 1800, pad = 16, draw = 650, width = 5 } = {}) => {
+  /** A hand-drawn loop that draws itself around a rectangle, then fades. `snug` stays within 7 px of it, for crowded text. */
+  fx.circle = (r, { color = "#F3E07A", hold = 1800, pad = 16, draw = 650, width = 5, snug = false } = {}) => {
+    if (snug) [pad, width] = [2.8, 2.5];
     const svg = svgRoot();
     const cx = r.x + r.width / 2;
     const cy = r.y + r.height / 2;
     const rx = r.width / 2 + pad * 1.6;
-    const ry = Math.max(r.height / 2 + pad, 17);
+    const ry = Math.max(r.height / 2 + pad, snug ? 0 : 17);
     const turns = 1.08;
+    const round = snug ? 0.3 : 0.62; // smaller is closer to a rectangle, which clears the first and last letter
     const n = 110;
     let d = "";
     for (let i = 0; i <= n; i++) {
       const a = -2.2 + (i / n) * Math.PI * 2 * turns;
-      const grow = 1 + 0.06 * (i / n);
+      const grow = snug ? 1 : 1 + 0.06 * (i / n);
       const c = Math.cos(a);
       const s = Math.sin(a);
-      const px = cx + rx * grow * Math.sign(c) * Math.pow(Math.abs(c), 0.62);
-      const py = cy + ry * grow * Math.sign(s) * Math.pow(Math.abs(s), 0.62);
+      const px = cx + rx * grow * Math.sign(c) * Math.pow(Math.abs(c), round);
+      const py = cy + ry * grow * Math.sign(s) * Math.pow(Math.abs(s), round);
       d += `${i ? "L" : "M"}${px.toFixed(1)} ${py.toFixed(1)}`;
     }
     // A slightly wider petrol line underneath keeps the yellow readable on white paper.
-    const lines = color === "#F3E07A" ? [["#0F4A58", width + 3], [color, width]] : [[color, width]];
+    const lines = color === "#F3E07A" ? [["#0F4A58", width + (snug ? 1.5 : 3)], [color, width]] : [[color, width]];
     for (const [c, w] of lines) {
       const path = document.createElementNS(NS, "path");
       path.setAttribute("d", d);
@@ -185,6 +187,16 @@ export function overlay() {
       drawIn(path, draw);
     }
     fade(svg, draw + hold);
+  };
+
+  /** A yellow highlighter stroke across a rectangle. It multiplies with the page, so the text stays on top. */
+  fx.highlight = (r, { hold = 1800, draw = 500 } = {}) => {
+    const el = document.createElement("div");
+    el.style.cssText = `position:fixed;z-index:2147483646;pointer-events:none;left:${r.x - 3}px;top:${r.y - 1}px;width:${r.width + 6}px;height:${r.height + 2}px;border-radius:3px;background:#F3E07A;mix-blend-mode:multiply;transform-origin:left`;
+    // Outside the overlay's own layer: the blend only reaches the page from there.
+    document.documentElement.appendChild(el);
+    el.animate([{ transform: "scaleX(0)" }, { transform: "none" }], { duration: draw, easing: "ease-out" });
+    fade(el, draw + hold);
   };
 
   /** A curved arrow that draws itself from one point to another. */

@@ -389,6 +389,12 @@ export class Actor {
     await this.page.evaluate(([r, o]) => window.__fx.circle(r, o), [box, options]);
   }
 
+  /** A highlighter stroke behind some words. */
+  async highlight(locator, options = {}) {
+    const box = await this.box(locator);
+    await this.page.evaluate(([r, o]) => window.__fx.highlight(r, o), [box, options]);
+  }
+
   /** Same as `circle`; kept so older scenes read the same. */
   async mark(locator, ms = 2200) {
     await this.circle(locator, { hold: ms - 650 });

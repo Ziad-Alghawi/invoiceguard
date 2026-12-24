@@ -170,9 +170,9 @@ export const SCENES = {
       await h.zoom(findings);
       await h.word("law", { early: 0.3 });
       await h.icon("tax", law, { dx: 150, dy: 20 });
-      await h.circle(law, { pad: 6 });
+      await h.circle(await h.textBox(law), { snug: true });
       await h.word("VAT", { early: 0.3 });
-      await h.circle(await h.textBox(findings, "Kein Vorsteuerabzug"), { color: amber, pad: 6 });
+      await h.highlight(await h.textBox(findings, "Kein Vorsteuerabzug"));
       await h.pause(1600);
     },
   },
