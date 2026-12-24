@@ -1,6 +1,6 @@
 # Status
 
-**Current milestone:** V5 — pitch video in the Petrol look (ADR-043): recorded, waiting for the upload
+**Current milestone:** V5 — pitch video in the Petrol look (ADR-043): done, waiting for review
 **Last updated:** 2026-12-24
 
 ## Done
