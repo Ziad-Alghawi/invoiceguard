@@ -20,12 +20,18 @@ from invoiceguard_api.visualization import (
 
 VISUALIZATION_URL_ENV = "INVOICEGUARD_TEST_VISUALIZATION_URL"
 
-# The shape of the KoSIT viewer's page: scripts, tab buttons with handlers, hidden panels and a
-# CSS class per business term.
-VIEWER_PAGE = """<html lang="de"><head><title>XRechnung</title>
-<script>function show(e) { alert(1) }</script></head>
+NO_SCRIPT_TEXT = "Inhalte auf dieser Seite sind ohne JavaScript nur eingeschränkt darstellbar."
+DISCLAIMER = "Wir übernehmen keine Haftung für die Richtigkeit der Daten."
+
+# The shape of the KoSIT viewer's page: scripts, tab buttons with handlers, the no-script box and
+# the disclaimer, hidden panels and a CSS class per business term.
+VIEWER_PAGE = f"""<html lang="de"><head><title>XRechnung</title>
+<script>function show(e) {{ alert(1) }}</script></head>
 <body onload="init()"><div class="menue"><button onclick="show(this)">Details</button></div>
-<div id="uebersicht" class="divShow"><div class="BT-1 boxdaten wert">RE-1</div>
+<div id="uebersicht" class="divShow"><noscript>
+<div class="noscript">{NO_SCRIPT_TEXT}</div></noscript>
+<div class="haftungausschluss">{DISCLAIMER}</div>
+<div class="BT-1 boxdaten wert">RE-1</div>
 <div class="BT-84 boxdaten wert" onmouseover="steal()">DE60 1234</div></div>
 <div id="details" class="divHide">
 <div class="BT-153 boxdaten wert">Notebook</div><div class="BT-153 boxdaten wert">Setup</div>
@@ -44,6 +50,21 @@ def test_static_page_has_no_scripts_or_handlers_and_shows_every_panel() -> None:
     assert [a for e in page.iter() for a in e.attrib if str(a).lower().startswith("on")] == []
     assert ".divHide, .divShow { display: block !important; }" in static
     assert page.get_element_by_id(HIGHLIGHT_ID, None) is None
+
+
+def test_the_no_script_box_is_removed_and_the_disclaimer_stays() -> None:
+    static = make_static(VIEWER_PAGE, "BT-84")
+    page = _page(static)
+    assert page.xpath("//noscript | //*[@class='noscript']") == []
+    assert NO_SCRIPT_TEXT not in page.text_content()
+    assert page.xpath("string(//*[@class='haftungausschluss'])") == DISCLAIMER
+    assert ".haftungausschluss { border: 0 !important; background: none !important;" in static
+    assert page.get_element_by_id(HIGHLIGHT_ID).text == "DE60 1234"
+
+
+def test_text_after_a_removed_element_stays() -> None:
+    page = _page(make_static("<p>a<script>x()</script>b<noscript>no</noscript>c</p>"))
+    assert page.xpath("string(//p)") == "abc"
 
 
 def test_the_clicked_term_is_marked_and_line_terms_by_line() -> None:
@@ -166,7 +187,9 @@ def test_real_visualization_marks_the_iban_row(
     marked = static.get_element_by_id(HIGHLIGHT_ID)
     assert "BT-84" in marked.get("class").split()
     assert marked.text_content().replace(" ", "").startswith("DE")
-    assert static.xpath("//script") == []
+    assert static.xpath("//script | //noscript") == []
+    assert "JavaScript" not in static.xpath("string(//body)")
+    assert DISCLAIMER in static.xpath("string(//body)")
 
 
 @pytest.mark.kosit
