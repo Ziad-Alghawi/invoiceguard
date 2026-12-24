@@ -238,6 +238,7 @@
     "sortedDesc": "Fälligkeit: späteste zuerst ↓",
     "notes": {
       "iban": "Neues Bankkonto, bitte bestätigen",
+      "ibanCheck": "Bankkonto prüfen",
       "po_match": "Weicht von der Bestellung ab",
       "prompt_injection": "Versteckter Hinweis an die KI gefunden",
       "duplicate": "Sieht aus wie eine doppelte Rechnung",
@@ -257,10 +258,9 @@
     }
   },
   "Invoice": {
-    "received": "{source} · eingegangen am {date}",
+    "received": "eingegangen am {date}",
     "download": "Original herunterladen",
     "llmCalls": "{count, plural, one {# LLM-Aufruf} other {# LLM-Aufrufe}}, ${cost}",
-    "checks": "Prüfungen",
     "investigation": "Untersuchung",
     "fields": "Ausgelesene Felder",
     "decision": "Entscheidung",
@@ -274,7 +274,49 @@
     "rerunHint": "Die KoSIT-Prüfung wurde übersprungen, die Verarbeitung ist fehlgeschlagen oder seit den Prüfungen wurde eine Bankänderung bestätigt: erneut ausführen.",
     "source": "Per Mail erhalten",
     "routing": "Wer gibt frei",
-    "appliedRules": "Angewendete Regeln"
+    "appliedRules": "Angewendete Regeln",
+    "summary": {
+      "ready": "Alles stimmt. Bereit zur Freigabe.",
+      "question": "Eine Frage vor der Freigabe: {note}.",
+      "points": "{count} Punkte vor der Freigabe",
+      "approved": "Diese Rechnung ist freigegeben.",
+      "rejected": "Diese Rechnung ist abgelehnt.",
+      "failed": "Diese Rechnung konnte nicht verarbeitet werden.",
+      "blocked": "Diese Rechnung ist gesperrt.",
+      "waiting": "Diese Rechnung ist noch nicht geprüft."
+    },
+    "notes": "Notizen",
+    "notesCount": "{count, plural, one {# Notiz} other {# Notizen}}",
+    "folded": "{passed, plural, =0 {Keine Prüfung bestanden} one {# Prüfung bestanden} other {# Prüfungen bestanden}}{skipped, plural, =0 {} other {, # nicht gelaufen}}",
+    "open": {
+      "ibanInvalid": "Die IBAN ist ungültig",
+      "ibanNotCompared": "Bankkonto nicht vergleichbar, Lieferant unbekannt",
+      "noIban": "Keine IBAN auf der Rechnung",
+      "manyIbans": "Mehrere IBANs auf der Rechnung",
+      "noOrder": "Keine Bestellnummer auf der Rechnung",
+      "unknownOrder": "Bestellung nicht gefunden",
+      "kositHints": "Hinweise zum Format der E-Rechnung",
+      "pdfNotReadable": "PDF ohne lesbaren Text, nicht mit dem XML verglichen"
+    },
+    "passed": {
+      "duplicate": "Keine doppelte Rechnung gefunden",
+      "iban": "Zahlung an das bekannte Bankkonto",
+      "kosit": "E-Rechnung formal gültig",
+      "low_confidence": "Alle Felder sicher genug gelesen",
+      "pdf_xml": "PDF und XML stimmen überein",
+      "payee_name": "Kontoinhaber passt zum Lieferanten",
+      "po_match": "{order, select, none {Passt zur Bestellung} other {Passt zur Bestellung {order}}}",
+      "prompt_injection": "Keine versteckten Hinweise an die KI",
+      "sender_authentication": "Absender bestätigt",
+      "sender_domain": "Bekannte Absender-Domain",
+      "supplier_known": "Bekannter Lieferant",
+      "tax_rules": "Alle Pflichtangaben vorhanden",
+      "vat_id_vies": "USt-IdNr. bestätigt",
+      "vat_math": "USt und Gesamtbetrag stimmen",
+      "taxPartly": "Pflichtangaben vorhanden, soweit lesbar",
+      "other": "{label}: in Ordnung"
+    },
+    "skipped": "{label}: nicht geprüft"
   },
   "Document": {
     "loading": "PDF wird geladen …",
@@ -287,7 +329,6 @@
     "viewXml": "E-Rechnung (XML)"
   },
   "Checks": {
-    "none": "Noch keine Prüfungen gelaufen.",
     "evidence": "Nachweis"
   },
   "Fields": {

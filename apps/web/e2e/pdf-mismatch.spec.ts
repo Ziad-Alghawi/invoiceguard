@@ -3,7 +3,7 @@ import path from "node:path";
 
 import { expect, test } from "@playwright/test";
 
-import { apiAs, logIn, reviewerLogin, upload } from "./helpers";
+import { apiAs, logIn, openNote, reviewerLogin, upload } from "./helpers";
 
 /**
  * PDF-vs-XML (ADR-034): a hybrid invoice whose printed IBAN differs from the XML's payee IBAN is
@@ -32,6 +32,7 @@ test("an IBAN printed differently from the XML shows as a mismatch", async ({
   await logIn(page, login);
   await page.getByRole("link", { name: file }).click();
 
+  await openNote(page, "PDF und XML stimmen nicht überein");
   const findings = page.getByTestId("pdf-xml-findings");
   await expect(findings.getByText(/PDF und XML weichen ab/)).toBeVisible();
   await expect(findings.getByText("IBAN des Empfängers")).toBeVisible();

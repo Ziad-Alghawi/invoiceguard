@@ -74,9 +74,9 @@ test("a blocked invoice gets a finding and a German email draft", async ({
   ).toBeVisible();
   await expect(page.getByText(/Mit freundlichen Grüßen/)).toBeVisible();
   // The agent proposes; the invoice is still blocked and waits for people.
-  await expect(page.getByRole("heading", { level: 1 })).toContainText(
-    changedIban.file,
-  );
+  await expect(
+    page.getByRole("main").getByText(changedIban.file),
+  ).toBeVisible();
   await expect(
     page.locator("main").getByText("gesperrt").first(),
   ).toBeVisible();

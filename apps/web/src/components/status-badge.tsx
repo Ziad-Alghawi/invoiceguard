@@ -1,6 +1,6 @@
 import { useTranslations } from "next-intl";
 
-import type { CheckStatus, InvoiceStatus } from "@/lib/invoices";
+import type { InvoiceStatus } from "@/lib/invoices";
 import { cn } from "@/lib/utils";
 
 const GOOD = "border-ok/30 bg-ok-soft text-ok";
@@ -43,13 +43,6 @@ const TONE_DOT: Record<Tone, string> = {
   neutral: "bg-muted-foreground",
 };
 
-const CHECK_STYLES: Record<CheckStatus, string> = {
-  passed: GOOD,
-  failed: BAD,
-  warning: WARN,
-  skipped: NEUTRAL,
-};
-
 const BADGE =
   "inline-flex w-fit items-center rounded-md border px-2 py-0.5 text-xs font-medium whitespace-nowrap";
 
@@ -62,7 +55,7 @@ export function StatusBadge({ status }: { status: InvoiceStatus }) {
   );
 }
 
-/** The status as plain small text, for the invoice list. */
+/** The status as plain small text, for the invoice list and the invoice page. */
 export function StatusLabel({ status }: { status: InvoiceStatus }) {
   const t = useTranslations("Codes.invoiceStatus");
   return (
@@ -83,9 +76,4 @@ export function StatusDot({ status }: { status: InvoiceStatus }) {
       )}
     />
   );
-}
-
-export function CheckStatusBadge({ status }: { status: CheckStatus }) {
-  const t = useTranslations("Codes.checkStatus");
-  return <span className={cn(BADGE, CHECK_STYLES[status])}>{t(status)}</span>;
 }

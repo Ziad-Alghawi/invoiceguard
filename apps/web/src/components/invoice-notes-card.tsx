@@ -77,7 +77,14 @@ const PAPER = {
   iban: "IBAN",
 } as const;
 
-function Badge({ number, tone }: { number: number; tone: NoteTone }) {
+/** A note's number, coloured by what it asks for. */
+export function NoteBadge({
+  number,
+  tone,
+}: {
+  number: number;
+  tone: NoteTone;
+}) {
   return (
     <span
       className={cn(
@@ -119,7 +126,7 @@ function Paper({
         {children}
         {note && (
           <span className="absolute top-1.5 right-1.5">
-            <Badge number={index + 1} tone={note.tone} />
+            <NoteBadge number={index + 1} tone={note.tone} />
           </span>
         )}
       </div>
@@ -350,7 +357,7 @@ export function InvoiceNotesCard({
                     NOTE[note.tone],
                   )}
                 >
-                  <Badge number={index + 1} tone={note.tone} />
+                  <NoteBadge number={index + 1} tone={note.tone} />
                   <span>
                     {note.title}
                     {note.detail && (

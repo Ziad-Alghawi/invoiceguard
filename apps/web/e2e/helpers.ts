@@ -129,7 +129,29 @@ export async function logIn(page: Page, login: Login) {
   ).toBeVisible();
 }
 
-/** The invoice page's sidebar with the decision and the audit history. */
+/** The invoice page's column with the notes, the decision and the audit history. */
 export function history(page: Page) {
   return page.getByRole("complementary");
+}
+
+/** Opens a closed card of the invoice page by its heading ("Verlauf", "Ausgelesene Felder"). */
+export async function openCard(page: Page, title: string) {
+  const heading = page.getByRole("heading", { name: title });
+  const card = history(page).locator("details").filter({ has: heading });
+  await card.getByRole("heading", { name: title }).click();
+  await expect(card).toHaveAttribute("open");
+}
+
+/** Opens the line that folds the passed notes. */
+export async function openPassed(page: Page) {
+  await history(page)
+    .getByText(/Prüfung(en)? bestanden/)
+    .click();
+}
+
+/** Opens a note's details by its sentence. */
+export async function openNote(page: Page, sentence: string | RegExp) {
+  const note = history(page).getByRole("button", { name: sentence });
+  await note.click();
+  await expect(note).toHaveAttribute("aria-expanded", "true");
 }

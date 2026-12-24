@@ -62,6 +62,11 @@ const endCard = (page) =>
   );
 
 const MAIL_HREF = "a[href^='/mails/']";
+/** An invoice page's note, by its sentence; a click opens its details. */
+const note = (page, sentence) => page.getByRole("complementary").getByRole("button", { name: sentence });
+const TAX_NOTE = "Eine Pflichtangabe fehlt";
+/** The heading of the closed card with the extracted fields; a click opens it. */
+const fieldsCard = (page) => page.getByRole("heading", { name: "Ausgelesene Felder" });
 const pushIn = (h, ms) => h.cameraGo({ z: 1.08, cx: 0.5, cy: 0.5 }, ms);
 
 export const SCENES = {
@@ -146,7 +151,8 @@ export const SCENES = {
     act: async (h, page) => {
       const findings = page.getByTestId("tax-findings");
       await h.moveTo(700, 380);
-      await h.click(page.getByRole("link", { name: prep.FILES.tax, exact: true }), { nav: findings });
+      await h.click(page.getByRole("link", { name: prep.FILES.tax, exact: true }), { nav: note(page, TAX_NOTE) });
+      await h.click(note(page, TAX_NOTE));
       await h.zoom(findings);
       await h.word("delivery", { early: 0.2 });
       await h.circle(findings.getByText("Inhaltlicher Fehler"), { color: RED });
@@ -317,8 +323,9 @@ export const SCENES = {
     needs: ["pdf"],
     act: async (h, page) => {
       const number = page.getByRole("button", { name: "Rechnungsnummer im Dokument zeigen" });
-      await h.click(page.getByRole("link", { name: prep.FILES.pdf, exact: true }), { nav: number });
+      await h.click(page.getByRole("link", { name: prep.FILES.pdf, exact: true }), { nav: fieldsCard(page) });
       await h.hidden(() => sleep(1500));
+      await h.click(fieldsCard(page));
       await h.zoom(number, { z: 1.2 });
       await h.cue(1);
       await h.click(number, { settle: 1100 });
@@ -334,8 +341,9 @@ export const SCENES = {
     url: "/invoices",
     act: async (h, page) => {
       const gross = page.getByRole("button", { name: "Bruttosumme im Dokument zeigen" });
-      await h.click(page.getByRole("link", { name: "04_buerobedarf_cii.xml", exact: true }), { nav: gross });
+      await h.click(page.getByRole("link", { name: "04_buerobedarf_cii.xml", exact: true }), { nav: fieldsCard(page) });
       await h.hidden(() => sleep(1200));
+      await h.click(fieldsCard(page));
       await h.zoom(gross, { z: 1.2 });
       await h.cue(1);
       await h.click(gross, { settle: 1200 });
@@ -350,7 +358,8 @@ export const SCENES = {
     needs: ["tax"],
     act: async (h, page) => {
       const findings = page.getByTestId("tax-findings");
-      await h.click(page.getByRole("link", { name: prep.FILES.tax, exact: true }), { nav: findings });
+      await h.click(page.getByRole("link", { name: prep.FILES.tax, exact: true }), { nav: note(page, TAX_NOTE) });
+      await h.click(note(page, TAX_NOTE));
       await h.zoom(findings);
       await h.circle(findings, { color: AMBER });
       await h.word("law", { early: 0.3 });
@@ -368,7 +377,8 @@ export const SCENES = {
     url: "/invoices",
     act: async (h, page) => {
       const table = page.getByRole("table", { name: "Positionen gegen die Bestellung" });
-      await h.click(page.getByRole("link", { name: "03_logistik_over_po.xml", exact: true }), { nav: table });
+      await h.click(page.getByRole("link", { name: "03_logistik_over_po.xml", exact: true }), { nav: note(page, "Weicht von der Bestellung ab") });
+      await h.click(note(page, "Weicht von der Bestellung ab"));
       await h.zoom(table);
       await h.word("price", { early: 0.2 });
       await h.circle(table.getByText("Preisabweichung"), { color: RED });

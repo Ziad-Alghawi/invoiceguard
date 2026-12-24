@@ -7,6 +7,7 @@ import {
   history,
   invoiceXml,
   logIn,
+  openCard,
   reviewerLogin,
   upload,
 } from "./helpers";
@@ -77,6 +78,7 @@ test("reject the fraud invoice, approve a clean one, export it to DATEV", async 
       "Keine Entscheidung möglich, solange die Rechnung abgelehnt ist.",
     ),
   ).toBeVisible();
+  await openCard(page, "Verlauf");
   await expect(
     history(page).getByText("Abgelehnt", { exact: true }),
   ).toBeVisible();

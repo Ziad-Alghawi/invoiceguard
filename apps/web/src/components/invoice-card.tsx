@@ -2,7 +2,7 @@ import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
-import { useCheckTypeLabel } from "@/components/check-list";
+import { useCheckTypeLabel } from "@/components/check-type-label";
 import { CreditNoteBadge } from "@/components/credit-note-badge";
 import { StatusDot, StatusLabel } from "@/components/status-badge";
 import { StatusReason } from "@/components/status-reason";

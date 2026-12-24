@@ -44,7 +44,7 @@ function DialogForm({
       <dialog
         ref={dialog}
         aria-label={title}
-        className="m-auto w-full max-w-md rounded-md border bg-background p-4 text-foreground shadow-lg backdrop:bg-black/40"
+        className="m-auto w-full max-w-md rounded-2xl border bg-background p-4 text-foreground shadow-lg backdrop:bg-black/40"
       >
         <form action={run} className="flex flex-col gap-3 text-sm">
           <p className="font-medium">{title}</p>
@@ -103,7 +103,7 @@ export function BankChangeBanner({
 
   if (change.status === "confirmed") {
     return (
-      <p className="rounded-md border p-3 text-sm text-muted-foreground">
+      <p className="rounded-xl border p-3 text-sm text-muted-foreground">
         {t("confirmed", {
           ...decided,
           iban: change.iban,
@@ -117,11 +117,11 @@ export function BankChangeBanner({
   return (
     <section
       aria-label={t("title")}
-      className="flex flex-col gap-2 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm"
+      className="flex flex-col gap-2 rounded-xl border border-ask/40 bg-ask-soft p-3 text-sm"
     >
-      <h2 className="font-semibold text-destructive">
+      <h3 className="font-semibold text-ask">
         {t(change.status === "open" ? "title" : "rejectedTitle")}
-      </h2>
+      </h3>
       <p>
         {t("account", { iban: change.iban })}{" "}
         <Link
@@ -143,9 +143,7 @@ export function BankChangeBanner({
               ? t("requestedBy", { requester: change.requested_by })
               : t("notRequested")}
           </p>
-          {controls.hint && (
-            <p className="text-muted-foreground">{t(controls.hint)}</p>
-          )}
+          {controls.hint && <p>{t(controls.hint)}</p>}
           <div className="flex flex-wrap items-start gap-2">
             {controls.submit && (
               <ActionButton

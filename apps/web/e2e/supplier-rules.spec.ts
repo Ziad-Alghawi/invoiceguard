@@ -1,6 +1,14 @@
 import { expect, test } from "@playwright/test";
 
-import { apiAs, approverLogin, invoiceXml, logIn, upload } from "./helpers";
+import {
+  apiAs,
+  approverLogin,
+  invoiceXml,
+  logIn,
+  openNote,
+  openPassed,
+  upload,
+} from "./helpers";
 
 /**
  * Learned supplier rules and the line match (ADR-039): a reviewer's correction repeated becomes a
@@ -96,6 +104,8 @@ test("an accepted rule is shown on the next invoice", async ({ page }) => {
     page.getByText(`Position 1: angewendete Regel (Version 1): ${ACCOUNT}`),
   ).toBeVisible();
   await expect(page.getByLabel(`1. ${item}`)).toHaveValue(ACCOUNT);
+  await openPassed(page);
+  await openNote(page, /Passt zur Bestellung/);
   await expect(
     page
       .getByRole("table", { name: "Positionen gegen die Bestellung" })

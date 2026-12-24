@@ -1,6 +1,13 @@
 import { expect, test } from "@playwright/test";
 
-import { apiAs, invoiceXml, logIn, reviewerLogin, upload } from "./helpers";
+import {
+  apiAs,
+  invoiceXml,
+  logIn,
+  openNote,
+  reviewerLogin,
+  upload,
+} from "./helpers";
 
 /**
  * Tax rules (ADR-033): an XRechnung without a delivery date misses a required detail of
@@ -28,6 +35,7 @@ test("a missing delivery date shows as a content error", async ({ page }) => {
   await logIn(page, login);
   await page.getByRole("link", { name: file }).click();
 
+  await openNote(page, "Eine Pflichtangabe fehlt");
   const findings = page.getByTestId("tax-findings");
   await expect(findings.getByText("Inhaltlicher Fehler")).toBeVisible();
   await expect(findings.getByText("Leistungsdatum")).toBeVisible();

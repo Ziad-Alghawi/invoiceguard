@@ -1,6 +1,6 @@
 import { useTranslations } from "next-intl";
 
-import { useCheckTypeLabel } from "@/components/check-list";
+import { useCheckTypeLabel } from "@/components/check-type-label";
 import { isReasonCode } from "@/lib/codes";
 import type { Reason } from "@/lib/invoices";
 
