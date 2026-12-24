@@ -1,7 +1,7 @@
 # Status
 
-**Current milestone:** V2 — app sidebar and calm invoice inbox (ADR-043): done, waiting for review
-**Last updated:** 2026-12-23
+**Current milestone:** V3 — invoice page with notes and the decision up front (ADR-043): done, waiting for review
+**Last updated:** 2026-12-24
 
 ## Done
 - R0 — Foundation (complete)
@@ -237,7 +237,8 @@
 - None for R1. Demo hosting and domain settled in ADR-014.
 
 ## Next
-- V2 — App sidebar and calm invoice inbox (ADR-043): done on `feat/v2-app-shell-inbox`, one PR. Model spend $0.
+- V3 — Invoice page with notes and the decision up front (ADR-043): done on `feat/v3-invoice-page`, one PR. Model spend $0.
+- V2 — App sidebar and calm invoice inbox (ADR-043): merged (PR #66). Model spend $0.
 - V1 — New look and landing page (ADR-043): merged (PR #64). Model spend $0.
   - Petrol tokens for the whole app, light and dark; text and buttons reach WCAG AA in both themes. The red is a little
     darker than before: it was below 4.5:1 on the new background. The logged-in pages keep their layout.

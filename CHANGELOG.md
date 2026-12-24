@@ -23,6 +23,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `/invoices` is a calm inbox: a greeting with the real counts, how many invoices are ready to approve, two cards
   ("Kurz ansehen", "Bereit zur Freigabe") and a short note per invoice in place of check codes. "gesperrt" is no
   longer red, also on the invoice page; red stays for "fehlgeschlagen".
+- The invoice page starts with the supplier, the amount and one sentence on what to do. The checks are short numbered
+  notes: what needs a look first, passed ones folded. A note opens its details and marks its field on the document.
+  The decision follows directly and stays in view on wide screens; investigation, fields and history are cards below.
+- The inbox's filter row scrolls without a scrollbar and starts with the active filter in view.
 - The login page no longer shows the demo passwords.
 - In demo mode the seeded demo accounts are not locked after failed logins; every failure is still in the audit log.
   All other accounts keep the lockout.
