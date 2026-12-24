@@ -6,6 +6,8 @@ the HTML, makes it static and marks the field the reviewer clicked:
 - every `<script>` and every `on*` attribute is removed. The page is shown in a sandboxed iframe
   under a CSP without scripts anyway; this is the second wall, and it keeps the stored invoice's
   text from ever running as code;
+- the viewer's `<noscript>` box says the page is limited without JavaScript. That is not true of
+  ours, which shows every panel, so it is removed too;
 - the viewer's tabs need its script, so their panels are all shown, one below the other, and
   the tab bar is hidden;
 - the clicked term gets a highlight and an anchor (`#highlight`): the viewer gives every value
@@ -21,6 +23,7 @@ import urllib.request
 from collections import OrderedDict
 from typing import Literal
 
+from lxml import etree
 from lxml import html as lxml_html
 
 logger = logging.getLogger(__name__)
@@ -35,6 +38,8 @@ CACHE_SIZE = 16
 STATIC_CSS = """
 .menue { display: none !important; }
 .divHide, .divShow { display: block !important; }
+.haftungausschluss { border: 0 !important; background: none !important; color: #6b7280 !important;
+  font-size: 12px !important; }
 """
 HIGHLIGHT_CSS = """
 #highlight { background: #fde047 !important; color: #111 !important;
@@ -47,12 +52,9 @@ class VisualizationUnavailable(Exception):
 
 
 def make_static(page: str, term: str | None = None, line_no: int | None = None) -> str:
-    """The page without scripts or event handlers, all panels shown, the term marked."""
+    """The page without scripts, handlers or no-script text, all panels shown, the term marked."""
     root = lxml_html.document_fromstring(page)
-    for script in list(root.iter("script")):
-        parent = script.getparent()
-        if parent is not None:
-            parent.remove(script)
+    etree.strip_elements(root, "script", "noscript", with_tail=False)
     elements = [element for element in root.iter() if isinstance(element.tag, str)]
     for element in elements:
         for name in [name for name in element.attrib if str(name).lower().startswith("on")]:

@@ -30,7 +30,7 @@ SEED_VARS = INVOICEGUARD_SEED_USER_EMAIL INVOICEGUARD_SEED_USER_PASSWORD INVOICE
 export $(SEED_VARS)
 SEED_USER = exec $(foreach var,$(SEED_VARS),-e $(var)) api invoiceguard-seed-user
 
-.PHONY: dev down seed seed-user index check test e2e eval results eval-gate eval-models demo-reset grafana grafana-down video video-clip
+.PHONY: dev down seed seed-user index check test e2e eval results eval-gate eval-models demo-reset grafana grafana-down screenshots video video-clip
 
 dev: ## Build and start api + web + db + validator + MCP servers, wait until all are healthy
 ifeq ($(wildcard .env),)
@@ -101,6 +101,10 @@ eval-gate: ## The CI eval gate locally: replay the small set, compare with basel
 eval-models: ## Model comparison (R4-6, ADR-026) from the recorded replies: writes docs/evals/model-comparison.md, free and offline
 	$(EVALS) uv run invoiceguard-eval fetch
 	$(EVALS) uv run invoiceguard-eval models
+
+screenshots: ## README screenshots into docs/images, from the local stack right after make demo-reset; needs the DEMO_* logins in .env
+	$(WEB) pnpm exec playwright install chromium
+	node scripts/screenshots/shoot.mjs
 
 video: ## Demo videos from the live demo into videos/ (edge-tts voice, Playwright, ffmpeg; no model spend); SCENES=id,id redoes scenes
 	python scripts/video/run.py

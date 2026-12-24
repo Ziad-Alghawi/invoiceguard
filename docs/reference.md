@@ -271,6 +271,7 @@ Google's models: send only made-up or public sample invoices. The API docs are a
 | `make check` | ruff, ruff format, mypy, ESLint, tsc, Prettier |
 | `make test` | pytest (api, MCP servers, evals; against a `_test` database and the running validator), Vitest |
 | `make e2e` | Playwright against the running stack (after `make seed` and `make seed-user`) |
+| `make screenshots` | README screenshots into `docs/images/`, right after `make demo-reset` (needs the `DEMO_*` logins in `.env`) |
 | `make eval` / `make eval-gate` | the eval harness from recorded replies, free and offline after the first fetch |
 | `make index` | (re)build the booking index and the rulebook |
 | `make grafana` | local Grafana for the demo's Prometheus through an SSH tunnel ([deploy guide](deploy.md)) |

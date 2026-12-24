@@ -36,7 +36,8 @@ frei oder lehnt sie ab. Es zahlt, bucht oder schreibt nie in ein ERP oder eine B
   Rückruf und einer zweiten Person), Bestellpositionen, die Pflichtangaben nach §14 UStG samt Folge für den
   Vorsteuerabzug, PDF gegen eingebettetes XML, die Absenderdomain und einen Scan auf Text, der eine KI steuern
   will.
-- **Zeigt die Entscheidung**: das Dokument neben Feldern und Befunden; ein Klick auf ein Feld markiert es im PDF.
+- **Zeigt die Entscheidung**: Jeder Befund ist eine kurze Notiz mit Nachweis neben dem Dokument; ein Klick darauf
+  markiert das Feld im Dokument.
 - **Zahlungsseite**: Skonto und Fälligkeiten, ein Zahlungsvorschlag (CSV, nur verifizierte IBAN), Freigaberegeln
   mit Vertretung, eine Erinnerungsmail vor dem Skontodatum, Kontierungsvorschläge und gelernte
   Lieferantenregeln.
@@ -53,17 +54,19 @@ nicht vertrauenswürdige Daten, nie als Anweisung.
 Freigeber. Darin liegen neun erfundene Rechnungen, jede Nacht neu geladen. Keine echten Rechnungen hochladen.
 Was jedes Beispiel zeigt (auf Englisch): [docs/reference.md](docs/reference.md#demo-samples).
 
-| Rechnungseingang | Rechnung mit Befunden (geänderte IBAN) |
+![Startseite: die Demo-Knöpfe neben einer Beispielrechnung mit nummerierten Notizen](docs/images/home.png)
+
+| Eingang „Ihre Rechnungen“ | Notiz zum neuen Bankkonto |
 | --- | --- |
-| ![Rechnungseingang auf Deutsch: bereite und gesperrte Rechnungen mit dem Grund der Sperre](docs/images/queue.png) | ![Gesperrte Rechnung mit Hinweis auf die neue Bankverbindung, fehlgeschlagener IBAN-Prüfung und Nachweis](docs/images/blocked-iban.png) |
+| ![Rechnungseingang: drei Rechnungen zum Ansehen, jede mit einer kurzen Notiz, darunter die zur Freigabe bereiten](docs/images/queue.png) | ![Gesperrte Rechnung mit geöffneter Notiz zum neuen Bankkonto, die IBAN ist im Dokument markiert](docs/images/blocked-iban.png) |
 
 | Skonto und Fälligkeit | Lieferantenregeln |
 | --- | --- |
-| ![Skonto-Seite: Rechnungen, die auf Freigabe warten, mit Skontobetrag und letztem Tag](docs/images/skonto.png) | ![Kontierungsregel eines Lieferanten aus zwei Korrekturen gelernt, darunter offene Befunde](docs/images/supplier-rules.png) |
+| ![Skonto-Seite: eine freigegebene, noch zu zahlende Rechnung mit dem Skonto auf dem Spiel und dem letzten Tag](docs/images/skonto.png) | ![Geprüfte Bankverbindung eines Lieferanten und die Kontierungsregel, aus zwei Korrekturen gelernt](docs/images/supplier-rules.png) |
 
-| Bestellabgleich | Geteilte Ansicht |
+| Notiz zur Abweichung von der Bestellung | ZUGFeRD-PDF mit markierter IBAN (auch als mögliche Dublette gemeldet: gleiche Rechnungsnummer wie ein Demo-Beispiel) |
 | --- | --- |
-| ![Fehlgeschlagene Bestellprüfung mit bestelltem und berechnetem Preis je Position](docs/images/po-match.png) | ![ZUGFeRD-PDF mit markierter IBAN, rechts die erkannten Felder](docs/images/split-view.png) |
+| ![Geöffnete Notiz zur Bestellung: berechneter und bestellter Preis der Position, die Bestellnummer ist im Dokument markiert](docs/images/po-match.png) | ![ZUGFeRD-PDF mit markierter IBAN, rechts die geöffnete Notiz zum bekannten Bankkonto und eine Notiz zur möglichen Dublette](docs/images/split-view.png) |
 
 ## Lokal starten
 

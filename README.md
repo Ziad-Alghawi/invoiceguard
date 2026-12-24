@@ -34,7 +34,8 @@ one. It never pays, posts or writes to an ERP or a bank.
   payee IBAN against verified accounts (a changed IBAN becomes a bank change request with a call-back and a
   second person), purchase-order lines, the required details of §14 UStG with the effect on input VAT, PDF
   against embedded XML, sender domain, and a scan for text that tries to instruct an AI.
-- **Shows the decision**: the document next to the fields and findings, click a field to see it in the PDF.
+- **Shows the decision**: each finding is a short note with its evidence next to the document, and a click on it
+  marks the field on the document.
 - **Payment side**: Skonto and due dates, a payment proposal list (CSV, verified IBAN only), approval routing
   with deputies, a reminder mail before a Skonto date, booking suggestions and learned supplier rules.
 - **Exports** approved invoices as a DATEV-style booking file for the tax advisor, and keeps an append-only
@@ -49,17 +50,19 @@ mail to the supplier). Invoice, mail and tool text is treated as untrusted data 
 holds nine made-up invoices, reset every night. Do not upload real invoices. What each sample shows:
 [docs/reference.md](docs/reference.md#demo-samples).
 
-| Invoice list | Invoice with findings (changed IBAN) |
+![Landing page in German: the demo buttons next to a sample invoice with numbered notes](docs/images/home.png)
+
+| Inbox "Ihre Rechnungen" | Note on a new bank account |
 | --- | --- |
-| ![Invoice list in German: ready and blocked invoices with the reason for each block](docs/images/queue.png) | ![A blocked invoice with the bank change banner, the failed IBAN check and its evidence](docs/images/blocked-iban.png) |
+| ![Inbox in German: three invoices that need a look, each with a short note, then the ones ready to approve](docs/images/queue.png) | ![A blocked invoice with the note on the new bank account open and the IBAN marked on the document](docs/images/blocked-iban.png) |
 
 | Skonto and due dates | Supplier rules |
 | --- | --- |
-| ![Skonto page: invoices waiting for approval with the discount at stake and the last day](docs/images/skonto.png) | ![A supplier's booking rule learned from two corrections, with open findings below](docs/images/supplier-rules.png) |
+| ![Skonto page: an approved invoice to pay, the Skonto at stake and the last day for it](docs/images/skonto.png) | ![A supplier's verified bank account and the booking rule learned from two corrections](docs/images/supplier-rules.png) |
 
-| Purchase-order match | Split view |
+| Note on a purchase-order difference | ZUGFeRD PDF with the marked IBAN (also flagged as a possible duplicate: it has the same invoice number as a demo sample) |
 | --- | --- |
-| ![A failed purchase-order check with ordered and invoiced price per line](docs/images/po-match.png) | ![ZUGFeRD PDF with the payee IBAN marked, the extracted fields on the right](docs/images/split-view.png) |
+| ![The purchase-order note open: invoiced and ordered price of the line, the order number marked on the document](docs/images/po-match.png) | ![ZUGFeRD PDF with the payee IBAN marked, on the right the open note on the known bank account and a note on a possible duplicate](docs/images/split-view.png) |
 
 ## Run it locally
 

@@ -14,7 +14,7 @@ function Rows({ invoices }: { invoices: DueInvoice[] }) {
     <tbody>
       {invoices.map((invoice) => (
         <tr key={invoice.id} className="border-t align-top">
-          <td className="py-2 pr-3">
+          <td className="py-2 pr-4">
             <Link
               href={`/invoices/${invoice.id}`}
               className="font-medium underline-offset-4 hover:underline"
@@ -25,13 +25,13 @@ function Rows({ invoices }: { invoices: DueInvoice[] }) {
               {invoice.supplier}
             </span>
           </td>
-          <td className="py-2 pr-3 text-right whitespace-nowrap tabular-nums">
+          <td className="py-2 pr-4 text-right whitespace-nowrap tabular-nums">
             {formatAmount(invoice.amount_due, invoice.currency, locale)}
           </td>
-          <td className="py-2 pr-3 whitespace-nowrap">
+          <td className="py-2 pr-4 whitespace-nowrap">
             {date(invoice.skonto_date)}
           </td>
-          <td className="py-2 pr-3 text-right whitespace-nowrap tabular-nums">
+          <td className="py-2 pr-4 text-right whitespace-nowrap tabular-nums">
             {invoice.skonto_amount === null
               ? "–"
               : t("discount", {
@@ -63,7 +63,7 @@ export function DueTable({ list, sort }: { list: DueList; sort: DueSort }) {
       <th
         scope="col"
         aria-sort={sort === column ? "ascending" : undefined}
-        className="py-2 font-medium"
+        className="py-2 pr-4 font-medium last:pr-0"
       >
         <Link
           href={`/payments?sort=${column}`}
@@ -90,14 +90,14 @@ export function DueTable({ list, sort }: { list: DueList; sort: DueSort }) {
           <table className="w-full text-sm">
             <thead>
               <tr className="text-left text-muted-foreground">
-                <th scope="col" className="py-2 font-medium">
+                <th scope="col" className="py-2 pr-4 font-medium">
                   {t("invoice")}
                 </th>
-                <th scope="col" className="py-2 text-right font-medium">
+                <th scope="col" className="py-2 pr-4 text-right font-medium">
                   {t("amountDue")}
                 </th>
                 {sortHeader("skonto", "skontoDate")}
-                <th scope="col" className="py-2 text-right font-medium">
+                <th scope="col" className="py-2 pr-4 text-right font-medium">
                   {t("skontoAmount")}
                 </th>
                 {sortHeader("due", "dueDate")}
@@ -115,16 +115,16 @@ export function DueTable({ list, sort }: { list: DueList; sort: DueSort }) {
             <table aria-label={t("waiting")} className="w-full text-sm">
               <thead>
                 <tr className="text-left text-muted-foreground">
-                  <th scope="col" className="py-2 font-medium">
+                  <th scope="col" className="py-2 pr-4 font-medium">
                     {t("invoice")}
                   </th>
-                  <th scope="col" className="py-2 text-right font-medium">
+                  <th scope="col" className="py-2 pr-4 text-right font-medium">
                     {t("amountDue")}
                   </th>
-                  <th scope="col" className="py-2 font-medium">
+                  <th scope="col" className="py-2 pr-4 font-medium">
                     {t("skontoDate")}
                   </th>
-                  <th scope="col" className="py-2 text-right font-medium">
+                  <th scope="col" className="py-2 pr-4 text-right font-medium">
                     {t("skontoAmount")}
                   </th>
                   <th scope="col" className="py-2 font-medium">

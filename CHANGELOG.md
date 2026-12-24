@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   server reads the credentials; the browser sends only the role.
 - `make video`: pitch and tour demo videos from the live demo (Playwright, edge-tts, ffmpeg) with camera zoom,
   highlights and word-by-word subtitles; `make video-clip` previews one scene. Videos are not committed.
+- `make screenshots`: the README screenshots from the local demo data (Playwright), now showing the new look.
 
 ### Changed
 - The logged-in pages share a petrol sidebar (a top bar with a menu on phones and tablets) with a skip link, in place
@@ -26,6 +27,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The invoice page starts with the supplier, the amount and one sentence on what to do. The checks are short numbered
   notes: what needs a look first, passed ones folded. A note opens its details and marks its field on the document.
   The decision follows directly; investigation, fields and history are cards below.
+- The order lines in a note show their result without sideways scrolling, also beside the document at 1024 px.
+- The column headers on the Skonto page and in a supplier's invoice list no longer run together.
+- The XRechnung view no longer opens with the viewer's "no JavaScript" box, and its disclaimer is a quiet line.
 - The inbox's filter row scrolls without a scrollbar and starts with the active filter in view.
 - The login page no longer shows the demo passwords.
 - In demo mode the seeded demo accounts are not locked after failed logins; every failure is still in the audit log.

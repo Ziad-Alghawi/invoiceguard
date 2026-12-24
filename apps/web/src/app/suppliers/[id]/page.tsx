@@ -180,13 +180,13 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left text-muted-foreground">
-                  <th scope="col" className="py-2 font-medium">
+                  <th scope="col" className="py-2 pr-4 font-medium">
                     {t("invoiceNumber")}
                   </th>
-                  <th scope="col" className="py-2 font-medium">
+                  <th scope="col" className="py-2 pr-4 font-medium">
                     {t("issueDate")}
                   </th>
-                  <th scope="col" className="py-2 text-right font-medium">
+                  <th scope="col" className="py-2 pr-4 text-right font-medium">
                     {t("gross")}
                   </th>
                   <th scope="col" className="py-2 font-medium">
@@ -197,7 +197,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
               <tbody>
                 {supplier.invoices.map((invoice) => (
                   <tr key={invoice.id} className="border-t">
-                    <td className="py-2 pr-3">
+                    <td className="py-2 pr-4">
                       <Link
                         href={`/invoices/${invoice.id}`}
                         className="underline-offset-4 hover:underline"
@@ -205,12 +205,12 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
                         {invoice.number ?? invoice.original_filename}
                       </Link>
                     </td>
-                    <td className="py-2 pr-3 whitespace-nowrap">
+                    <td className="py-2 pr-4 whitespace-nowrap">
                       {invoice.issue_date === null
                         ? "–"
                         : formatDate(invoice.issue_date, locale)}
                     </td>
-                    <td className="py-2 pr-3 text-right whitespace-nowrap tabular-nums">
+                    <td className="py-2 pr-4 text-right whitespace-nowrap tabular-nums">
                       {invoice.gross_total === null
                         ? "–"
                         : formatAmount(
