@@ -46,6 +46,7 @@ const BUTTON =
   "inline-flex min-h-10 items-center justify-center rounded-lg px-4 py-2 text-sm font-medium transition-colors disabled:opacity-50";
 const PRIMARY = `${BUTTON} bg-primary text-primary-foreground hover:bg-primary/90`;
 const OUTLINE = `${BUTTON} border bg-card hover:bg-muted`;
+const OUTLINE_PETROL = `${BUTTON} border border-primary bg-card text-primary hover:bg-accent`;
 const TEXTAREA = "w-full rounded-lg border bg-background p-2 text-sm";
 const SELECT = "h-9 w-full rounded-lg border bg-background px-2 text-sm";
 
@@ -295,7 +296,7 @@ export function DecisionPanel({
             <input type="checkbox" name="confirm" required />
             {t("confirmChecked")}
           </label>
-          <button type="submit" disabled={busy} className={PRIMARY}>
+          <button type="submit" disabled={busy} className={OUTLINE_PETROL}>
             {t("requestOverride")}
           </button>
           <ErrorText state={requestState} />

@@ -72,6 +72,13 @@ describe("queueNote", () => {
     });
   });
 
+  it("does not call the account new without an open bank change", () => {
+    expect(queueNote(invoice(["iban", "kosit"]))).toEqual({
+      key: "ibanCheck",
+      more: 1,
+    });
+  });
+
   it("names a check without a note of its own", () => {
     expect(queueNote(invoice(["brand_new"]))).toEqual({
       key: "other",

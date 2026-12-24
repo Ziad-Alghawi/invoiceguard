@@ -26,12 +26,7 @@ import { DecisionPanel } from "@/components/decision-panel";
 import { FieldsTable } from "@/components/fields-table";
 import { InvoiceDocument } from "@/components/invoice-document";
 import { InvoiceHeader } from "@/components/invoice-header";
-import {
-  FoldSection,
-  KEEP_CLEAR,
-  Section,
-  StickySection,
-} from "@/components/invoice-section";
+import { FoldSection, Section } from "@/components/invoice-section";
 import { InvoiceShortcuts } from "@/components/invoice-shortcuts";
 import { MailSource } from "@/components/mail-source";
 import { ReviewNotes } from "@/components/review-notes";
@@ -123,42 +118,43 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
       <div className="grid gap-6 lg:grid-cols-2">
         {/* First in the document, so a phone shows the notes before the invoice itself. */}
         <aside className="flex min-w-0 flex-col gap-4 lg:order-2">
-          <div className={KEEP_CLEAR}>
-            <ReviewNotes
-              status={invoice.status}
-              checks={invoice.checks}
-              fields={invoice.fields}
-              reason={invoiceReason(invoice)}
-              bankChanges={
-                invoice.bank_changes.length > 0 && (
-                  <div className="flex flex-col gap-2">
-                    {invoice.bank_changes.map((change) => (
-                      <BankChangeBanner
-                        key={change.id}
-                        change={change}
-                        user={user}
-                        submit={submitBankChange.bind(
-                          null,
-                          invoice.id,
-                          change.id,
-                        )}
-                        confirm={confirmBankChange.bind(
-                          null,
-                          invoice.id,
-                          change.id,
-                        )}
-                        reject={rejectBankChange.bind(
-                          null,
-                          invoice.id,
-                          change.id,
-                        )}
-                      />
-                    ))}
-                  </div>
-                )
-              }
-            />
-          </div>
+          <ReviewNotes
+            status={invoice.status}
+            checks={invoice.checks}
+            fields={invoice.fields}
+            reason={invoiceReason(invoice)}
+            bankChangeOpen={invoice.bank_changes.some(
+              (change) => change.status === "open",
+            )}
+            bankChanges={
+              invoice.bank_changes.length > 0 && (
+                <div className="flex flex-col gap-2">
+                  {invoice.bank_changes.map((change) => (
+                    <BankChangeBanner
+                      key={change.id}
+                      change={change}
+                      user={user}
+                      submit={submitBankChange.bind(
+                        null,
+                        invoice.id,
+                        change.id,
+                      )}
+                      confirm={confirmBankChange.bind(
+                        null,
+                        invoice.id,
+                        change.id,
+                      )}
+                      reject={rejectBankChange.bind(
+                        null,
+                        invoice.id,
+                        change.id,
+                      )}
+                    />
+                  ))}
+                </div>
+              )
+            }
+          />
           {routing.steps.length > 0 &&
             (invoice.status === "ready" ||
               invoice.status === "blocked" ||
@@ -167,7 +163,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
                 <ApprovalRouting routing={routing} />
               </Section>
             )}
-          <StickySection title={t("decision")}>
+          <Section title={t("decision")}>
             <DecisionPanel
               status={invoice.status}
               failedChecks={failedChecks}
@@ -187,7 +183,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
                 reopen: reopen.bind(null, invoice.id),
               }}
             />
-          </StickySection>
+          </Section>
           {showInvestigation && (
             <FoldSection title={t("investigation")} open>
               <InvestigationPanel

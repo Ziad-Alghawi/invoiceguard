@@ -35,7 +35,7 @@ export type OwnNote =
 
 export type OpenNote =
   | { from: "invoice"; key: OwnNote }
-  | { from: "queue"; key: NotedCheck }
+  | { from: "queue"; key: NotedCheck | "ibanCheck" }
   | { from: "other"; check: string };
 
 /** The checks/*.py branch behind a finding, where "Queue.notes" says something else. */
@@ -69,10 +69,16 @@ function ownNote({ type, status, evidence }: InvoiceCheck): OwnNote | null {
 }
 
 /** The sentence for a failed check or a warning: the inbox's, where it is true. */
-export function openNote(check: InvoiceCheck): OpenNote {
+export function openNote(
+  check: InvoiceCheck,
+  bankChangeOpen: boolean,
+): OpenNote {
   const own = ownNote(check);
   if (own !== null) {
     return { from: "invoice", key: own };
+  }
+  if (check.type === "iban" && !bankChangeOpen) {
+    return { from: "queue", key: "ibanCheck" };
   }
   return isNoted(check.type)
     ? { from: "queue", key: check.type }

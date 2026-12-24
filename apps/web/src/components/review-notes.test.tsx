@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { FoldSection, StickySection } from "@/components/invoice-section";
+import { FoldSection } from "@/components/invoice-section";
 import { SelectionProvider, useSelection } from "@/components/review-selection";
 import { ReviewNotes } from "@/components/review-notes";
 import type { Locale } from "@/i18n/config";
@@ -61,6 +61,7 @@ function notes(
     status = "blocked" as InvoiceStatus,
     reason = null as Reason | null,
     locale = "de" as Locale,
+    bankChangeOpen = true,
   } = {},
 ) {
   return renderWithIntl(
@@ -70,6 +71,7 @@ function notes(
         checks={checks}
         fields={[field("BT-13", "PO-7"), field("BT-84", "DE1")]}
         reason={reason}
+        bankChangeOpen={bankChangeOpen}
         bankChanges={<p>Bank change</p>}
       />
       <Selected />
@@ -101,6 +103,14 @@ describe("ReviewNotes", () => {
     expect(
       within(fold!).queryByText("Neues Bankkonto, bitte bestätigen"),
     ).toBeNull();
+  });
+
+  it("asks to check the account when no bank change is open", () => {
+    notes([IBAN], { bankChangeOpen: false });
+    expect(
+      screen.getByRole("button", { name: /Bankkonto prüfen/ }),
+    ).toBeTruthy();
+    expect(screen.queryByText(/Neues Bankkonto/)).toBeNull();
   });
 
   it("does not count a skipped check as passed", () => {
@@ -187,15 +197,6 @@ describe("ReviewNotes", () => {
 });
 
 describe("invoice page sections", () => {
-  it("keeps the decision at the bottom of the viewport on wide screens", () => {
-    renderWithIntl(<StickySection title="Decision">content</StickySection>);
-    const card = screen
-      .getByRole("heading", { name: "Decision" })
-      .closest("section");
-    expect(card?.className).toMatch(/lg:\S*:sticky/);
-    expect(card?.className).toMatch(/lg:\S*:bottom-4/);
-  });
-
   it("shows a closed card's hint", () => {
     renderWithIntl(
       <FoldSection title="Fields" hint="2 fields to compare">

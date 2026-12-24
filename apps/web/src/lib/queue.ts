@@ -26,7 +26,7 @@ export type NotedCheck = (typeof NOTED_CHECKS)[number];
 
 /** One note per row: its message, how many more there are, and the check when it has no note. */
 export type QueueNote =
-  | { key: NotedCheck | "override"; more: number }
+  | { key: NotedCheck | "ibanCheck" | "override"; more: number }
   | { key: "other"; check: string; more: number };
 
 export function isNoted(check: string): check is NotedCheck {
@@ -56,6 +56,10 @@ export function queueNote(
     return null;
   }
   const more = checks.length - 1;
+  if (first === "iban") {
+    // Without an open bank change there is no new account to confirm.
+    return { key: "ibanCheck", more };
+  }
   return isNoted(first)
     ? { key: first, more }
     : { key: "other", check: first, more };

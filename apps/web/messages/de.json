@@ -238,6 +238,7 @@
     "sortedDesc": "Fälligkeit: späteste zuerst ↓",
     "notes": {
       "iban": "Neues Bankkonto, bitte bestätigen",
+      "ibanCheck": "Bankkonto prüfen",
       "po_match": "Weicht von der Bestellung ab",
       "prompt_injection": "Versteckter Hinweis an die KI gefunden",
       "duplicate": "Sieht aus wie eine doppelte Rechnung",

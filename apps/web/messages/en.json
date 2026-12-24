@@ -238,6 +238,7 @@
     "sortedDesc": "Due date: latest first ↓",
     "notes": {
       "iban": "New bank account, please confirm",
+      "ibanCheck": "Check the bank account",
       "po_match": "Differs from the purchase order",
       "prompt_injection": "Hidden instructions for the AI found",
       "duplicate": "Looks like a duplicate",

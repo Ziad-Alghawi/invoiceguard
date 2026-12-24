@@ -117,15 +117,16 @@ describe("noteGroups", () => {
 
 describe("openNote", () => {
   it("uses the inbox's note where it is true", () => {
-    expect(openNote(check("iban", "failed", { supplier_id: "s" }))).toEqual({
-      from: "queue",
-      key: "iban",
-    });
-    expect(openNote(check("po_match", "warning", { order_id: "o" }))).toEqual({
+    const iban = check("iban", "failed", { supplier_id: "s" });
+    expect(openNote(iban, true)).toEqual({ from: "queue", key: "iban" });
+    expect(openNote(iban, false)).toEqual({ from: "queue", key: "ibanCheck" });
+    expect(
+      openNote(check("po_match", "warning", { order_id: "o" }), false),
+    ).toEqual({
       from: "queue",
       key: "po_match",
     });
-    expect(openNote(check("new_check", "failed"))).toEqual({
+    expect(openNote(check("new_check", "failed"), false)).toEqual({
       from: "other",
       check: "new_check",
     });
@@ -141,7 +142,7 @@ describe("openNote", () => {
     [check("kosit", "warning"), "kositHints"],
     [check("pdf_xml", "warning", { checkable: false }), "pdfNotReadable"],
   ])("says what was really found: %o", (found, key) => {
-    expect(openNote(found)).toEqual({ from: "invoice", key });
+    expect(openNote(found, false)).toEqual({ from: "invoice", key });
   });
 });
 

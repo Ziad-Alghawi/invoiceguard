@@ -43,7 +43,10 @@ const ACTIVE: Record<NoteTone, string> = {
 const SIDE_BY_SIDE = "(min-width: 64rem)";
 
 /** A check as one short sentence in the UI language. */
-function useNoteText(fields: InvoiceField[]): (check: InvoiceCheck) => string {
+function useNoteText(
+  fields: InvoiceField[],
+  bankChangeOpen: boolean,
+): (check: InvoiceCheck) => string {
   const t = useTranslations("Invoice");
   const queue = useTranslations("Queue.notes");
   const label = useCheckTypeLabel();
@@ -53,7 +56,7 @@ function useNoteText(fields: InvoiceField[]): (check: InvoiceCheck) => string {
       return t("skipped", { label: label(type) });
     }
     if (status !== "passed") {
-      const note = openNote(check);
+      const note = openNote(check, bankChangeOpen);
       switch (note.from) {
         case "invoice":
           return t(`open.${note.key}`);
@@ -148,6 +151,7 @@ export function ReviewNotes({
   checks,
   fields,
   reason,
+  bankChangeOpen,
   bankChanges,
 }: {
   status: InvoiceStatus;
@@ -155,13 +159,15 @@ export function ReviewNotes({
   fields: InvoiceField[];
   /** Today's status reason, as the API sent it. */
   reason: Reason | null;
+  /** A request waits for its confirmation; the IBAN note then asks for it. */
+  bankChangeOpen: boolean;
   /** The bank change requests, shown under the IBAN note; null without one. */
   bankChanges: ReactNode;
 }) {
   const t = useTranslations("Invoice");
   const counts = useTranslations("InvoiceNotes");
   const queue = useTranslations("Queue.notes");
-  const noteText = useNoteText(fields);
+  const noteText = useNoteText(fields, bankChangeOpen);
   const summary = invoiceSummary({ status, checks });
   const { open, passed, skipped } = noteGroups(checks);
   const undecided =
