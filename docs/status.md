@@ -1,6 +1,6 @@
 # Status
 
-**Current milestone:** V3 — invoice page with notes and the decision up front (ADR-043): done, waiting for review
+**Current milestone:** V4 — invoice page fixes and new README screenshots (ADR-043): done, waiting for review
 **Last updated:** 2026-12-24
 
 ## Done
@@ -237,7 +237,10 @@
 - None for R1. Demo hosting and domain settled in ADR-014.
 
 ## Next
-- V3 — Invoice page with notes and the decision up front (ADR-043): done on `feat/v3-invoice-page`, one PR. Model spend $0.
+- V4 — Invoice page fixes and README screenshots (ADR-043): done on `feat/v4-screenshots-fixes`, one PR. Model spend $0.
+  - XRechnung view without the "no JavaScript" box; order lines in a note without sideways scrolling.
+  - `make screenshots` writes the seven README screenshots from the local demo data. Open: the demo videos show the old UI.
+- V3 — Invoice page with notes and the decision up front (ADR-043): merged (PR #67). Model spend $0.
 - V2 — App sidebar and calm invoice inbox (ADR-043): merged (PR #66). Model spend $0.
 - V1 — New look and landing page (ADR-043): merged (PR #64). Model spend $0.
   - Petrol tokens for the whole app, light and dark; text and buttons reach WCAG AA in both themes. The red is a little
