@@ -58,11 +58,11 @@ holds nine made-up invoices, reset every night. Do not upload real invoices. Wha
 
 | Skonto and due dates | Supplier rules |
 | --- | --- |
-| ![Skonto page: an invoice waiting for approval with its discount and the last day for it](docs/images/skonto.png) | ![A supplier's booking rule learned from two corrections, with open findings below](docs/images/supplier-rules.png) |
+| ![Skonto page: an approved invoice to pay, the Skonto at stake and the last day for it](docs/images/skonto.png) | ![A supplier's verified bank account and the booking rule learned from two corrections](docs/images/supplier-rules.png) |
 
-| Note on a purchase-order difference | ZUGFeRD PDF with the marked IBAN |
+| Note on a purchase-order difference | ZUGFeRD PDF with the marked IBAN (also flagged as a possible duplicate: it has the same invoice number as a demo sample) |
 | --- | --- |
-| ![The purchase-order note open: invoiced and ordered price of the line, the order number marked on the document](docs/images/po-match.png) | ![ZUGFeRD PDF with the payee IBAN marked, on the right the open note on the known bank account](docs/images/split-view.png) |
+| ![The purchase-order note open: invoiced and ordered price of the line, the order number marked on the document](docs/images/po-match.png) | ![ZUGFeRD PDF with the payee IBAN marked, on the right the open note on the known bank account and a note on a possible duplicate](docs/images/split-view.png) |
 
 ## Run it locally
 

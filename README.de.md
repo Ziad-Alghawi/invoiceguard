@@ -62,11 +62,11 @@ Was jedes Beispiel zeigt (auf Englisch): [docs/reference.md](docs/reference.md#d
 
 | Skonto und Fälligkeit | Lieferantenregeln |
 | --- | --- |
-| ![Skonto-Seite: eine Rechnung, die auf Freigabe wartet, mit Skontobetrag und letztem Tag](docs/images/skonto.png) | ![Kontierungsregel eines Lieferanten aus zwei Korrekturen gelernt, darunter offene Befunde](docs/images/supplier-rules.png) |
+| ![Skonto-Seite: eine freigegebene, noch zu zahlende Rechnung mit dem Skonto auf dem Spiel und dem letzten Tag](docs/images/skonto.png) | ![Geprüfte Bankverbindung eines Lieferanten und die Kontierungsregel, aus zwei Korrekturen gelernt](docs/images/supplier-rules.png) |
 
-| Notiz zur Abweichung von der Bestellung | ZUGFeRD-PDF mit markierter IBAN |
+| Notiz zur Abweichung von der Bestellung | ZUGFeRD-PDF mit markierter IBAN (auch als mögliche Dublette gemeldet: gleiche Rechnungsnummer wie ein Demo-Beispiel) |
 | --- | --- |
-| ![Geöffnete Notiz zur Bestellung: berechneter und bestellter Preis der Position, die Bestellnummer ist im Dokument markiert](docs/images/po-match.png) | ![ZUGFeRD-PDF mit markierter IBAN, rechts die geöffnete Notiz zum bekannten Bankkonto](docs/images/split-view.png) |
+| ![Geöffnete Notiz zur Bestellung: berechneter und bestellter Preis der Position, die Bestellnummer ist im Dokument markiert](docs/images/po-match.png) | ![ZUGFeRD-PDF mit markierter IBAN, rechts die geöffnete Notiz zum bekannten Bankkonto und eine Notiz zur möglichen Dublette](docs/images/split-view.png) |
 
 ## Lokal starten
 

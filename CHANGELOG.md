@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   notes: what needs a look first, passed ones folded. A note opens its details and marks its field on the document.
   The decision follows directly; investigation, fields and history are cards below.
 - The order lines in a note show their result without sideways scrolling, also beside the document at 1024 px.
+- The column headers on the Skonto page and in a supplier's invoice list no longer run together.
 - The XRechnung view no longer opens with the viewer's "no JavaScript" box, and its disclaimer is a quiet line.
 - The inbox's filter row scrolls without a scrollbar and starts with the active filter in view.
 - The login page no longer shows the demo passwords.
