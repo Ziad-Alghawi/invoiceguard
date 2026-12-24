@@ -6,6 +6,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { COLORS } from "./colors.mjs";
 import { icon } from "./icons.mjs";
 import { overlay } from "./overlay.mjs";
 
@@ -289,9 +290,15 @@ export class Actor {
     await glide;
   }
 
-  /** The box of one piece of text inside an element, so a circle or zoom can hug just those words. */
-  async textBox(locator, text) {
+  /** The box of an element's text, or of one piece of it, so a circle or zoom can hug just those words. */
+  async textBox(locator, text = null) {
     const box = await locator.first().evaluate((el, wanted) => {
+      if (wanted === null) {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const r = range.getBoundingClientRect();
+        return { x: r.x, y: r.y, width: r.width, height: r.height };
+      }
       const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
       for (let node = walker.nextNode(); node; node = walker.nextNode()) {
         const at = node.textContent.indexOf(wanted);
@@ -384,7 +391,7 @@ export class Actor {
 
   /** Same as `circle`; kept so older scenes read the same. */
   async mark(locator, ms = 2200) {
-    await this.circle(locator, { color: "#fbbf24", hold: ms - 650 });
+    await this.circle(locator, { hold: ms - 650 });
   }
 
   /** An arrow that draws itself towards an element, coming from the given side. */
@@ -422,25 +429,26 @@ export class Actor {
 
 /**
  * Records one scene in its own browser context. `speech` holds the voice-over timings; the act
- * receives the Actor. Returns the length in seconds and the camera track for ffmpeg.
+ * receives the Actor; `before` gets the page ready ahead of the first frame. Returns the length in seconds and the camera track for ffmpeg.
  */
-export async function recordScene(browser, { id, session, startUrl, act, speech }) {
+export async function recordScene(browser, { id, session, startUrl, before, act, speech }) {
   const context = await browser.newContext({
     viewport: VIEWPORT,
     deviceScaleFactor: PIXEL_RATIO,
     locale: "de-DE",
-    colorScheme: "dark",
+    colorScheme: "light",
     storageState: session ?? undefined,
   });
   await context.addInitScript(overlay);
-  await context.addCookies([{ name: "THEME", value: "dark", url: BASE }]);
+  await context.addCookies([{ name: "THEME", value: "light", url: BASE }]);
   const page = await context.newPage();
   if (startUrl) {
     await page.goto(startUrl.startsWith("http") ? startUrl : BASE + startUrl);
     await page.waitForLoadState("load");
+    await before?.(page);
     await sleep(1100);
   } else {
-    await page.setContent('<!doctype html><body style="margin:0;background:#0b1220">');
+    await page.setContent(`<!doctype html><body style="margin:0;background:${COLORS.paper}">`);
   }
   const clock = new Clock();
   const capture = new Capture(page, path.join(BUILD, "raw", id), clock);

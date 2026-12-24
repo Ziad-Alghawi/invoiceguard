@@ -32,12 +32,12 @@ export function overlay() {
   root.appendChild(canvas);
   const halo = document.createElement("div");
   halo.style.cssText =
-    "position:absolute;left:0;top:0;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;background:radial-gradient(circle,rgba(125,180,255,.55) 0%,rgba(125,180,255,.18) 45%,rgba(125,180,255,0) 70%);will-change:transform";
+    "position:absolute;left:0;top:0;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(243,224,122,.5);will-change:transform";
   root.appendChild(halo);
   const cursor = document.createElement("div");
-  cursor.style.cssText = "position:absolute;left:0;top:0;width:36px;height:36px;will-change:transform;filter:drop-shadow(0 3px 5px rgba(0,0,0,.55))";
+  cursor.style.cssText = "position:absolute;left:0;top:0;width:36px;height:36px;will-change:transform;filter:drop-shadow(0 2px 4px rgba(20,33,28,.35))";
   cursor.innerHTML =
-    '<svg xmlns="' + NS + '" width="36" height="36" viewBox="0 0 24 24"><path d="M3 2l7.5 19 2.6-7.6L21 10.8z" fill="#fff" stroke="#0f172a" stroke-width="1.7" stroke-linejoin="round"/></svg>';
+    '<svg xmlns="' + NS + '" width="36" height="36" viewBox="0 0 24 24"><path d="M3 2l7.5 19 2.6-7.6L21 10.8z" fill="#14211C" stroke="#fff" stroke-width="1.7" stroke-linejoin="round"/></svg>';
   root.appendChild(cursor);
   const mount = () => document.documentElement?.appendChild(root);
   mount();
@@ -84,7 +84,7 @@ export function overlay() {
     g.lineCap = "round";
     for (let i = 1; i < trail.length; i++) {
       const age = (now - trail[i].t) / 300;
-      g.strokeStyle = `rgba(150,200,255,${0.5 * (1 - age)})`;
+      g.strokeStyle = `rgba(15,74,88,${0.28 * (1 - age)})`;
       g.lineWidth = (3 + 9 * (1 - age)) * dpr;
       g.beginPath();
       g.moveTo(trail[i - 1].x * dpr, trail[i - 1].y * dpr);
@@ -125,9 +125,9 @@ export function overlay() {
 
   fx.ripple = (x, y) => {
     const ring = add(document.createElement("div"));
-    ring.style.cssText = `position:absolute;left:${x}px;top:${y}px;width:76px;height:76px;border-radius:50%;border:3px solid rgba(147,197,253,.95);background:rgba(96,165,250,.22);animation:__ripple .55s ease-out forwards`;
+    ring.style.cssText = `position:absolute;left:${x}px;top:${y}px;width:76px;height:76px;border-radius:50%;border:3px solid #0F4A58;background:rgba(243,224,122,.45);animation:__ripple .55s ease-out forwards`;
     const dot = add(document.createElement("div"));
-    dot.style.cssText = `position:absolute;left:${x}px;top:${y}px;width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.9);animation:__dot .3s ease-out forwards`;
+    dot.style.cssText = `position:absolute;left:${x}px;top:${y}px;width:22px;height:22px;border-radius:50%;background:#0F4A58;animation:__dot .3s ease-out forwards`;
     setTimeout(() => {
       ring.remove();
       dot.remove();
@@ -145,7 +145,6 @@ export function overlay() {
     path.setAttribute("stroke-width", width);
     path.setAttribute("stroke-linecap", "round");
     path.setAttribute("stroke-linejoin", "round");
-    path.style.filter = `drop-shadow(0 0 7px ${color})`;
   };
   const drawIn = (path, ms) => {
     const len = path.getTotalLength();
@@ -158,12 +157,12 @@ export function overlay() {
   };
 
   /** A hand-drawn loop that draws itself around a rectangle, then fades. */
-  fx.circle = (r, { color = "#ef4444", hold = 1800, pad = 16, draw = 650, width = 5 } = {}) => {
+  fx.circle = (r, { color = "#F3E07A", hold = 1800, pad = 16, draw = 650, width = 5 } = {}) => {
     const svg = svgRoot();
     const cx = r.x + r.width / 2;
     const cy = r.y + r.height / 2;
     const rx = r.width / 2 + pad * 1.6;
-    const ry = Math.max(r.height / 2 + pad, 26);
+    const ry = Math.max(r.height / 2 + pad, 17);
     const turns = 1.08;
     const n = 110;
     let d = "";
@@ -176,16 +175,20 @@ export function overlay() {
       const py = cy + ry * grow * Math.sign(s) * Math.pow(Math.abs(s), 0.62);
       d += `${i ? "L" : "M"}${px.toFixed(1)} ${py.toFixed(1)}`;
     }
-    const path = document.createElementNS(NS, "path");
-    path.setAttribute("d", d);
-    stroke(path, color, width);
-    svg.appendChild(path);
-    drawIn(path, draw);
+    // A slightly wider petrol line underneath keeps the yellow readable on white paper.
+    const lines = color === "#F3E07A" ? [["#0F4A58", width + 3], [color, width]] : [[color, width]];
+    for (const [c, w] of lines) {
+      const path = document.createElementNS(NS, "path");
+      path.setAttribute("d", d);
+      stroke(path, c, w);
+      svg.appendChild(path);
+      drawIn(path, draw);
+    }
     fade(svg, draw + hold);
   };
 
   /** A curved arrow that draws itself from one point to another. */
-  fx.arrow = (from, to, { color = "#fbbf24", hold = 1800, draw = 550 } = {}) => {
+  fx.arrow = (from, to, { color = "#C27A12", hold = 1800, draw = 550 } = {}) => {
     const svg = svgRoot();
     const mx = (from.x + to.x) / 2 + (to.y - from.y) * 0.18;
     const my = (from.y + to.y) / 2 - (to.x - from.x) * 0.18;
@@ -202,30 +205,24 @@ export function overlay() {
   /** Dims everything except the rectangle. */
   fx.spot = (r, { hold = 2200, pad = 14 } = {}) => {
     const el = add(document.createElement("div"));
-    el.style.cssText = `position:absolute;left:${r.x - pad}px;top:${r.y - pad}px;width:${r.width + pad * 2}px;height:${r.height + pad * 2}px;border-radius:18px;box-shadow:0 0 0 4000px rgba(3,7,18,.62),0 0 0 2px rgba(255,255,255,.35);opacity:0;transition:opacity .4s ease`;
+    el.style.cssText = `position:absolute;left:${r.x - pad}px;top:${r.y - pad}px;width:${r.width + pad * 2}px;height:${r.height + pad * 2}px;border-radius:18px;box-shadow:0 0 0 4000px rgba(20,33,28,.38),0 0 0 2px rgba(255,255,255,.6);opacity:0;transition:opacity .4s ease`;
     requestAnimationFrame(() => requestAnimationFrame(() => (el.style.opacity = "1")));
     setTimeout(() => (el.style.opacity = "0"), hold);
     setTimeout(() => el.remove(), hold + 500);
   };
 
   /** A flat icon that pops in with a bounce, then floats away. */
-  fx.icon = ({ svg, x, y, accent = "#3b82f6", label = "", cross = false, fly = false, hold = 1500 }) => {
+  fx.icon = ({ svg, x, y, accent = "#F3E07A", label = "", fly = false, hold = 1500 }) => {
     const wrap = add(document.createElement("div"));
     wrap.style.cssText = `position:absolute;left:${x}px;top:${y}px;transform:translate(-50%,-50%);display:flex;align-items:center;gap:12px`;
     const badge = document.createElement("div");
-    badge.style.cssText = `position:relative;width:104px;height:104px;border-radius:50%;background:#0f172a;border:4px solid ${accent};box-shadow:0 12px 34px rgba(0,0,0,.5),0 0 0 8px ${accent}33;display:flex;align-items:center;justify-content:center;animation:${fly ? "__fly .7s cubic-bezier(.2,.8,.2,1)" : "__pop .55s cubic-bezier(.3,1.4,.5,1)"} both`;
-    badge.innerHTML = `<svg xmlns="${NS}" width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#f8fafc" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${svg}</svg>`;
-    if (cross) {
-      const x2 = document.createElement("div");
-      x2.style.cssText = "position:absolute;right:-8px;bottom:-8px;width:44px;height:44px;border-radius:50%;background:#ef4444;border:3px solid #0f172a;display:flex;align-items:center;justify-content:center";
-      x2.innerHTML = `<svg xmlns="${NS}" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>`;
-      badge.appendChild(x2);
-    }
+    badge.style.cssText = `position:relative;width:104px;height:104px;border-radius:50%;background:#0F4A58;border:4px solid ${accent};box-shadow:0 8px 24px rgba(20,33,28,.25);display:flex;align-items:center;justify-content:center;animation:${fly ? "__fly .7s cubic-bezier(.2,.8,.2,1)" : "__pop .55s cubic-bezier(.3,1.4,.5,1)"} both`;
+    badge.innerHTML = `<svg xmlns="${NS}" width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${svg}</svg>`;
     wrap.appendChild(badge);
     if (label) {
       const pill = document.createElement("div");
       pill.textContent = label;
-      pill.style.cssText = `font:700 34px 'Segoe UI',Arial,sans-serif;color:#f8fafc;background:#0f172a;border:3px solid ${accent};border-radius:999px;padding:6px 20px;animation:__lab .4s .25s ease both`;
+      pill.style.cssText = `font:700 34px 'Segoe UI',Arial,sans-serif;color:#fff;background:#0F4A58;border:3px solid ${accent};border-radius:999px;padding:6px 20px;animation:__lab .4s .25s ease both`;
       wrap.appendChild(pill);
     }
     setTimeout(() => {

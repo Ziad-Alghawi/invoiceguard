@@ -1,6 +1,6 @@
 # Status
 
-**Current milestone:** V4 — invoice page fixes and new README screenshots (ADR-043): done, waiting for review
+**Current milestone:** V5 — pitch video in the Petrol look (ADR-043): recorded, waiting for the upload
 **Last updated:** 2026-12-24
 
 ## Done
@@ -237,9 +237,14 @@
 - None for R1. Demo hosting and domain settled in ADR-014.
 
 ## Next
-- V4 — Invoice page fixes and README screenshots (ADR-043): done on `feat/v4-screenshots-fixes`, one PR. Model spend $0.
+- V5 — Pitch video in the Petrol look (ADR-043): on `feat/v5-pitch-video`, one PR. Model spend $0.
+  - `make video` records only the pitch now (`VIDEOS=pitch,tour` for both): light theme, the app's colours in cards,
+    circles, icons and subtitles, a new story from the landing page to the approval, and a YouTube thumbnail.
+  - The 2-minute tour is not re-recorded; its scenes are out of date.
+- V4 — Invoice page fixes and README screenshots (ADR-043): merged (PR #68). Model spend $0.
   - XRechnung view without the "no JavaScript" box; order lines in a note without sideways scrolling.
-  - `make screenshots` writes the seven README screenshots from the local demo data. Open: the demo videos show the old UI.
+  - `make screenshots` writes the seven README screenshots from the local demo data. The pitch
+    video follows in V5; the tour still shows the old UI.
 - V3 — Invoice page with notes and the decision up front (ADR-043): merged (PR #67). Model spend $0.
 - V2 — App sidebar and calm invoice inbox (ADR-043): merged (PR #66). Model spend $0.
 - V1 — New look and landing page (ADR-043): merged (PR #64). Model spend $0.

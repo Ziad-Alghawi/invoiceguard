@@ -4,31 +4,35 @@
  "videos": {
   "pitch": [
    {
-    "id": "p1_mail",
-    "text": "An invoice arrives by email. InvoiceGuard reads it and runs its checks."
+    "id": "p1_home",
+    "text": "InvoiceGuard is a second pair of eyes for every incoming invoice."
    },
    {
-    "id": "p2_iban",
-    "text": "A mail arrives. It claims a new bank account. The sender domain is a fake, one letter off. The IBAN is not in the master data. So InvoiceGuard blocks the payment."
+    "id": "p2_mail",
+    "text": "Here an invoice arrives by email, with a new bank account."
    },
    {
-    "id": "p3_tax",
-    "text": "Another invoice has no delivery date. The checks name the law, and the VAT you would lose."
+    "id": "p3_iban",
+    "text": "The sender's domain is one letter off, and the account is not in the master data. So the payment waits until someone confirms it."
    },
    {
-    "id": "p4_skonto",
+    "id": "p4_tax",
+    "text": "Another one has no delivery date. The note names the law, and the input VAT at stake."
+   },
+   {
+    "id": "p5_skonto",
     "text": "This one is clean, with a two percent discount. The payments page shows what it is worth."
    },
    {
-    "id": "p5_approve",
-    "text": "A person checks the account and approves. The tool pays nothing, and every step is logged."
+    "id": "p6_approve",
+    "text": "A person approves. InvoiceGuard pays nothing, and every step is logged."
    },
    {
-    "id": "p6_numbers",
-    "text": "The numbers are measured. Zero of fifty-four attacks worked. All nineteen tax faults found. All twenty-five fraud cases caught."
+    "id": "p7_numbers",
+    "text": "The numbers are measured. None of fifty-four prompt-injection tests got through. All nineteen tax cases and all twenty-five fraud cases were found."
    },
    {
-    "id": "p7_end",
+    "id": "p8_end",
     "text": "AI reads. Code decides. A person approves."
    }
   ],

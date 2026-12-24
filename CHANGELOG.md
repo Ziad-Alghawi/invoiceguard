@@ -19,6 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `make screenshots`: the README screenshots from the local demo data (Playwright), now showing the new look.
 
 ### Changed
+- `make video` builds the pitch in the new look (light theme, Petrol colours, new story) plus a YouTube thumbnail;
+  `VIDEOS=pitch,tour` also builds the tour, which still shows the old design.
 - The logged-in pages share a petrol sidebar (a top bar with a menu on phones and tablets) with a skip link, in place
   of the row of text links.
 - `/invoices` is a calm inbox: a greeting with the real counts, how many invoices are ready to approve, two cards

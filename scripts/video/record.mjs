@@ -1,4 +1,4 @@
-// Records every scene as its own clip: node record.mjs [pitch|tour|all] [--only id,id]
+// Records every scene as its own clip: node record.mjs pitch[,tour] [--only id,id]
 // Needs the audio first (tts.py): each scene's cues come from its sentence timings.
 import { mkdir, readFile, rm } from "node:fs/promises";
 import path from "node:path";
@@ -11,15 +11,12 @@ const here = path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, 
 const narration = JSON.parse(await readFile(path.join(here, "narration.json"), "utf-8"));
 
 const args = process.argv.slice(2);
-const which = args.find((a) => !a.startsWith("--")) ?? "all";
+const videos = args[0].split(",");
 const onlyIdx = args.indexOf("--only");
 const only = onlyIdx >= 0 ? new Set(args[onlyIdx + 1].split(",")) : null;
 
 const ids = [];
-for (const [name, scenes] of Object.entries(narration.videos)) {
-  if (which !== "all" && which !== name) continue;
-  ids.push("title", ...scenes.map((s) => s.id));
-}
+for (const name of videos) ids.push("title", ...narration.videos[name].map((s) => s.id));
 const todo = [...new Set(ids)].filter((id) => !only || only.has(id));
 
 async function speechFor(id) {
@@ -58,6 +55,7 @@ for (const id of todo) {
       id,
       session: scene.session ? sessions[scene.session] : null,
       startUrl: scene.url,
+      before: scene.before,
       speech: await speechFor(id),
       act: scene.act,
     }), timeout]).finally(async () => {

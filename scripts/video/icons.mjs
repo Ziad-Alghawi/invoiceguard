@@ -4,6 +4,8 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 
+import { COLORS } from "./colors.mjs";
+
 const require = createRequire(new URL("../../apps/web/package.json", import.meta.url));
 const packageRoot = path.resolve(path.dirname(require.resolve("lucide-react")), "..", "..");
 
@@ -22,20 +24,15 @@ function shapes(name) {
     .join("");
 }
 
-const RED = "#ef4444";
-const AMBER = "#f59e0b";
-const GREEN = "#22c55e";
-const BLUE = "#3b82f6";
-const VIOLET = "#a78bfa";
+const { amber, marker } = COLORS;
 
 const DEFINITIONS = {
-  fraud: { lucide: "venetian-mask", accent: RED, cross: true },
-  blocked: { lucide: "lock", accent: AMBER },
-  skonto: { lucide: "coins", accent: AMBER, label: "-2 %" },
-  mail: { lucide: "mail", accent: BLUE, fly: true },
-  approved: { lucide: "circle-check", accent: GREEN },
-  ai: { lucide: "sparkles", accent: VIOLET },
-  tax: { lucide: "section", accent: BLUE },
+  blocked: { lucide: "lock", accent: amber },
+  skonto: { lucide: "coins", accent: marker, label: "-2 %" },
+  mail: { lucide: "mail", accent: marker, fly: true },
+  approved: { lucide: "circle-check", accent: marker },
+  ai: { lucide: "sparkles", accent: marker },
+  tax: { lucide: "section", accent: marker },
 };
 
 /** The icon with its markup and style, ready to hand to the page's `__fx.icon`. */
