@@ -10,7 +10,7 @@ const FIXTURES = path.join(ROOT, "apps", "api", "tests", "fixtures");
 const E2E_FIXTURES = path.join(ROOT, "apps", "web", "e2e", "fixtures");
 
 export const FILES = {
-  tax: "video-tax-no-delivery-date.xml",
+  tax: "video-tax-missing-date.xml",
   pdf: "zugferd-buerobedarf.pdf",
   rule: (n) => `video-rule-${n}.xml`,
 };
@@ -90,11 +90,16 @@ export async function ensureMail(page, subject) {
   throw new Error(`sample mail "${subject}" did not arrive`);
 }
 
-/** An XRechnung without a delivery date: a content error under §14 Abs. 4 Nr. 6 UStG. */
+/**
+ * An XRechnung without a delivery date: a content error under §14 Abs. 4 Nr. 6 UStG. It is dated 16
+ * days before the sample it copies, or the duplicate check would flag it too.
+ */
 export async function ensureTaxInvoice(page) {
   if (await invoiceLinkHref(page, FILES.tax)) return;
-  const xml = await fixtureXml("ubl_xrechnung.xml", "2026-IT-0815", "VIDEO-TAX-1", (text) =>
-    text.replace(/<cac:Delivery>[\s\S]*?<\/cac:Delivery>/, ""),
+  const xml = await fixtureXml("ubl_xrechnung.xml", "2026-IT-0815", "VIDEO-TAX-2", (text) =>
+    text
+      .replace(/<cac:Delivery>[\s\S]*?<\/cac:Delivery>/, "")
+      .replace(/(<cbc:(?:Issue|Due)Date>)([\d-]+)/g, (_, tag, day) => tag + daysBefore(day, 16)),
   );
   const row = await upload(page, FILES.tax, "application/xml", xml);
   if (!/gesperrt/.test(row)) throw new Error(`tax invoice is not blocked: ${row}`);
@@ -107,6 +112,8 @@ export async function ensurePdfInvoice(page) {
   await upload(page, FILES.pdf, "application/pdf", buffer);
 }
 
+const daysBefore = (day, count) => new Date(Date.parse(day) - count * 86_400_000).toISOString().slice(0, 10);
+
 export async function approve(page, href, account) {
   await page.goto(BASE + href);
   await page.waitForLoadState("load");
@@ -116,19 +123,26 @@ export async function approve(page, href, account) {
   await page.getByText("freigegeben").first().waitFor();
 }
 
-/** A copy of the Skonto sample under a new invoice number and file name; returns the file name. */
+/**
+ * A copy of the Skonto sample under a new invoice number and file name; returns the file name.
+ * Each copy is dated 8 days before the last one, with longer terms and so the same Skonto
+ * deadline and due date: with a close date the duplicate check would flag it, and the scene needs a clean invoice.
+ */
 async function cloneSkonto(page) {
   const href = await invoiceLinkHref(page, "07_it_service_skonto.xml");
+  const earlier = 8 * (1 + (await page.getByRole("link", { name: /^07_it_service_skonto_\d+\.xml$/ }).count()));
   if (!href) throw new Error("07_it_service_skonto.xml is not on the demo");
   await page.goto(BASE + href);
   await page.waitForLoadState("load");
   const original = await page.getByRole("link", { name: "Original herunterladen" }).getAttribute("href");
   const response = await page.request.get(BASE + original);
   const suffix = Date.now().toString().slice(-4);
-  const xml = (await response.text()).replace(
-    /<cbc:ID>2026-IT-0901<\/cbc:ID>/,
-    `<cbc:ID>2026-IT-0901-${suffix}</cbc:ID>`,
-  );
+  const xml = (await response.text())
+    .replace(/<cbc:ID>2026-IT-0901<\/cbc:ID>/, `<cbc:ID>2026-IT-0901-${suffix}</cbc:ID>`)
+    .replace(/(<cbc:IssueDate>)([\d-]+)/g, (_, tag, day) => tag + daysBefore(day, earlier))
+    .replace("30 Tagen netto", `${30 + earlier} Tagen netto`)
+    .replace("10 Tage 2 %", `${10 + earlier} Tage 2 %`)
+    .replace("TAGE=10#", `TAGE=${10 + earlier}#`);
   const name = `07_it_service_skonto_${suffix}.xml`;
   await upload(page, name, "application/xml", Buffer.from(xml));
   return name;

@@ -10,11 +10,7 @@
 
 **Pitch (50 s)**
 
-[![InvoiceGuard Pitch-Video](https://img.youtube.com/vi/79y-CDCUNfQ/maxresdefault.jpg)](https://youtu.be/79y-CDCUNfQ)
-
-**Rundgang (2 Min.)**
-
-[![InvoiceGuard Rundgang-Video](https://img.youtube.com/vi/Gq2ahgEpZdA/maxresdefault.jpg)](https://youtu.be/Gq2ahgEpZdA)
+[![InvoiceGuard Pitch-Video](https://img.youtube.com/vi/VwY9LgELc0w/maxresdefault.jpg)](https://youtu.be/VwY9LgELc0w)
 
 ## Das Problem
 

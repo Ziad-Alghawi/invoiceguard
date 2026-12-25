@@ -3,7 +3,7 @@
 Every sentence is spoken on its own and placed GAP seconds after the previous one, so the pause
 between sentences is short and the same everywhere.
 
-Usage: tts.py [--voice NAME] [--only ID,ID]
+Usage: tts.py [--voice NAME] [--videos pitch,tour] [--only ID,ID]
 Writes videos/build/audio/<id>.mp3 and <id>.json
 ({"duration": s, "words": [{text, start, end}], "sentences": [{text, start, end}]}).
 """
@@ -46,7 +46,10 @@ def duration(path: Path) -> float:
 
 async def speak_sentence(text: str, voice: str, rate: str, mp3: Path) -> list[dict]:
     words = []
-    communicate = edge_tts.Communicate(text, voice, rate=rate, boundary="WordBoundary")
+    # The service sometimes goes silent mid-request: give up after 8 s, the caller tries again.
+    communicate = edge_tts.Communicate(
+        text, voice, rate=rate, boundary="WordBoundary", receive_timeout=8
+    )
     with mp3.open("wb") as out:
         async for chunk in communicate.stream():
             if chunk["type"] == "audio":
@@ -80,7 +83,7 @@ async def speak(scene_id: str, text: str, voice: str, rate: str) -> None:
             try:
                 parts.append((mp3, await speak_sentence(sentence, voice, rate, mp3)))
                 break
-            except edge_tts.exceptions.EdgeTTSException:
+            except (edge_tts.exceptions.EdgeTTSException, TimeoutError):
                 if attempt == 3:
                     raise
                 await asyncio.sleep(3 * (attempt + 1))
@@ -165,13 +168,14 @@ def current(scene_id: str, text: str, voice: str, rate: str) -> bool:
 async def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--voice")
+    parser.add_argument("--videos", default="pitch,tour")
     parser.add_argument("--only", default="")
     args = parser.parse_args()
     data = json.loads((HERE / "narration.json").read_text(encoding="utf-8"))
     voice = args.voice or data["voice"]
     AUDIO.mkdir(parents=True, exist_ok=True)
     only = {s for s in args.only.split(",") if s}
-    for scene in (s for v in data["videos"].values() for s in v):
+    for scene in (s for name in args.videos.split(",") for s in data["videos"][name]):
         if only and scene["id"] not in only:
             continue
         if current(scene["id"], scene["text"], voice, data["rate"]):

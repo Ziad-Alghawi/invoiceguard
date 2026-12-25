@@ -10,11 +10,7 @@ English · [Deutsch](README.de.md)
 
 **Pitch (50 s)**
 
-[![InvoiceGuard pitch video](https://img.youtube.com/vi/79y-CDCUNfQ/maxresdefault.jpg)](https://youtu.be/79y-CDCUNfQ)
-
-**Tour (2 min)**
-
-[![InvoiceGuard tour video](https://img.youtube.com/vi/Gq2ahgEpZdA/maxresdefault.jpg)](https://youtu.be/Gq2ahgEpZdA)
+[![InvoiceGuard pitch video](https://img.youtube.com/vi/VwY9LgELc0w/maxresdefault.jpg)](https://youtu.be/VwY9LgELc0w)
 
 ## The problem
 

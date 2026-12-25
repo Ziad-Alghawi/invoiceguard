@@ -106,8 +106,8 @@ screenshots: ## README screenshots into docs/images, from the local stack right 
 	$(WEB) pnpm exec playwright install chromium
 	node scripts/screenshots/shoot.mjs
 
-video: ## Demo videos from the live demo into videos/ (edge-tts voice, Playwright, ffmpeg; no model spend); SCENES=id,id redoes scenes
+video: ## Pitch video from the live demo into videos/ (edge-tts voice, Playwright, ffmpeg; no model spend); VIDEOS=pitch,tour builds both, SCENES=id,id redoes scenes
 	python scripts/video/run.py
 
-video-clip: ## One scene as a preview clip: make video-clip CLIP=p2_iban
+video-clip: ## One scene as a preview clip: make video-clip CLIP=p3_iban
 	python scripts/video/run.py --clip $(CLIP)

@@ -31,8 +31,9 @@ FONT_SIZE = 58  # libass font size; the letters are 0.75 of it wide (measured ag
 FONT_SCALE = 0.75
 PAD_X, PAD_Y, RADIUS = 38, 20, 30
 LINE_Y = round(H * 0.85)  # centre of the subtitle line: 15 % above the bottom
-SPOKEN = "&HE0D6CC&"  # light grey-blue, BGR
-BOX = "&H140B07&"  # dark navy, BGR
+BOX = "&H584A0F&"  # petrol #0F4A58, BGR
+BOX_ALPHA = "&H1A&"  # about 90 % opaque
+PAPER = "0xF6F4EE"  # scenes fade through paper, not black
 
 
 def run(*cmd: str) -> subprocess.CompletedProcess:
@@ -101,14 +102,16 @@ def measure(words: list[str]) -> dict:
 
 
 def chunks_of(words: list[dict]) -> list[list[dict]]:
-    """Groups the words into subtitle lines of about seven words, breaking at sentence ends and commas."""
+    """Groups the words into subtitle lines of about seven words, breaking at sentence ends and commas.
+    One or two words left over in a sentence stay on the line instead of flashing by on their own."""
     chunks, line = [], []
-    for word in words:
+    for i, word in enumerate(words):
         line.append(word)
         stop = re.search(r"[.!?]$", word["text"]) or (
             re.search(r"[,:;]$", word["text"]) and len(line) >= 4
         )
-        if stop or len(line) == WORDS_PER_LINE:
+        ends_soon = any(re.search(r"[.!?]$", w["text"]) for w in words[i + 1 : i + 3])
+        if stop or (len(line) >= WORDS_PER_LINE and not ends_soon):
             chunks.append(line)
             line = []
     if line:
@@ -150,7 +153,7 @@ Format: Layer,Start,End,Style,Name,MarginL,MarginR,MarginV,Effect,Text
 
 
 def karaoke(words: list[dict]) -> str:
-    """Word-by-word subtitles in a soft rounded box: spoken words dim, the current one white and bold,
+    """Word-by-word subtitles in a soft rounded box: white words, the current one bold,
     upcoming ones hidden (they still take their space, so nothing jumps)."""
     sizes = measure([w["text"] for w in words])
     unit = FONT_SIZE / 100 * FONT_SCALE
@@ -168,7 +171,7 @@ def karaoke(words: list[dict]) -> str:
         if following is not None:
             end = min(end, following)
         box = (
-            f"{{\\an7\\pos({x0 - PAD_X:.1f},{LINE_Y - box_h / 2:.1f})\\bord0\\shad0\\1c{BOX}\\1a&H40&"
+            f"{{\\an7\\pos({x0 - PAD_X:.1f},{LINE_Y - box_h / 2:.1f})\\bord0\\shad0\\1c{BOX}\\1a{BOX_ALPHA}"
             f"\\fad(140,140)\\p1}}{rounded_box(box_w, box_h, RADIUS)}{{\\p0}}"
         )
         events.append(
@@ -180,7 +183,7 @@ def karaoke(words: list[dict]) -> str:
             for j, other in enumerate(chunk):
                 text = other["text"] + (" " if j < len(chunk) - 1 else "")
                 if j < k:
-                    parts.append(f"{{\\b0\\1c{SPOKEN}\\1a&H50&}}{text}")
+                    parts.append(f"{{\\b0\\1c&HFFFFFF&\\1a&H00&}}{text}")
                 elif j == k:
                     parts.append(f"{{\\b1\\1c&HFFFFFF&\\1a&H00&}}{text}")
                 else:
@@ -246,7 +249,7 @@ def segment(
     video = (
         f"[0:v]fps={FPS},{camera_filter(raw['camera'])},setsar=1,"
         f"tpad=stop_mode=clone:stop_duration={total:.3f},trim=0:{total:.3f},setpts=PTS-STARTPTS,"
-        f"subtitles=seg/{scene_id}.ass,fade=t=in:d={FADE},fade=t=out:st={total - FADE:.3f}:d={FADE}[v]"
+        f"subtitles=seg/{scene_id}.ass,fade=t=in:d={FADE}:color={PAPER},fade=t=out:st={total - FADE:.3f}:d={FADE}:color={PAPER}[v]"
     )
     if silent:
         inputs = [
@@ -386,6 +389,26 @@ def build(name: str, scenes: list[tuple[str, float | None]]) -> None:
     print(f"{name}.mp4: {probe(OUT / f'{name}.mp4'):.1f}s")
 
 
+def thumbnail(name: str) -> None:
+    """The YouTube thumbnail: the finished title card at 1280x720."""
+    frame = max((BUILD / "raw" / "title").glob("*.png"))
+    target = OUT / f"{name}-thumb.jpg"
+    run(
+        "ffmpeg",
+        "-v",
+        "error",
+        "-y",
+        "-i",
+        str(frame),
+        "-vf",
+        "scale=1280:720:flags=lanczos",
+        "-q:v",
+        "2",
+        str(target),
+    )
+    print(f"{target.name}: {target.stat().st_size // 1024} KB")
+
+
 def main() -> None:
     if sys.argv[1] == "clip":
         build(f"clip-{sys.argv[2]}", [(sys.argv[2], None)])
@@ -395,6 +418,7 @@ def main() -> None:
         (s["id"], None) for s in narration["videos"][sys.argv[1]]
     ]
     build(sys.argv[1], ids)
+    thumbnail(sys.argv[1])
 
 
 main()
